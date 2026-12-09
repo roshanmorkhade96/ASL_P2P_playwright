@@ -1,0 +1,45 @@
+name: Run by feature
+
+# Runs one feature folder of tests/ on demand.
+on:
+  workflow_dispatch:
+    inputs:
+      feature:
+        description: 'Feature (folder under tests/)'
+        type: choice
+        options: [auth, workspace]
+        default: auth
+      project:
+        description: 'Browser project'
+        type: choice
+        options: [chromium, firefox, webkit, mobile-chrome, all]
+        default: chromium
+      base_url:
+        description: 'Override BASE_URL (leave empty for the default site)'
+        required: false
+      test_env:
+        description: 'TEST_ENV name: reads .env.<name> (leave empty for the default)'
+        required: false
+      update_jira:
+        description: 'Comment on and move the Jira stories linked to the cases'
+        type: boolean
+        default: false
+
+run-name: Feature ${{ inputs.feature }} on ${{ inputs.project }}
+
+permissions:
+  contents: read
+
+jobs:
+  feature:
+    uses: ./.github/workflows/_run-playwright.yml
+    secrets: inherit
+    with:
+      projects: >-
+        ${{ inputs.project == 'all' && '["chromium","firefox","webkit","mobile-chrome"]'
+        || format('["{0}"]', inputs.project) }}
+      paths: tests/${{ inputs.feature }}
+      base_url: ${{ inputs.base_url }}
+      test_env: ${{ inputs.test_env }}
+      report_name: feature-${{ inputs.feature }}
+      jira_sync: ${{ inputs.update_jira }}

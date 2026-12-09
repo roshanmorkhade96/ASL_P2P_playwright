@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["eslint-plugin-playwright", "./lint/pom-rules.mjs"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/await-thenable": "error",
+    "playwright/no-wait-for-timeout": "error",
+    "playwright/no-networkidle": "error",
+    "playwright/missing-playwright-await": "error",
+    "playwright/no-page-pause": "error",
+    "playwright/no-focused-test": "error",
+    "playwright/no-element-handle": "error",
+    "playwright/no-eval": "error",
+    "playwright/no-force-option": "error",
+    "playwright/prefer-web-first-assertions": "error",
+    "playwright/no-useless-await": "error",
+    "playwright/valid-expect": "error"
+  },
+  "overrides": [
+    {
+      "files": ["tests/**/*.ts"],
+      "rules": {
+        "pom/no-raw-page-in-spec": "error",
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@playwright/test",
+                "message": "Specs import test and expect from @fixtures (CLAUDE.md)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/pages/**/*.ts"],
+      "rules": { "pom/no-css-or-xpath-locator": "error" }
+    }
+  ],
+  "ignorePatterns": ["node_modules/**", "playwright-report/**", "test-results/**", "reports/**"]
+}

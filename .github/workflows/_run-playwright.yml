@@ -1,0 +1,165 @@
+name: Run Playwright (reusable)
+
+# Shared runner called by runSmokeSuite, runByFeature, runspecifictest and cron-release-checker.
+# One job per browser project; each uploads its own HTML report, JUnit XML and traceability report.
+on:
+  workflow_call:
+    inputs:
+      projects:
+        description: 'JSON array of Playwright projects, e.g. ["chromium"] or ["chromium","firefox"]'
+        type: string
+        default: '["chromium"]'
+      paths:
+        description: 'Space-separated spec files or folders under tests/ (empty = all)'
+        type: string
+        default: ''
+      priority:
+        description: 'Run only cases with this priority (High, Medium, Low or a comma list), via scripts/run-by-priority.mjs'
+        type: string
+        default: ''
+      case_ids:
+        description: 'Comma-separated case IDs to run, e.g. "AUTH-01, WS-02"'
+        type: string
+        default: ''
+      title_grep:
+        description: 'Playwright --grep pattern on test titles'
+        type: string
+        default: ''
+      base_url:
+        description: 'Override BASE_URL (empty = .env / default site)'
+        type: string
+        default: ''
+      test_env:
+        description: 'TEST_ENV name: reads .env.<name> before .env'
+        type: string
+        default: ''
+      report_name:
+        description: 'Prefix for the uploaded report artifacts'
+        type: string
+        default: 'reports'
+      jira_sync:
+        description: 'After the run, comment on and move the Jira stories linked to the cases (scripts/jira-sync.mjs)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(inputs.projects) }}
+    env:
+      CI: true
+      TEST_ENV: ${{ inputs.test_env }}
+      PROJECT: ${{ matrix.project }}
+      PATHS: ${{ inputs.paths }}
+      PRIORITY: ${{ inputs.priority }}
+      CASE_IDS: ${{ inputs.case_ids }}
+      TITLE_GREP: ${{ inputs.title_grep }}
+      BASE_URL_OVERRIDE: ${{ inputs.base_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # Chromium is always needed: the `setup` project (sign in once, tests/auth.setup.ts) runs before
+      # every browser project and uses Playwright's default browser, Chromium.
+      - name: Install browsers
+        run: |
+          case "$PROJECT" in
+            firefox) browsers="chromium firefox" ;;
+            webkit) browsers="chromium webkit" ;;
+            *) browsers="chromium" ;; # chromium, mobile-chrome
+          esac
+          npx playwright install --with-deps $browsers
+
+      - name: Run tests (${{ matrix.project }})
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ -n "$BASE_URL_OVERRIDE" ] && export BASE_URL="$BASE_URL_OVERRIDE"
+
+          # Only spec paths under tests/ made of safe characters.
+          paths=()
+          for p in $PATHS; do
+            if [[ ! "$p" =~ ^tests/[A-Za-z0-9_./-]*$ || "$p" == *..* ]]; then
+              echo "::error::Invalid test path '$p' (must be under tests/)"; exit 2
+            fi
+            paths+=("$p")
+          done
+
+          args=(--project="$PROJECT")
+          if [ -n "$CASE_IDS" ]; then
+            ids=()
+            for id in ${CASE_IDS//,/ }; do
+              if [[ ! "$id" =~ ^[A-Z]+-[0-9]+$ ]]; then
+                echo "::error::Invalid case ID '$id' (expected e.g. AUTH-01)"; exit 2
+              fi
+              ids+=("$id")
+            done
+            args+=(--grep "\\b($(IFS='|'; echo "${ids[*]}"))\\b")
+          elif [ -n "$TITLE_GREP" ]; then
+            args+=(--grep "$TITLE_GREP")
+          fi
+
+          if [ -n "$PRIORITY" ]; then
+            node scripts/run-by-priority.mjs "$PRIORITY" "${paths[@]}" "${args[@]}"
+          else
+            npx playwright test "${paths[@]}" "${args[@]}"
+          fi
+
+      - name: Traceability summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f reports/traceability.md ]; then
+            { echo "## ${PROJECT}"; cat reports/traceability.md; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.report_name }}-${{ matrix.project }}
+          path: |
+            playwright-report/
+            reports/
+            test-results/
+          retention-days: 14
+
+  # Merges every browser's reports/jira-results.json and updates the linked Jira stories.
+  # Needs repo secrets JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN (callers pass `secrets: inherit`)
+  # and optional variables JIRA_PASS_STATUS / JIRA_FAIL_STATUS (empty = comment only; never Done: only a merged
+  # PR moves a card to Done, see jira-pr-status.yml).
+  jira-sync:
+    name: Update Jira
+    needs: test
+    # Also after failed tests (failures must reach Jira); not after a cancelled run.
+    if: ${{ !cancelled() && inputs.jira_sync }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ${{ inputs.report_name }}-*
+          path: all-reports
+      - name: Send results to Jira
+        run: node scripts/jira-sync.mjs all-reports
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_PASS_STATUS: ${{ vars.JIRA_PASS_STATUS }}
+          JIRA_FAIL_STATUS: ${{ vars.JIRA_FAIL_STATUS }}

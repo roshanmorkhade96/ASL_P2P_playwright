@@ -1,0 +1,32 @@
+name: Release checker
+
+# Full regression on every browser project against the live site, before a release.
+# Manual only: start it from the Actions tab (Run workflow).
+# To run it nightly again, add under `on:`
+#   schedule:
+#     - cron: '30 1 * * *' # 01:30 UTC daily
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Override BASE_URL (leave empty for the default site)'
+        required: false
+      test_env:
+        description: 'TEST_ENV name: reads .env.<name> (leave empty for the default)'
+        required: false
+
+concurrency:
+  group: release-checker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    uses: ./.github/workflows/_run-playwright.yml
+    with:
+      projects: '["chromium","firefox","webkit","mobile-chrome"]'
+      base_url: ${{ inputs.base_url }}
+      test_env: ${{ inputs.test_env }}
+      report_name: nightly

@@ -1,0 +1,78 @@
+# Playwright + TypeScript (POM) for ASL Procure-to-Payment, with an agentic test workflow
+
+App under test: https://p2p.dnt.publicvm.com (configurable via `BASE_URL` in `.env`). Next.js app, release shown
+on the login page.
+
+## The app in one paragraph
+Sign-in has no password: `/login` offers **Sign in as** Requester, Budget Holder, Procurement or Supplier
+(Supplier also picks a **Supplier organisation**), then **Continue**. Internal roles land on `/app/workspace`
+("My requests" for Requester, "My tasks" for Budget Holder and Procurement); the side menu differs per role.
+Supplier lands on the separate **supplier portal** `/supplier` ("Overview": purchase orders, invoices, profile). The signed-in role lives
+in `sessionStorage`, so there is no saved login between tests. The app runs on **shared demo data**
+(requisitions `PR-2026-xxxx`, counts that change): tests that create, submit or approve records change what
+everyone sees, so say so in the case and never assume fixed counts.
+
+## Layout
+- `src/pages/` — page objects (extend `BasePage`); shared widgets in `src/pages/components/` (`AppShellComponent`:
+  side navigation, search, Sign out).
+- `src/fixtures/index.ts` — extends `test` with one fixture per page object, plus `loggedIn` and the `user`
+  option (`test.use({ user: users.procurement })`). `loggedIn` signs in an internal role through the login form
+  and returns the workspace page; `supplierLoggedIn` (option `supplier`) signs in a supplier and returns the
+  supplier portal page.
+- `src/utils/` — shared helpers (e.g. `parseMoney` for "€29,700.00").
+- `src/data/` — roles (`users`), suppliers, requisition data.
+- `tests/` — specs grouped by feature; `tests/seed.spec.ts` is the agents' starting state (Requester, workspace).
+- `test-cases/` — **source of truth**: plain-English test cases with ID + status (Draft / Approved / Automated /
+  Needs-update / Deprecated). Format in `test-cases/README.md`. Exploration notes in `test-cases/_exploration/`.
+- `requirements/` — requirement snapshots (docs, Jira issues) the cases were written from.
+- `.claude/agents/` — test-case-writer + Playwright planner / generator / healer (MCP server in `.mcp.json`).
+- `.claude/workflow/gated-automation.md` — the approval gates every command follows.
+- `.claude/hooks/require-approved-cases.mjs` — enforces the gates on file edits; `guard-shell-writes.mjs` asks
+  before shell commands that may change `tests/`, `test-cases/` or `src/pages/` (both wired in `.claude/settings.json`).
+  Change guarded files with Edit/Write, not shell commands.
+- `.githooks/pre-commit` + `.github/workflows/quality-gates.yml` — typecheck, lint, format and cases:check for
+  every contributor.
+
+## Rules for specs and page objects
+- Specs import `test`, `expect` from `@fixtures` only. No raw selectors, no `new XxxPage(page)` in specs.
+- Locators are `readonly Locator` properties built in the page object's constructor (or small methods that build
+  one from a name, like `navLink('My requests')`).
+- Locator priority: `getByRole` with the accessible name > `getByLabel` > `getByTestId` (`data-testid`; the app
+  has none yet) > `getByText`. No XPath, no CSS chains. Scope inside a region (`getByRole('main')`,
+  `getByRole('navigation')`) when a name repeats.
+- Page objects expose actions; specs own assertions. `expectLoaded()` (URL check) is the only built-in assertion.
+- No `waitForTimeout`, no `networkidle`. Rely on web-first assertions and auto-waiting.
+- Each test is independent: start from `loggedIn` or `loginPage.goto()`. Don't rely on another test's data.
+- New page object → add a fixture for it in `src/fixtures/index.ts`.
+- Every test title starts with its case ID (`'AUTH-02 ...'`), and that case must be `Approved` or `Automated`.
+  Don't use `PR`, `PO` or `INV` as case prefixes: the app numbers its own records that way.
+
+## Approval rules (enforced by the hook)
+- Nothing is automated until its plain-English case is **Approved** by a person (Gate 1).
+- Agents never approve, retire or delete cases; any change into Approved / Automated / Deprecated asks the user.
+- Changing or removing an **existing** locator in `src/pages/**` asks the user; adding new ones does not.
+- The healer only proposes fixes; the main thread applies them after approval.
+- The git index is the last approved state: review with `git diff`, accept with `git add`. Never commit
+  unless asked; for a Jira-key run, Gate 5 ("Open PR") is that ask and Gate 6 ("Merge") approves the merge.
+- Jira board (once a project exists): To Do → In Progress (Claude, at the start of `/new-requirement`) →
+  In Review (PR opened) → Done (PR merged, only). The last two are moved by `jira-pr-status.yml`; test runs
+  only comment.
+
+## Commands
+- `npm test` — all tests, all browsers · `npm run test:chromium` · `npm run test:ui` · `npm run report`
+- `npm run typecheck` and `npm run lint` — must pass before finishing any change (`npm run format` fixes formatting).
+- `npm run test:smoke` (High-priority cases, Chromium) · `npm run test:priority -- High,Medium`.
+- Reports: `reports/traceability.md` (requirement → case → test → result) and `reports/junit.xml` after every run.
+- Environments: `TEST_ENV=qa` reads `.env.qa` before `.env`.
+- `npm run cases:check` — every test maps to an approved case; lists cases awaiting automation.
+- Jira (not set up yet): set `JIRA_*` in `.env` and the `JIRA_PROJECT` repo variable; until then the Jira
+  scripts and the `jira-pr-status.yml` job do nothing. `npm run jira:move -- "<status>" <KEY>` moves a card by hand.
+- CI (`.github/workflows/`): `quality-gates.yml` runs only the gates on push/PR (its e2e job runs only when
+  started manually); manual `runSmokeSuite`, `runByFeature`, `runspecifictest`, `cron-release-checker`. All
+  runners call the reusable `_run-playwright.yml`.
+
+## Agentic workflow (gated)
+- `/agentic-test <feature>` — explore the live app → cases (Gate 1) → plan (Gate 2) → code diff (Gate 3) → fixes (Gate 4).
+- `/new-requirement <file | Jira key | text>` — same gates from a written requirement; for a Jira key also
+  open PR (Gate 5, card In Review) → merge after checks pass (Gate 6, card Done).
+- `/heal-tests [spec | case ID]` — diagnose failures; each fix applied only after approval.

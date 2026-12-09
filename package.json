@@ -1,0 +1,40 @@
+{
+  "name": "asl-p2p-playwright",
+  "version": "1.0.0",
+  "description": "Playwright + TypeScript POM framework for ASL Procure-to-Payment, with a gated agentic test workflow",
+  "scripts": {
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium",
+    "test:headed": "playwright test --project=chromium --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "agents:init": "playwright init-agents --loop=claude --project chromium",
+    "cases:check": "node scripts/check-cases.mjs",
+    "jira:sync": "node scripts/jira-sync.mjs reports",
+    "jira:check": "node scripts/jira-check.mjs",
+    "jira:fetch": "node scripts/jira-fetch.mjs",
+    "jira:pending": "node scripts/jira-fetch.mjs --pending",
+    "jira:move": "node scripts/jira-move.mjs",
+    "prepare": "git config core.hooksPath .githooks",
+    "lint": "oxlint --type-aware --deny-warnings",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:priority": "node scripts/run-by-priority.mjs",
+    "test:smoke": "node scripts/run-by-priority.mjs High --project=chromium"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "dotenv": "^18.0.10",
+    "eslint-plugin-playwright": "^2.12.2",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2"
+  }
+}

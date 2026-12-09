@@ -1,0 +1,72 @@
+name: Quality gates
+
+# Enforces the approval rules and code conventions for every contributor, not only for Claude.
+# On push / pull request only the gates run. The e2e job (all browser projects) runs only when
+# this workflow is started manually from the Actions tab (Run workflow).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      test_env:
+        description: 'Target environment: reads .env.<name> (leave empty for the default site)'
+        required: false
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint (CLAUDE.md conventions)
+        run: npm run lint
+      - name: Formatting
+        run: npm run format:check
+      - name: Every test maps to an approved case
+        run: npm run cases:check
+
+  e2e:
+    needs: gates
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: chromium, browser: chromium }
+          - { project: firefox, browser: firefox }
+          - { project: webkit, browser: webkit }
+          - { project: mobile-chrome, browser: chromium }
+    env:
+      TEST_ENV: ${{ inputs.test_env }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Chromium is always needed: the `setup` project (tests/auth.setup.ts) runs first and uses it.
+      - name: Install ${{ matrix.browser }}
+        run: npx playwright install --with-deps chromium ${{ matrix.browser }}
+      - name: Run tests (${{ matrix.project }})
+        run: npx playwright test --project=${{ matrix.project }}
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.project }}
+          path: |
+            playwright-report/
+            reports/
+            test-results/
+          retention-days: 14

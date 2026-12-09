@@ -1,0 +1,42 @@
+name: Smoke suite
+
+# High-priority cases only (Priority is read from test-cases/, no tags to maintain).
+# On demand (quality-gates.yml already runs the full suite on every push and PR).
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: 'Browser project'
+        type: choice
+        options: [chromium, firefox, webkit, mobile-chrome, all]
+        default: chromium
+      priority:
+        description: 'Priorities to include'
+        type: choice
+        options: [High, 'High,Medium', 'High,Medium,Low']
+        default: High
+      base_url:
+        description: 'Override BASE_URL (leave empty for the default site)'
+        required: false
+      test_env:
+        description: 'TEST_ENV name: reads .env.<name> (leave empty for the default)'
+        required: false
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    uses: ./.github/workflows/_run-playwright.yml
+    with:
+      projects: >-
+        ${{ (inputs.project || 'chromium') == 'all' && '["chromium","firefox","webkit","mobile-chrome"]'
+        || format('["{0}"]', inputs.project || 'chromium') }}
+      priority: ${{ inputs.priority || 'High' }}
+      base_url: ${{ inputs.base_url }}
+      test_env: ${{ inputs.test_env }}
+      report_name: smoke

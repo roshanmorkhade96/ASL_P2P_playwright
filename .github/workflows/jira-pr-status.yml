@@ -1,0 +1,56 @@
+# Keeps the Jira board in step with pull requests into main:
+#   PR opened / reopened / ready for review -> card "In Review"
+#   PR merged                               -> card "Done"   (the only way a card reaches Done)
+#   PR closed without merging               -> nothing
+# The card is found from the Jira key in the branch name (p2p-5-...) or the PR title (P2P-5: ...).
+# Runs only once the repo variable JIRA_PROJECT is set (e.g. P2P); then needs repo secrets JIRA_BASE_URL,
+# JIRA_EMAIL, JIRA_API_TOKEN.
+# Missing secrets fail the job (red X), so a setup problem cannot pass unnoticed; Jira API errors only warn.
+name: Jira status from PR
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, ready_for_review, closed]
+
+permissions:
+  contents: read
+
+jobs:
+  move-card:
+    name: Move Jira card
+    if: >-
+      vars.JIRA_PROJECT != '' && (
+      (github.event.action == 'closed' && github.event.pull_request.merged) ||
+      (github.event.action != 'closed' && !github.event.pull_request.draft))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Jira secrets
+        run: |
+          missing=""
+          for name in JIRA_BASE_URL JIRA_EMAIL JIRA_API_TOKEN; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Repo secrets not set:$missing. Add them under Settings > Secrets and variables > Actions, then re-run this job."
+            exit 1
+          fi
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+      - name: Move card
+        run: node scripts/jira-move.mjs "$TARGET" "$BRANCH" "$TITLE"
+        env:
+          TARGET: ${{ github.event.pull_request.merged && 'Done' || 'In Review' }}
+          BRANCH: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_PROJECT: ${{ vars.JIRA_PROJECT }}

@@ -1,0 +1,56 @@
+name: Run specific test
+
+# Runs chosen tests on demand: by case ID (preferred), by spec file, or by a title pattern.
+# Give at least one of case_ids / spec / title_grep. Case IDs win over title_grep.
+on:
+  workflow_dispatch:
+    inputs:
+      case_ids:
+        description: 'Case IDs, comma-separated (e.g. AUTH-01, WS-02)'
+        required: false
+      spec:
+        description: 'Spec file(s) under tests/, space-separated (e.g. tests/auth/login.spec.ts)'
+        required: false
+      title_grep:
+        description: 'Or a pattern matched against test titles'
+        required: false
+      project:
+        description: 'Browser project'
+        type: choice
+        options: [chromium, firefox, webkit, mobile-chrome, all]
+        default: chromium
+      base_url:
+        description: 'Override BASE_URL (leave empty for the default site)'
+        required: false
+      test_env:
+        description: 'TEST_ENV name: reads .env.<name> (leave empty for the default)'
+        required: false
+
+run-name: Specific test ${{ inputs.case_ids || inputs.spec || inputs.title_grep }} on ${{ inputs.project }}
+
+permissions:
+  contents: read
+
+jobs:
+  check-inputs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a selection
+        if: ${{ !inputs.case_ids && !inputs.spec && !inputs.title_grep }}
+        run: |
+          echo "::error::Give case_ids, spec or title_grep, otherwise the whole suite would run."
+          exit 1
+
+  specific:
+    needs: check-inputs
+    uses: ./.github/workflows/_run-playwright.yml
+    with:
+      projects: >-
+        ${{ inputs.project == 'all' && '["chromium","firefox","webkit","mobile-chrome"]'
+        || format('["{0}"]', inputs.project) }}
+      case_ids: ${{ inputs.case_ids }}
+      paths: ${{ inputs.spec }}
+      title_grep: ${{ inputs.title_grep }}
+      base_url: ${{ inputs.base_url }}
+      test_env: ${{ inputs.test_env }}
+      report_name: specific
