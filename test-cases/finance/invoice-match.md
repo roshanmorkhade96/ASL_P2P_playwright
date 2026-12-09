@@ -1,0 +1,233 @@
+# Invoice and three-way match
+
+The supplier can submit an invoice from the portal. Matching and exception resolution belong to SSC/AP, who cannot sign in this release, so those are read-only checks against seeded data. The match compares the invoice against the order and the receipt. Price differences are allowed within 2% of the expected value, capped at €250; anything outside that, or a quantity above what was received, raises an exception. Pack IDs INV-01..INV-10 are written as IVC-01..IVC-10 because the app numbers its own invoices INV-.
+
+Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Invoice and three-way match"
+Spec: tests/finance/invoice-match.spec.ts
+
+## Cases
+
+### IVC-01 — Submit invoice form defaults to received quantities and prices
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** INV-01
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** A seeded order at "Goods received" and its supplier. Signed in as Supplier for that supplier organisation.
+
+**Steps:**
+1. Open the order from "My purchase orders".
+2. Choose "Submit invoice". Do not submit.
+
+**Expected:**
+- An invoice number is required (the field is marked required).
+- Quantities and prices default to what was received.
+
+### IVC-02 — Duplicate invoice number is refused
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** INV-02
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed in as Supplier with a received order open at "Submit invoice". The same supplier must already have an invoice whose number is visible under "My invoices" (seeded).
+
+**Steps:**
+1. Note an existing invoice number from "My invoices".
+2. On the received order choose "Submit invoice", enter that same invoice number and submit.
+
+**Expected:**
+- Refused with "This supplier invoice number is already linked to another commitment."
+- The order does not move to "Invoice received".
+
+### IVC-03 — Submit with a unique invoice number
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** INV-03
+- **Data impact:** Changes shared records
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed in as Supplier with a received order (a seeded record at "Goods received") open.
+
+**Steps:**
+1. Choose "Submit invoice".
+2. Enter an invoice number that has not been used (for example one containing today's date and time) and submit.
+
+**Expected:**
+- The invoice is accepted.
+- The record moves to "Invoice received".
+- The supplier's "Submit invoice" action disappears.
+
+### IVC-04 — Submitted invoice is listed under "My invoices"
+- **Status:** Draft
+- **Priority:** Medium
+- **Requirement:** REQ-01
+- **Pack ID:** INV-04
+- **Data impact:** Changes shared records
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed in as Supplier. Submit an invoice on a received order as in IVC-03 and note its number.
+
+**Steps:**
+1. Reopen the same order in the portal.
+2. Open "My invoices".
+
+**Expected:**
+- The invoice is listed with its number and value.
+
+### IVC-05 — Invoice for a quantity above what was received
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** INV-05
+- **Data impact:** Changes shared records
+- **Automation:** Manual only — expected result is open ("either refused or flagged"); needs a definite result first
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed in as Supplier with a received order open, at "Submit invoice".
+
+**Steps:**
+1. Choose "Submit invoice".
+2. Raise one line's quantity above the received quantity.
+3. Enter a unique invoice number and submit.
+
+**Expected:**
+- Either the submission is refused, or the invoice is accepted and flagged as an exception. Record which, and the exact wording.
+
+### IVC-06 — Exception banner
+- **Status:** Draft
+- **Priority:** Medium
+- **Requirement:** REQ-01
+- **Pack ID:** INV-06
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed in as Procurement. Uses a seeded record at "Exception".
+
+**Steps:**
+1. Open "Purchase orders" and filter to the stage "Exception".
+2. Open one record.
+
+**Expected:**
+- The exception banner explains that exceptions are held before posting and payment.
+- It states that every flagged line has a resolution owner.
+
+### IVC-07 — Flagged lines name their issue
+- **Status:** Draft
+- **Priority:** Medium
+- **Requirement:** REQ-01
+- **Pack ID:** INV-07
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed in as Procurement, with a seeded "Exception" record open.
+
+**Steps:**
+1. Read the flagged lines.
+2. Check other exception records until the issue types have been seen.
+
+**Expected:**
+- Each flagged line names its issue, such as the price being outside the 2% / €250 tolerance, a quantity above receipt, or no purchase order.
+
+### IVC-08 — No resolution action for Procurement, Budget Holder or Requester
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** INV-08
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** A seeded "Exception" record. Sign in once per role. The Requester can only open their own records (see open questions).
+
+**Steps:**
+1. As Procurement, open the record and look at the actions.
+2. As Budget Holder, open it from "Purchase requisitions" and look at the actions.
+3. As Requester, open a record of theirs at Exception, if available, and look at the actions.
+
+**Expected:**
+- No resolution action is offered to any of the three. Resolution is SSC/AP's.
+
+### IVC-09 — Supplier can correct an invoice held with them
+- **Status:** Draft
+- **Priority:** Medium
+- **Requirement:** REQ-01
+- **Pack ID:** INV-09
+- **Data impact:** Changes shared records
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** A seeded "Exception" record where the invoice is with the supplier, and that supplier's name. Signed out.
+
+**Steps:**
+1. Sign in as Supplier with that supplier organisation.
+2. Open the order from "My purchase orders".
+3. Choose "Correct invoice", fix the flagged value and submit with a unique invoice number if one is required.
+
+**Expected:**
+- "Correct invoice" is offered.
+- A corrected invoice can be submitted.
+
+### IVC-10 — Requester sees "Processed" at Exception
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** INV-10
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed in as Requester. A requisition raised by the Requester that is at "Exception" is needed (seeded; see open questions).
+
+**Steps:**
+1. Open "My requests" and open that record.
+
+**Expected:**
+- The status reads "Processed".
+- The exception is not exposed to the Requester.
+
+### IVC-11 — Price difference inside and outside the 2% / €250 tolerance (addition)
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** —
+- **Data impact:** Read-only
+- **Automation:** Manual only — matching is done by SSC/AP, who cannot sign in; only seeded exception data can be read
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed in as Procurement. Seeded exception records whose flagged line shows a price difference.
+
+**Steps:**
+1. Open seeded exception records with a price issue.
+2. For each, compare the invoiced and expected values and the difference.
+
+**Expected:**
+- Every price-flagged line has a difference above the lower of 2% of the expected value and €250 (for example, 2% of €20,000 is €400 so the €250 cap applies; 2% of €5,000 is €100).
+- The tolerance edges themselves cannot be tested without SSC/AP access; see open questions.
+
+## Notes for automation
+- Only invoice submission by the Supplier is driveable (IVC-01 to IVC-05, IVC-09). Everything else reads seeded data and is display-only.
+- Invoice numbers must be unique on every run; generate one from the timestamp.
+- Submitting an invoice changes the shared record and cannot be undone except by a data reset; pick a different received order each run and do not assume a fixed count.
+- Data resets on every deploy.

@@ -1,0 +1,261 @@
+# Budget check and classification
+
+Only the Budget Holder sees budget figures. The Requester raises the need; funding is the approver's decision, so no allocation, availability or classification appears on a Requester's screen. The classification is **Budgeted** or **Not budgeted**, and the Budget Holder must choose one before the first approval or decline goes through. It is advisory: an over-budget request is never blocked. Procurement reads the decision on the register (Budget column) but sees no budget panel.
+
+Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Budget check and classification"
+Spec: tests/approvals/budget.spec.ts
+
+The demo data is shared and resets on every deploy. Requisitions with a total over €25,000 wait for the Budget Holder; requisitions up to €25,000 are auto-approved and never reach the Budget Holder's queue (see routing.md). "Known behaviour — do not raise" in the pack applies: an over-budget request is approved without objection.
+
+## Cases
+
+### BUD-01 — Budget Holder sees the budget panel beside My tasks
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** BUD-01
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed out, on the login page.
+
+**Steps:**
+1. Choose "Budget Holder" in "Sign in as" and click "Continue".
+2. On "My tasks", read the budget panel beside the task table.
+
+**Expected:**
+- The panel shows the available budget for the financial year.
+- The panel shows the committed, pending and after-approval figures.
+- Below those figures there is a bar for each category.
+
+### BUD-02 — Panel "pending" figure agrees with the requisitions awaiting the Budget Holder
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** BUD-02
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed in as Budget Holder on "My tasks". At least one requisition is Waiting for Approval (if none, first sign in as Requester, raise and submit one totalling about €40,000, then sign in as Budget Holder).
+
+**Steps:**
+1. Note the "pending" figure on the budget panel.
+2. On "My tasks", under "Pending your action", add up the totals of every requisition listed (convert any £ or $ amounts at £1 = €1.17 and $1 = €0.92).
+3. Compare the two numbers.
+
+**Expected:**
+- The pending figure equals the total of the requisitions awaiting the Budget Holder.
+- Requisitions that are already ordered (In Ordering or Processed) are not part of the pending figure.
+
+### BUD-03 — Approving moves the value from pending to committed
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** BUD-03
+- **Data impact:** Creates records, Changes shared records
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** As Requester, raise and submit a requisition totalling about €40,000 so it is Waiting for Approval; note its number and total. Then sign in as Budget Holder on "My tasks". This case approves that requisition, which changes what every tester sees.
+
+**Steps:**
+1. Note the committed and pending figures on the budget panel.
+2. Open the requisition, choose "Budgeted" as the classification and approve it.
+3. Return to "My tasks" and read the committed and pending figures again.
+
+**Expected:**
+- Committed has risen by the requisition's value (in euros).
+- Pending has fallen by the same amount.
+
+### BUD-04 — Approve is refused without a classification
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** BUD-04
+- **Data impact:** Creates records
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** As Requester, raise and submit a requisition totalling about €40,000 so it is Waiting for Approval; note its number. Then sign in as Budget Holder.
+
+**Steps:**
+1. Open that requisition from "My tasks".
+2. Without choosing Budgeted or Not budgeted, press Approve.
+
+**Expected:**
+- Refused with "Select whether this requisition is budgeted or not budgeted."
+- The record does not move: it stays Waiting for Approval and stays on "My tasks".
+
+### BUD-05 — Approve as Budgeted; Budget column reads Budgeted
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** BUD-05
+- **Data impact:** Creates records, Changes shared records
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** As Requester, raise and submit a requisition totalling about €40,000 so it is Waiting for Approval; note its number. Then sign in as Budget Holder. The case approves it, which changes what every tester sees.
+
+**Steps:**
+1. Open the requisition, choose "Budgeted" and press Approve.
+2. Open the "Purchase requisitions" register from the side menu and find the requisition.
+
+**Expected:**
+- The record moves on (status In Ordering, owner Procurement).
+- Its Budget column in the register reads "Budgeted".
+
+### BUD-06 — Approve as Not budgeted is accepted
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** BUD-06
+- **Data impact:** Creates records, Changes shared records
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** As Requester, raise and submit a requisition totalling about €40,000 so it is Waiting for Approval; note its number. Then sign in as Budget Holder. The case approves it, which changes what every tester sees.
+
+**Steps:**
+1. Open the requisition, choose "Not budgeted" and press Approve.
+2. Find the requisition in the "Purchase requisitions" register.
+
+**Expected:**
+- The approval is accepted; nothing blocks an unbudgeted approval.
+- The record moves on to In Ordering and its Budget column reads "Not budgeted".
+
+### BUD-07 — Decline is refused without a classification
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** BUD-07
+- **Data impact:** Creates records
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** As Requester, raise and submit a requisition totalling about €40,000 so it is Waiting for Approval; note its number. Then sign in as Budget Holder.
+
+**Steps:**
+1. Open the requisition.
+2. Type a comment in the comment box (so the missing comment is not the reason for refusal), leave the classification empty and press Decline.
+
+**Expected:**
+- Refused in the same way as an approval: the classification is required, with the message "Select whether this requisition is budgeted or not budgeted."
+- The record does not move; it stays Waiting for Approval.
+
+### BUD-08 — History names the classification on the approval event
+- **Status:** Draft
+- **Priority:** Medium
+- **Requirement:** REQ-01
+- **Pack ID:** BUD-08
+- **Data impact:** Creates records, Changes shared records
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** As Requester, raise and submit a requisition totalling about €40,000; note its number. Sign in as Budget Holder, open it, choose "Budgeted", type the comment "Funded from FY budget" and approve it. This changes what every tester sees.
+
+**Steps:**
+1. Open the approved requisition's history.
+2. Read the approval event.
+
+**Expected:**
+- The approval event names the classification, for example "Budgeted.", alongside the comment "Funded from FY budget".
+
+### BUD-09 — Requester sees no budget information
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** BUD-09
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed in as Requester on "My requests", with at least one requisition raised by the Requester (if none, raise and submit one first).
+
+**Steps:**
+1. Open one of your own requisitions and read the whole record.
+2. Return to "My requests" and read the register.
+
+**Expected:**
+- No budget figures, allocation, availability or classification appear anywhere on the record.
+- There is no Budget column.
+- There is no budget panel on the register.
+
+### BUD-10 — Procurement sees the Budget column but no budget panel
+- **Status:** Draft
+- **Priority:** Medium
+- **Requirement:** REQ-01
+- **Pack ID:** BUD-10
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed out, on the login page.
+
+**Steps:**
+1. Sign in as Procurement.
+2. Open "Purchase requisitions" from the side menu.
+3. Read the column headings and look for a budget panel.
+
+**Expected:**
+- The Budget column is present.
+- No budget panel (available, committed, pending figures) is shown.
+
+### BUD-11 — Over-budget approval is allowed
+- **Status:** Draft
+- **Priority:** High
+- **Requirement:** REQ-01
+- **Pack ID:** BUD-11
+- **Data impact:** Creates records, Changes shared records
+- **Automation:** Manual only — needs a requisition larger than a category's remaining budget; the seed figures change and cannot be relied on
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed in as Budget Holder on "My tasks"; read the remaining budget for one category in the panel. Then, as Requester, raise and submit a requisition in that category whose total is greater than that remaining budget (use a large value over €100,000 if needed); note its number. Sign in as Budget Holder again. This changes what every tester sees.
+
+**Steps:**
+1. Open the requisition, choose "Budgeted" and press Approve.
+2. Return to "My tasks" and read the budget panel.
+
+**Expected:**
+- The approval is allowed through; nothing refuses it.
+- The figures go negative or the category bar fills.
+- Known behaviour (do not raise): an over-budget requisition is approved without objection.
+
+### BUD-12 — My tasks has no Budget column
+- **Status:** Draft
+- **Priority:** Medium
+- **Requirement:** REQ-01
+- **Pack ID:** BUD-12
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed in as Budget Holder on "My tasks".
+
+**Steps:**
+1. Read the column headings of the task table.
+2. Read the budget panel beside the table.
+
+**Expected:**
+- There is no Budget column in the table.
+- The panel beside the table carries the budget figures. (The column was removed in the current release; the Budget column is still on the "Purchase requisitions" register.)
+
+## Notes for automation
+- Requisitions over €25,000 are needed to reach the Budget Holder; raise them as Requester first, then sign in as Budget Holder (the signed-in role lives in `sessionStorage`, so each role needs its own sign-in).
+- Panel figures change with every run and deploy; compare before and after values, never fixed numbers.
+- Amounts that must reach a tier ("about €40,000") depend on catalogue prices; build the total from catalogue items and quantities and read the total on screen.
+- BUD-11 depends on seeded category budgets; keep it manual unless a stable category is confirmed.
