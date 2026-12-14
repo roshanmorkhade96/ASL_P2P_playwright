@@ -67,6 +67,9 @@ everyone sees, so say so in the case and never assume fixed counts.
   opens it; labels (severity, requirement, feature, case ID) come from `test-cases/**` via `scripts/allure-enrich.mjs`.
   `npm run allure:single` builds one HTML file; `npm run report:email` mails it (`SMTP_*`, `REPORT_EMAIL_TO`;
   `-- --dry-run` writes a preview instead). Don't pass `--reporter=` to a run: it replaces Allure too.
+- After a run: `npm run report:teams` posts the summary card to Teams (`TEAMS_WEBHOOK_URL`) and
+  `npm run report:sheets` updates the Google Sheets tracker tabs Dashboard / Run history / Case status
+  (`GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`). Both skip quietly when not configured; `-- --dry-run` prints.
 - Environments: `TEST_ENV=qa` reads `.env.qa` before `.env`.
 - `npm run cases:check` — every test maps to an approved case; lists cases awaiting automation.
 - Jira (not set up yet): set `JIRA_*` in `.env` and the `JIRA_PROJECT` repo variable; until then the Jira
@@ -75,7 +78,7 @@ everyone sees, so say so in the case and never assume fixed counts.
   started manually); manual `runSmokeSuite`, `runByFeature`, `runspecifictest`, `cron-release-checker`;
   `daily-regression.yml` runs every test in Chromium, Firefox and WebKit at 09:00 IST and on every push to main,
   then emails the Allure report (secrets `SMTP_USER`, `SMTP_PASS`; variable `REPORT_EMAIL_TO`;
-  host/port default to Microsoft 365). All runners
+  host/port default to Microsoft 365), posts to Teams and updates the Google Sheets tracker. All runners
   call the reusable `_run-playwright.yml`.
 
 ## Agentic workflow (gated)
