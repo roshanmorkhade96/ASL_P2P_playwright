@@ -133,6 +133,7 @@ jobs:
             playwright-report/
             reports/
             test-results/
+            allure-results/
           retention-days: 14
 
   # Merges every browser's reports/jira-results.json and updates the linked Jira stories.

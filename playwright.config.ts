@@ -5,6 +5,8 @@ const CI = !!process.env.CI;
 
 export default defineConfig({
   testDir: './tests',
+  // Clears allure-results at the start of each run (see the file).
+  globalSetup: './src/config/global-setup.ts',
   fullyParallel: true,
   forbidOnly: CI,
   retries: CI ? 2 : 0,
@@ -17,6 +19,26 @@ export default defineConfig({
     ['junit', { outputFile: 'reports/junit.xml' }],
     // Requirement -> case -> test -> result, per browser: reports/traceability.md
     ['./scripts/traceability-reporter.mjs', { outputFile: 'reports/traceability.md' }],
+    // Allure results -> `npm run allure:generate` (labels from test-cases/** are added by scripts/allure-enrich.mjs).
+    [
+      'allure-playwright',
+      {
+        resultsDir: 'allure-results',
+        detail: false,
+        suiteTitle: false,
+        environmentInfo: {
+          'Base URL': process.env.BASE_URL ?? 'https://p2p.dnt.publicvm.com',
+          Environment: process.env.TEST_ENV ?? 'default',
+          'Node.js': process.version,
+          OS: `${process.platform} ${process.arch}`,
+        },
+        categories: [
+          { name: 'Assertion failures (product or test)', messageRegex: '.*expect\\(.*', matchedStatuses: ['failed'] },
+          { name: 'Timeouts', messageRegex: '.*(Timeout|timed out).*', matchedStatuses: ['failed', 'broken'] },
+          { name: 'Broken tests (errors outside assertions)', matchedStatuses: ['broken'] },
+        ],
+      },
+    ],
   ],
   use: {
     baseURL: process.env.BASE_URL ?? 'https://p2p.dnt.publicvm.com',
