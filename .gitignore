@@ -9,3 +9,6 @@ playwright/.cache/
 .env.*
 !.env.example
 reports/
+allure-results/
+allure-report/
+allure-report-single/

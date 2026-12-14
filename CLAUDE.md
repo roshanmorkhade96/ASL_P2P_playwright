@@ -63,13 +63,19 @@ everyone sees, so say so in the case and never assume fixed counts.
 - `npm run typecheck` and `npm run lint` — must pass before finishing any change (`npm run format` fixes formatting).
 - `npm run test:smoke` (High-priority cases, Chromium) · `npm run test:priority -- High,Medium`.
 - Reports: `reports/traceability.md` (requirement → case → test → result) and `reports/junit.xml` after every run.
+- Allure: every run writes `allure-results/` (cleared at the start of a run). `npm run allure:report` builds and
+  opens it; labels (severity, requirement, feature, case ID) come from `test-cases/**` via `scripts/allure-enrich.mjs`.
+  `npm run allure:single` builds one HTML file; `npm run report:email` mails it (`SMTP_*`, `REPORT_EMAIL_TO`;
+  `-- --dry-run` writes a preview instead). Don't pass `--reporter=` to a run: it replaces Allure too.
 - Environments: `TEST_ENV=qa` reads `.env.qa` before `.env`.
 - `npm run cases:check` — every test maps to an approved case; lists cases awaiting automation.
 - Jira (not set up yet): set `JIRA_*` in `.env` and the `JIRA_PROJECT` repo variable; until then the Jira
   scripts and the `jira-pr-status.yml` job do nothing. `npm run jira:move -- "<status>" <KEY>` moves a card by hand.
 - CI (`.github/workflows/`): `quality-gates.yml` runs only the gates on push/PR (its e2e job runs only when
-  started manually); manual `runSmokeSuite`, `runByFeature`, `runspecifictest`, `cron-release-checker`. All
-  runners call the reusable `_run-playwright.yml`.
+  started manually); manual `runSmokeSuite`, `runByFeature`, `runspecifictest`, `cron-release-checker`;
+  `daily-regression.yml` runs every test in Chromium, Firefox and WebKit at 09:00 IST and on every push to main,
+  then emails the Allure report (secrets `SMTP_HOST/PORT/USER/PASS`, variable `REPORT_EMAIL_TO`). All runners
+  call the reusable `_run-playwright.yml`.
 
 ## Agentic workflow (gated)
 - `/agentic-test <feature>` — explore the live app → cases (Gate 1) → plan (Gate 2) → code diff (Gate 3) → fixes (Gate 4).

@@ -20,6 +20,19 @@ export abstract class BasePage {
     await this.page.goto(this.path);
   }
 
+  /** Types an address (same site) and presses Enter. */
+  async navigateTo(path: string): Promise<void> {
+    await this.page.goto(path);
+  }
+
+  async reload(): Promise<void> {
+    await this.page.reload();
+  }
+
+  async goBack(): Promise<void> {
+    await this.page.goBack();
+  }
+
   /** URL ends with this page's path, optionally followed by a query string (e.g. `?tab=all`). */
   async expectLoaded(): Promise<void> {
     await expect(this.page).toHaveURL(new RegExp(`${this.escape(this.path)}(\\?.*)?$`));

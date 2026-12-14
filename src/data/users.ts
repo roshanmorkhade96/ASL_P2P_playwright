@@ -13,5 +13,5 @@ export const users = {
   requester: { role: 'Requester' },
   budgetHolder: { role: 'Budget Holder' },
   procurement: { role: 'Procurement' },
-  supplier: { role: 'Supplier', supplierOrganisation: process.env.SUPPLIER_ORG ?? 'AerLynx Cargo Systems' },
+  supplier: { role: 'Supplier', supplierOrganisation: process.env.SUPPLIER_ORG || 'AerLynx Cargo Systems' },
 } satisfies Record<string, User>;

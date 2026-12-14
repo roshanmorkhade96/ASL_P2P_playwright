@@ -14,6 +14,8 @@ type Options = {
 type Pages = {
   loginPage: LoginPage;
   workspacePage: WorkspacePage;
+  /** Login page in a second browser tab of the same context (sessionStorage is per tab). */
+  secondTabLoginPage: LoginPage;
   supplierPortalPage: SupplierPortalPage;
   /** Signs in as `user` (Requester by default) and lands on the internal workspace. */
   loggedIn: WorkspacePage;
@@ -33,6 +35,7 @@ export const test = base.extend<Options & Pages>({
   supplier: [users.supplier, { option: true }],
 
   loginPage: async ({ page }, use) => use(new LoginPage(page)),
+  secondTabLoginPage: async ({ context }, use) => use(new LoginPage(await context.newPage())),
   workspacePage: async ({ page }, use) => use(new WorkspacePage(page)),
   supplierPortalPage: async ({ page }, use) => use(new SupplierPortalPage(page)),
 

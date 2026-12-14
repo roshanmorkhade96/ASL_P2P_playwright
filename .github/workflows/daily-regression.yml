@@ -1,0 +1,112 @@
+name: Daily regression + email
+
+# Runs every test in Chromium, Firefox and WebKit, builds one Allure report and emails it.
+# - Every day at 09:00 IST (03:30 UTC). GitHub may start scheduled runs a few minutes late.
+# - On every push to main (that is, every merged PR), so a merge is checked right away.
+#   To stop emailing on merges, delete the `push:` block below.
+# - By hand: Actions tab → "Daily regression + email" → Run workflow.
+#
+# Needs repository secrets SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS (the account that sends the mail)
+# and the repository variable REPORT_EMAIL_TO (recipients, comma-separated). REPORT_EMAIL_FROM is optional.
+# The tests run against the shared demo site; see CLAUDE.md about shared data.
+on:
+  schedule:
+    - cron: '30 3 * * *' # 03:30 UTC = 09:00 IST, daily
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Override BASE_URL (leave empty for the default site)'
+        required: false
+
+concurrency:
+  group: daily-regression
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    uses: ./.github/workflows/_run-playwright.yml
+    with:
+      # Desktop browsers only: the cases are written for a 1440px desktop. The phone-size project
+      # (mobile-chrome) stays in the manual Release checker until phone versions of the cases exist.
+      projects: '["chromium","firefox","webkit"]'
+      base_url: ${{ inputs.base_url }}
+      report_name: daily
+    secrets: inherit
+
+  report:
+    name: Allure report + email
+    needs: regression
+    # Also after failing tests: that is when the mail matters most. Not after a cancelled run.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4 # the Allure CLI runs on Java
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: daily-*
+          path: all-reports
+
+      - name: Merge Allure results from every browser
+        run: |
+          mkdir -p allure-results
+          for dir in all-reports/*/allure-results; do
+            [ -d "$dir" ] && cp -r "$dir"/. allure-results/
+          done
+          echo "Allure result files: $(ls allure-results | grep -c -- '-result.json' || true)"
+
+      # Trend charts: keep the last report's history between runs.
+      - name: Restore Allure history
+        uses: actions/cache/restore@v4
+        with:
+          path: allure-report/history
+          key: allure-history-${{ github.run_id }}
+          restore-keys: allure-history-
+
+      - name: Build Allure reports
+        run: |
+          npm run allure:generate
+          npm run allure:single
+
+      - name: Save Allure history
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: allure-report/history
+          key: allure-history-${{ github.run_id }}
+
+      - name: Upload Allure report
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: |
+            allure-report/
+            allure-report-single/
+          retention-days: 30
+
+      - name: Email the report
+        run: npm run report:email
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          REPORT_EMAIL_TO: ${{ vars.REPORT_EMAIL_TO }}
+          REPORT_EMAIL_FROM: ${{ vars.REPORT_EMAIL_FROM }}
+          BASE_URL: ${{ inputs.base_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
