@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage';
-import type { User } from '@data/users';
+import type { Role, User } from '@data/users';
 
 /** /login: "Sign in as" a role (Supplier also picks an organisation), then Continue. */
 export class LoginPage extends BasePage {
@@ -20,6 +20,10 @@ export class LoginPage extends BasePage {
     this.continueButton = page.getByRole('button', { name: 'Continue' });
     this.registerOrganisationLink = page.getByRole('link', { name: 'Register your organisation' });
     this.releaseLabel = page.getByText(/^Release \d/);
+  }
+
+  async selectRole(role: Role): Promise<void> {
+    await this.roleSelect.selectOption(role);
   }
 
   async loginAs(user: User): Promise<void> {

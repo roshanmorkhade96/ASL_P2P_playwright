@@ -8,14 +8,14 @@ Spec: tests/auth/sign-in.spec.ts
 ## Cases
 
 ### SGN-01 — Requester lands on "My requests" with a minimal sidebar
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SGN-01
 - **Data impact:** Read-only
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/auth/sign-in.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-14
 
 **Starting point:** Signed out, on /login.
 
@@ -29,14 +29,14 @@ Spec: tests/auth/sign-in.spec.ts
 - No registers and no suppliers entry appear in the sidebar.
 
 ### SGN-02 — Budget Holder lands on "My tasks" with the approver sidebar
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SGN-02
 - **Data impact:** Read-only
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/auth/sign-in.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-14
 
 **Starting point:** Signed out, on /login.
 
@@ -46,17 +46,19 @@ Spec: tests/auth/sign-in.spec.ts
 
 **Expected:**
 - The page opens headed "My tasks".
-- The sidebar lists: My tasks, New purchase requisition, My requests, Purchase requisitions, Out of office.
+- The sidebar links are, in order: "My tasks", "My requests", "Purchase requisitions".
+- The sidebar buttons are, in order: "New purchase requisition", "Out of office".
+- Nothing else appears in the sidebar.
 
 ### SGN-03 — Procurement lands on "My tasks" with extra registers
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SGN-03
 - **Data impact:** Read-only
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/auth/sign-in.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-14
 
 **Starting point:** Signed out, on /login.
 
@@ -66,17 +68,18 @@ Spec: tests/auth/sign-in.spec.ts
 
 **Expected:**
 - The page opens headed "My tasks".
-- The sidebar contains the Budget Holder entries plus "Purchase orders", "Contracts" and "Suppliers".
+- The sidebar links are, in order: "My tasks", "My requests", "Purchase requisitions", "Purchase orders", "Contracts", "Suppliers".
+- The only sidebar button is "New purchase requisition". Procurement has no "Out of office" entry.
 
 ### SGN-04 — Supplier organisation is filled in already; Continue signs in
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SGN-04
 - **Data impact:** Read-only
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/auth/sign-in.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-14
 
 **Starting point:** Signed out, on /login.
 
@@ -91,14 +94,14 @@ Spec: tests/auth/sign-in.spec.ts
 - Reviewer decision (2026-12-11): the pack's "cannot continue without an organisation" is out of date.
 
 ### SGN-05 — Supplier lands on the supplier portal, not the internal app
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SGN-05
 - **Data impact:** Read-only
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/auth/sign-in.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-14
 
 **Starting point:** Signed out, on /login.
 
@@ -112,14 +115,14 @@ Spec: tests/auth/sign-in.spec.ts
 - No internal sidebar (My tasks, Purchase requisitions and so on) appears anywhere on the page.
 
 ### SGN-06 — Requester typing /app/po is redirected to the landing page
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SGN-06
 - **Data impact:** Read-only
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/auth/sign-in.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-14
 
 **Starting point:** Signed in as Requester on "My requests".
 
@@ -131,14 +134,14 @@ Spec: tests/auth/sign-in.spec.ts
 - No purchase-order register is shown and no error page appears.
 
 ### SGN-07 — Requester typing /app/suppliers is redirected to the landing page
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SGN-07
 - **Data impact:** Read-only
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/auth/sign-in.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-14
 
 **Starting point:** Signed in as Requester on "My requests".
 
@@ -150,14 +153,14 @@ Spec: tests/auth/sign-in.spec.ts
 - No suppliers register and no error page appear.
 
 ### SGN-08 — Budget Holder can open /app/pr
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** Medium
 - **Requirement:** REQ-01
 - **Pack ID:** SGN-08
 - **Data impact:** Read-only
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/auth/sign-in.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-14
 
 **Starting point:** Signed in as Budget Holder on "My tasks".
 
@@ -168,14 +171,14 @@ Spec: tests/auth/sign-in.spec.ts
 - The "Purchase requisitions" register opens. This role owns that page, so there is no redirect.
 
 ### SGN-09 — Session survives a page reload
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SGN-09
 - **Data impact:** Read-only
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/auth/sign-in.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-14
 
 **Starting point:** Signed in as Budget Holder on "My tasks".
 
@@ -187,14 +190,14 @@ Spec: tests/auth/sign-in.spec.ts
 - The user is not returned to /login.
 
 ### SGN-10 — A second browser tab asks for sign-in
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** Medium
 - **Requirement:** REQ-01
 - **Pack ID:** SGN-10
 - **Data impact:** Read-only
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/auth/sign-in.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-14
 
 **Starting point:** Signed in as Requester in the first browser tab.
 
@@ -206,14 +209,14 @@ Spec: tests/auth/sign-in.spec.ts
 - The first tab is still signed in.
 
 ### SGN-11 — Sign out returns to /login and Back does not reopen the workspace
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SGN-11
 - **Data impact:** Read-only
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/auth/sign-in.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-14
 
 **Starting point:** Signed in as Requester on "My requests".
 
@@ -226,35 +229,35 @@ Spec: tests/auth/sign-in.spec.ts
 - After step 2 the workspace is not reopened; the user stays on or is returned to /login.
 
 ### SGN-12 — Theme choice survives a reload and stays legible
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** Low
 - **Requirement:** REQ-01
 - **Pack ID:** SGN-12
 - **Data impact:** Read-only
-- **Automation:** Manual only — "text stays legible in both themes" is a judgement by eye; the persistence half can be automated separately if wanted
-- **Automated in:** —
-- **Approved:** —
+- **Automation:** Partial: persistence automated; legibility is checked by eye
+- **Automated in:** tests/auth/sign-in.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-14
 
 **Starting point:** Signed in as Requester on "My requests".
 
 **Steps:**
-1. Click the moon icon to switch the theme.
+1. Click the "Switch to dark mode" button (moon icon) in the top bar.
 2. Reload the page.
 3. Visit "My requests" and "New purchase requisition" in this theme, then switch back to the original theme and visit the same pages.
 
 **Expected:**
-- After the reload the chosen theme is still applied.
+- After the reload the chosen theme is still applied (the button now reads "Switch to light mode").
 - Text stays legible in both themes on every page visited.
 
 ### SGN-13 — Supplier typing /app/workspace is sent back to the supplier portal
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SGN-13
 - **Data impact:** Read-only
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/auth/sign-in.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-14
 
 **Starting point:** Signed in as Supplier, supplier organisation "AerLynx Cargo Systems", on the portal "Overview".
 
@@ -265,9 +268,74 @@ Spec: tests/auth/sign-in.spec.ts
 - The browser ends on the supplier portal ("Overview" at /supplier).
 - The internal workspace is not shown and no error page appears.
 
+### SGN-14 — Requester typing /app/pr is redirected to the landing page
+- **Status:** Draft
+- **Priority:** Medium
+- **Requirement:** REQ-01
+- **Pack ID:** — (addition, seen in exploration 2026-12-09)
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed in as Requester on "My requests".
+
+**Steps:**
+1. Type /app/pr in the address bar (same site) and press Enter.
+
+**Expected:**
+- The browser ends on the Requester landing page, "My requests" (/app/workspace).
+- No "Purchase requisitions" register and no error page appear.
+
+### SGN-15 — The top bar shows the signed-in role
+- **Status:** Draft
+- **Priority:** Medium
+- **Requirement:** REQ-01
+- **Pack ID:** — (addition, seen in exploration 2026-12-09)
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed out, on /login.
+
+**Steps:**
+1. Sign in as Requester and read the account chip next to "Sign out" in the top bar. Sign out.
+2. Repeat for Budget Holder and for Procurement.
+3. Sign in as Supplier with organisation "AerLynx Cargo Systems" and read the account chip.
+
+**Expected:**
+- Requester: the chip reads "Requester" (initials "RQ").
+- Budget Holder: the chip reads "Budget Holder" (initials "BH").
+- Procurement: the chip reads "Procurement" (initials "P").
+- Supplier: the chip shows the organisation name "AerLynx Cargo Systems" (initials "AC").
+
+### SGN-16 — The login page offers exactly the four roles and shows the release
+- **Status:** Draft
+- **Priority:** Low
+- **Requirement:** REQ-01
+- **Pack ID:** — (addition, seen in exploration 2026-12-09)
+- **Data impact:** Read-only
+- **Automation:** Candidate
+- **Automated in:** —
+- **Approved:** —
+
+**Starting point:** Signed out, on /login.
+
+**Steps:**
+1. Open the "Sign in as" list and read its options.
+2. Read the page footer.
+
+**Expected:**
+- "Sign in as" offers exactly four options, in this order: "Requester — Cargo Operations Lead", "Budget Holder — Belgium Station Director", "Procurement — Strategic Sourcing Manager", "Supplier — Supplier Account Manager".
+- "Supplier organisation" is not shown until Supplier is chosen.
+- A release number is shown ("Release 0.1.3" at the time of writing). Check that a release is shown, not the exact number.
+- A "Register your organisation" link is offered for new suppliers.
+
 ## Notes for automation
 
 - The signed-in role is held in sessionStorage, so a new tab or new browser context starts signed out (SGN-10). Direct navigation with `page.goto` to a protected address after sign-in keeps the session within the same tab.
-- For SGN-04, check that the URL stays on /login; the exact wording of the "supplier first" prompt was not given in the pack, so confirm it in the live app before asserting text.
+- SGN-10 checked live on 2026-12-14 (release 0.1.3): a second tab opened at /app/workspace ends on /login, and the first tab stays on "My requests", still signed in.
+- SGN-04: assert that "Supplier organisation" has a value selected and that Continue opens /supplier. Don't assert the organisation's name, because the seed data may change it.
 - SGN-12: the theme is likely stored in localStorage or a cookie; assert on the toggled state after reload, not on colours.
 - All cases are read-only; no shared records are created.
