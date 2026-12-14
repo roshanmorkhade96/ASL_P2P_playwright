@@ -74,7 +74,8 @@ everyone sees, so say so in the case and never assume fixed counts.
 - CI (`.github/workflows/`): `quality-gates.yml` runs only the gates on push/PR (its e2e job runs only when
   started manually); manual `runSmokeSuite`, `runByFeature`, `runspecifictest`, `cron-release-checker`;
   `daily-regression.yml` runs every test in Chromium, Firefox and WebKit at 09:00 IST and on every push to main,
-  then emails the Allure report (secrets `SMTP_HOST/PORT/USER/PASS`, variable `REPORT_EMAIL_TO`). All runners
+  then emails the Allure report (secrets `SMTP_USER`, `SMTP_PASS`; variable `REPORT_EMAIL_TO`;
+  host/port default to Microsoft 365). All runners
   call the reusable `_run-playwright.yml`.
 
 ## Agentic workflow (gated)

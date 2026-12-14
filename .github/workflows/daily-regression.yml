@@ -6,8 +6,10 @@ name: Daily regression + email
 #   To stop emailing on merges, delete the `push:` block below.
 # - By hand: Actions tab → "Daily regression + email" → Run workflow.
 #
-# Needs repository secrets SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS (the account that sends the mail)
-# and the repository variable REPORT_EMAIL_TO (recipients, comma-separated). REPORT_EMAIL_FROM is optional.
+# Email settings (Settings → Secrets and variables → Actions):
+#   secrets   SMTP_USER, SMTP_PASS   the Microsoft 365 mailbox that sends the mail
+#   variable  REPORT_EMAIL_TO        recipients, comma-separated (a team mailing list works too)
+# Optional: SMTP_HOST (default smtp.office365.com), SMTP_PORT (default 587), REPORT_EMAIL_FROM.
 # The tests run against the shared demo site; see CLAUDE.md about shared data.
 on:
   schedule:
@@ -102,11 +104,12 @@ jobs:
       - name: Email the report
         run: npm run report:email
         env:
-          SMTP_HOST: ${{ secrets.SMTP_HOST }}
-          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          # Host and port default to Microsoft 365; each value may be a secret or a variable.
+          SMTP_HOST: ${{ secrets.SMTP_HOST || vars.SMTP_HOST || 'smtp.office365.com' }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || vars.SMTP_PORT || '587' }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
-          REPORT_EMAIL_TO: ${{ vars.REPORT_EMAIL_TO }}
-          REPORT_EMAIL_FROM: ${{ vars.REPORT_EMAIL_FROM }}
+          REPORT_EMAIL_TO: ${{ vars.REPORT_EMAIL_TO || secrets.REPORT_EMAIL_TO }}
+          REPORT_EMAIL_FROM: ${{ vars.REPORT_EMAIL_FROM || secrets.REPORT_EMAIL_FROM }}
           BASE_URL: ${{ inputs.base_url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

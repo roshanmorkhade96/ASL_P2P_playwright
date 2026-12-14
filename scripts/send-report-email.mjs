@@ -3,7 +3,8 @@
 //   npm run allure:single && npm run report:email
 //
 // Settings (environment variables, or .env locally; in CI they come from repository secrets / variables):
-//   SMTP_HOST, SMTP_PORT (587 = STARTTLS, 465 = TLS), SMTP_USER, SMTP_PASS   the account that sends the mail
+//   SMTP_USER, SMTP_PASS   the account that sends the mail
+//   SMTP_HOST, SMTP_PORT   optional; default smtp.office365.com and 587 (587 = STARTTLS, 465 = TLS)
 //   REPORT_EMAIL_TO      recipients, comma-separated
 //   REPORT_EMAIL_FROM    optional; defaults to SMTP_USER
 //   RUN_URL              optional; link to the CI run (set by the workflow)
@@ -27,9 +28,13 @@ const reportDir = path.resolve(root, reportArg ?? 'allure-report-single');
 const resultsDir = path.resolve(root, resultsArg ?? 'allure-results');
 
 const env = (name) => (process.env[name] ?? '').trim();
-const missing = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'REPORT_EMAIL_TO'].filter((n) => !env(n));
+const missing = ['SMTP_USER', 'SMTP_PASS', 'REPORT_EMAIL_TO'].filter((n) => !env(n));
 if (missing.length && !dryRun) {
-  console.error(`send-report-email: missing ${missing.join(', ')}. Set them in .env locally or as repository secrets.`);
+  const where = process.env.GITHUB_ACTIONS
+    ? 'In GitHub: Settings → Secrets and variables → Actions. SMTP_USER and SMTP_PASS go on the Secrets tab, ' +
+      'REPORT_EMAIL_TO on the Variables tab (a secret works too). Then re-run the failed job.'
+    : 'Set them in .env (see .env.example).';
+  console.error(`send-report-email: missing ${missing.join(', ')}. ${where}`);
   process.exit(1);
 }
 
@@ -132,7 +137,7 @@ if (dryRun) {
 
 const port = Number(env('SMTP_PORT') || 587);
 const transporter = nodemailer.createTransport({
-  host: env('SMTP_HOST'),
+  host: env('SMTP_HOST') || 'smtp.office365.com',
   port,
   secure: port === 465,
   requireTLS: port === 587, // Microsoft 365 needs STARTTLS on 587
