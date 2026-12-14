@@ -3,15 +3,17 @@ name: Daily regression + email
 # Runs every test in Chromium, Firefox and WebKit, builds one Allure report, emails it, posts the summary to
 # Microsoft Teams and updates the Google Sheets tracker.
 # - Every day at 09:00 IST (03:30 UTC). GitHub may start scheduled runs a few minutes late.
-# - On every push to main (that is, every merged PR), so a merge is checked right away.
-#   To stop emailing on merges, delete the `push:` block below.
 # - By hand: Actions tab → "Daily regression + email" → Run workflow.
+# - On every push to main (every merged PR): the tests run and the Google Sheet is updated, but no email and
+#   no Teams post, so the team is only notified by the morning run and by manual runs. To stop testing on merges
+#   too, delete the `push:` block below.
 #
 # Email settings (Settings → Secrets and variables → Actions):
 #   secrets   SMTP_USER, SMTP_PASS   the Microsoft 365 mailbox that sends the mail
 #   variable  REPORT_EMAIL_TO        recipients, comma-separated (a team mailing list works too)
 # Optional: SMTP_HOST (default smtp.office365.com), SMTP_PORT (default 587), REPORT_EMAIL_FROM.
 # Teams (optional; skipped until set):   secret TEAMS_WEBHOOK_URL (a Teams Workflows webhook, see notify-teams.mjs)
+#   The card's "Open Allure report" button opens the report on GitHub Pages (see the `publish` job).
 # Google Sheets (optional; skipped until set): variable GOOGLE_SHEET_ID, secret GOOGLE_SERVICE_ACCOUNT_JSON
 #   (share the sheet with the service account as Editor, see sheets-sync.mjs).
 # The tests run against the shared demo site; see CLAUDE.md about shared data.
@@ -103,9 +105,19 @@ jobs:
           path: |
             allure-report/
             allure-report-single/
+            allure-results/
           retention-days: 30
 
+      # The web version of the report for GitHub Pages (deployed by the `publish` job).
+      - name: Prepare the report for GitHub Pages
+        if: ${{ github.event_name != 'push' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report
+
+      # Notifications (email, Teams) only for the morning schedule and manual runs, never for merges.
       - name: Email the report
+        if: ${{ github.event_name != 'push' }}
         run: npm run report:email
         env:
           # Host and port default to Microsoft 365; each value may be a secret or a variable.
@@ -118,7 +130,7 @@ jobs:
           BASE_URL: ${{ inputs.base_url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-      # The next two run even if the email failed, and each skips itself until its settings exist.
+      # Runs even if the email failed (or was skipped); skips itself until its settings exist.
       - name: Update the Google Sheets tracker
         if: ${{ !cancelled() }}
         run: node scripts/sheets-sync.mjs
@@ -128,10 +140,48 @@ jobs:
           BASE_URL: ${{ inputs.base_url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-      - name: Post to Microsoft Teams
-        if: ${{ !cancelled() }}
+  # Publishes the Allure report as a web page: https://<owner>.github.io/<repo>/ (the latest run replaces it).
+  # One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+  # The github-pages environment only accepts the default branch unless you add others to its rules.
+  publish:
+    name: Publish Allure report
+    needs: report
+    # Also when only the email failed: the report itself is still worth publishing.
+    if: ${{ !cancelled() && needs.report.result != 'skipped' && github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  # Teams card with an "Open Allure report" button (the GitHub Pages link) and the tracker sheet.
+  teams:
+    name: Post to Microsoft Teams
+    needs: [report, publish]
+    if: ${{ !cancelled() && needs.report.result != 'skipped' && github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: allure-report
+      - name: Post the summary card
         run: node scripts/notify-teams.mjs
         env:
           TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
           GOOGLE_SHEET_ID: ${{ vars.GOOGLE_SHEET_ID || secrets.GOOGLE_SHEET_ID }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REPORT_URL: ${{ needs.publish.outputs.url }}

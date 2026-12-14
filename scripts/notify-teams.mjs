@@ -6,7 +6,8 @@
 //   node scripts/notify-teams.mjs              post (skips with a notice when TEAMS_WEBHOOK_URL is not set)
 //   node scripts/notify-teams.mjs --dry-run    print the card JSON instead of posting
 //
-// Optional: GOOGLE_SHEET_ID or SHEET_URL (adds an "Open tracker sheet" button), RUN_URL (set in CI).
+// Optional: REPORT_URL (adds an "Open Allure report" button; the workflow passes the GitHub Pages link),
+//           GOOGLE_SHEET_ID or SHEET_URL (adds an "Open tracker sheet" button).
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { root, readResults, countResults, caseStats, runInfo, formatIst } from './run-summary.mjs';
@@ -46,6 +47,8 @@ const shown = failures.slice(0, 10);
 const sheetId = (process.env.GOOGLE_SHEET_ID ?? '').trim();
 const sheetUrl =
   (process.env.SHEET_URL ?? '').trim() || (sheetId ? `https://docs.google.com/spreadsheets/d/${sheetId}` : '');
+// The published Allure report (GitHub Pages); the card links to the report, not to the CI run.
+const reportUrl = (process.env.REPORT_URL ?? '').trim();
 
 const card = {
   $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
@@ -114,7 +117,7 @@ const card = {
       : []),
   ],
   actions: [
-    ...(run.runUrl ? [{ type: 'Action.OpenUrl', title: 'Open run and Allure report', url: run.runUrl }] : []),
+    ...(reportUrl ? [{ type: 'Action.OpenUrl', title: 'Open Allure report', url: reportUrl }] : []),
     ...(sheetUrl ? [{ type: 'Action.OpenUrl', title: 'Open tracker sheet', url: sheetUrl }] : []),
   ],
 };
