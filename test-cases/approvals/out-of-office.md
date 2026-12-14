@@ -182,7 +182,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 - **Requirement:** REQ-01
 - **Pack ID:** OOO-09
 - **Data impact:** Creates records, Changes shared records
-- **Automation:** Manual only — outcome of a Procurement-raised requisition over €25,000 is not defined by the pack; see open questions
+- **Automation:** Manual only — the outcome of a Procurement-raised requisition over €25,000 is not defined by the pack. Reviewer decision (2026-12-11): run once by hand, record where it goes and the refusal wording here, then fix the expected result.
 - **Automated in:** —
 - **Approved:** —
 

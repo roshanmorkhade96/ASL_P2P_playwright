@@ -7,7 +7,7 @@ Spec: tests/finance/payment.spec.ts
 
 ## Cases
 
-### PAY-01 — All five payment states exist in the seed
+### PAY-01 — Payment states exist in the seed; settled records read "Purchase order released"
 - **Status:** Draft
 - **Priority:** Medium
 - **Requirement:** REQ-01
@@ -21,11 +21,14 @@ Spec: tests/finance/payment.spec.ts
 
 **Steps:**
 1. Open "Purchase orders".
-2. Look for records at each stage: "Approved for payment", "Payment scheduled", "Payment released", "Paid" and "Payment failed" (use the stage filter).
+2. Look for records at each stage: "Approved for payment", "Payment scheduled", "Payment released" and "Payment failed".
+3. Open a settled (paid) record and read its status and the action offered.
 
 **Expected:**
-- All five states exist in the seeded data.
-- Each shows its own status wording.
+- The four payment states exist in the seeded data, each with its own status wording.
+- There is no "Paid" status. A settled record reads "Purchase order released" for Procurement (and "Approved" for the Requester; see PAY-03).
+- Procurement is offered "Renew contract" on the settled record; this is intended.
+- Reviewer decision (2026-12-11): "Paid" is dropped from this case.
 
 ### PAY-02 — Procurement sees a paid record as "Purchase order released"
 - **Status:** Draft
@@ -52,7 +55,7 @@ Spec: tests/finance/payment.spec.ts
 - **Requirement:** REQ-01
 - **Pack ID:** PAY-03
 - **Data impact:** Read-only
-- **Automation:** Candidate
+- **Automation:** Manual only — until a seeded paid record owned by the Requester exists (reviewer, 2026-12-11)
 - **Automated in:** —
 - **Approved:** —
 

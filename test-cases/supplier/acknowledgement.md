@@ -67,6 +67,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 **Expected:**
 - Line items, quantities and prices are shown.
 - The ordering company, "Required by" and the order's terms are shown.
+- Known defect (reviewer, 2026-12-11): in release 0.1.3 the supplier's order page shows no unit prices or totals; only the print view does. The case stays as written and fails until the app is fixed.
 
 ### ACK-04 — Accept order with no date is refused
 - **Status:** Draft
@@ -81,8 +82,8 @@ Spec: tests/supplier/acknowledgement.spec.ts
 **Starting point:** Signed in as Supplier (the supplier the order was placed with), with a newly issued order (create via ACK-01) open and acknowledgement pending.
 
 **Steps:**
-1. Choose "Accept order".
-2. Leave the date empty and confirm.
+1. In the "Acknowledge PO" panel, choose "Accept order" under "Response".
+2. Leave "Expected Date of Delivery" empty and click "Acknowledge PO".
 
 **Expected:**
 - Refused with "Enter the expected date of delivery as YYYY-MM-DD."
@@ -101,8 +102,8 @@ Spec: tests/supplier/acknowledgement.spec.ts
 **Starting point:** Same as ACK-04: Supplier signed in, newly issued order open, acknowledgement pending.
 
 **Steps:**
-1. Choose "Accept order".
-2. Enter yesterday's date (YYYY-MM-DD) and confirm.
+1. In the "Acknowledge PO" panel, choose "Accept order" under "Response".
+2. Enter yesterday's date in "Expected Date of Delivery" and click "Acknowledge PO".
 
 **Expected:**
 - Refused: the expected date of delivery cannot be in the past. The exact message is not given in the pack; record it (see open questions).
@@ -121,8 +122,8 @@ Spec: tests/supplier/acknowledgement.spec.ts
 **Starting point:** Same as ACK-04.
 
 **Steps:**
-1. Choose "Accept order".
-2. Enter a date two weeks from today (YYYY-MM-DD) and confirm.
+1. In the "Acknowledge PO" panel, choose "Accept order" under "Response".
+2. Enter a date two weeks from today in "Expected Date of Delivery" and click "Acknowledge PO".
 
 **Expected:**
 - The acknowledgement becomes accepted.
@@ -145,9 +146,9 @@ Spec: tests/supplier/acknowledgement.spec.ts
 2. Reopen the order and look for acknowledgement actions.
 
 **Expected:**
-- No acknowledgement action ("Accept order", "Request changes", "Decline order") is offered the second time.
+- No "Acknowledge PO" panel (responses "Accept order", "Request a change", "Decline order") is offered the second time.
 
-### ACK-08 — Request changes with no comment is refused
+### ACK-08 — "Request a change" with no comment is refused
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
@@ -160,14 +161,14 @@ Spec: tests/supplier/acknowledgement.spec.ts
 **Starting point:** Supplier signed in with a newly issued order (a fresh order, not one already acknowledged) open.
 
 **Steps:**
-1. Choose "Request changes".
-2. Leave the comment empty and confirm.
+1. In the "Acknowledge PO" panel, choose "Request a change" under "Response".
+2. Leave "Note (optional)" empty and click "Acknowledge PO".
 
 **Expected:**
 - Refused with "Add a comment explaining the response."
 - The acknowledgement stays pending.
 
-### ACK-09 — Request changes with a comment goes to Procurement
+### ACK-09 — "Request a change" with a comment goes to Procurement
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
@@ -180,8 +181,8 @@ Spec: tests/supplier/acknowledgement.spec.ts
 **Starting point:** Supplier signed in with a newly issued order open.
 
 **Steps:**
-1. Choose "Request changes".
-2. Enter the comment "Please increase quantity on line 1" and confirm.
+1. In the "Acknowledge PO" panel, choose "Request a change" under "Response".
+2. Enter "Please increase quantity on line 1" in "Note (optional)" and click "Acknowledge PO".
 
 **Expected:**
 - The response is recorded against the order.
@@ -201,7 +202,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 
 **Steps:**
 1. Submit a requisition of about €3,000; note the PO number and supplier.
-2. Sign in as that supplier, choose "Request changes" with the comment "Please increase quantity on line 1" and confirm.
+2. Sign in as that supplier, open the order, choose "Request a change" under "Response", enter "Please increase quantity on line 1" in "Note (optional)" and click "Acknowledge PO".
 3. Sign out and sign in as Procurement. Open the order from "My tasks" or the Purchase orders register.
 
 **Expected:**
@@ -218,7 +219,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Procurement signed in with an order carrying a supplier "Request changes" response (create as in ACK-10).
+**Starting point:** Procurement signed in with an order carrying a supplier "Request a change" response (create as in ACK-10).
 
 **Steps:**
 1. Choose "Resolve supplier response" and confirm.
@@ -226,7 +227,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 
 **Expected:**
 - The acknowledgement is back to pending, on an order whose contents have not changed.
-- Known behaviour, do not raise: resolving a supplier's "request changes" puts the acknowledgement back to pending on an unchanged order.
+- Known behaviour, do not raise: resolving a supplier's "Request a change" puts the acknowledgement back to pending on an unchanged order.
 
 ### ACK-12 — Decline order with a comment
 - **Status:** Draft
@@ -241,13 +242,13 @@ Spec: tests/supplier/acknowledgement.spec.ts
 **Starting point:** Supplier signed in with a newly issued order open (create via ACK-01).
 
 **Steps:**
-1. Choose "Decline order".
-2. Enter the comment "Cannot supply by the required date" and confirm.
+1. In the "Acknowledge PO" panel, choose "Decline order" under "Response".
+2. Enter "Cannot supply by the required date" in "Note (optional)" and click "Acknowledge PO".
 
 **Expected:**
 - The acknowledgement is recorded as declined.
 - It goes to Procurement to resolve.
-- An empty comment on decline is expected to be refused as for "Request changes"; the pack does not state this, see open questions.
+- An empty comment on decline is expected to be refused as for "Request a change"; the pack does not state this, see open questions.
 
 ### ACK-13 — Printable purchase order shows company details
 - **Status:** Draft
@@ -288,6 +289,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 **Expected:**
 - The date the business asked for is labelled "Required by" everywhere.
 - The supplier's date is labelled "Expected Date of Delivery" everywhere.
+- Probable defect (reviewer, 2026-12-11): in release 0.1.3 the printed PO has "Expected date of delivery" but no "Required by". The case stays as written and fails until the app is fixed.
 
 ### ACK-15 — Accept with today's date (addition)
 - **Status:** Draft

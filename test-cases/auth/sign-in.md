@@ -68,7 +68,7 @@ Spec: tests/auth/sign-in.spec.ts
 - The page opens headed "My tasks".
 - The sidebar contains the Budget Holder entries plus "Purchase orders", "Contracts" and "Suppliers".
 
-### SGN-04 — Supplier cannot continue without a supplier organisation
+### SGN-04 — Supplier organisation is filled in already; Continue signs in
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
@@ -82,12 +82,13 @@ Spec: tests/auth/sign-in.spec.ts
 
 **Steps:**
 1. Choose "Supplier" in "Sign in as".
-2. Leave "Supplier organisation" without a selection.
+2. Read "Supplier organisation" without changing it.
 3. Click "Continue".
 
 **Expected:**
-- The user is not signed in and stays on /login.
-- The form asks for the supplier first.
+- "Supplier organisation" already has an organisation selected (in release 0.1.3, "AerLynx Cargo Systems").
+- The supplier is signed in and the supplier portal "Overview" opens for that organisation.
+- Reviewer decision (2026-12-11): the pack's "cannot continue without an organisation" is out of date.
 
 ### SGN-05 — Supplier lands on the supplier portal, not the internal app
 - **Status:** Draft

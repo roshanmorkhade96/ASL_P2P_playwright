@@ -294,6 +294,7 @@ Overlaps: LST-04, LST-06, LST-15
 **Expected:**
 - Requisition statuses read Draft, Waiting for Approval, In Ordering, Processed, Cancelled.
 - Never "Pending approval", "Supplier selection", "PO issued" or "Declined".
+- Known defect (reviewer, 2026-12-11): in release 0.1.3 a declined record's Requester "Next step" column and history event say "Declined". The case stays as written and fails until the app is fixed (see RET-11).
 
 ## Notes for automation
 

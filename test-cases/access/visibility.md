@@ -248,6 +248,7 @@ Overlaps: REG-04, REG-05, BUD-12
 **Expected:**
 - The portal shows orders and invoices only.
 - No requisition number and no internal approval appear anywhere.
+- Probable defect (reviewer, 2026-12-11): in release 0.1.3 the supplier's order page shows "Requested by", "Current owner", the cost centre, "Budget classification" and an "Audit trail" tab, and the requisition number appears in the page address. The case stays as written and fails until the app is fixed.
 
 ## Notes for automation
 

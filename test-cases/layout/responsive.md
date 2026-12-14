@@ -202,10 +202,12 @@ Note: this is on the "Known behaviour — do not raise" list; do not raise the A
 **Steps:**
 1. Look at the top bar.
 2. Compare the search, theme, bell, account chip and sign-out controls.
+3. Sign in as Requester, then as Supplier, and look at the top bar each time.
 
 **Expected:**
 - Search, theme, bell, account chip and sign-out line up on one row, all the same height.
 - The notification count is fully visible.
+- The bell is shown only for roles with tasks (Budget Holder and Procurement). The Requester and Supplier top bars have no bell, and their other controls still line up on one row (reviewer decision, 2026-12-11).
 
 ### RWD-11 — Card and form layouts in dark mode
 - **Status:** Draft

@@ -13,7 +13,7 @@ Spec: tests/sourcing/award.spec.ts
 - **Requirement:** REQ-01
 - **Pack ID:** SRC-01
 - **Data impact:** Creates records
-- **Automation:** Candidate
+- **Automation:** Manual only (or API) — no quote cards are shown until quotes exist in the seed data (reviewer, 2026-12-11)
 - **Automated in:** —
 - **Approved:** —
 
@@ -50,25 +50,26 @@ Spec: tests/sourcing/award.spec.ts
 - A supply agreement is created and signed.
 - The action offered changes to "Issue purchase order".
 
-### SRC-03 — Award to a supplier that has not completed onboarding or bank verification is refused
+### SRC-03 — A supplier that has not completed onboarding or bank verification is not offered
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SRC-03
-- **Data impact:** Read-only
+- **Data impact:** Creates records
 - **Automation:** Candidate
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Procurement, with a requisition at "In Ordering" open. A supplier whose onboarding or bank verification is incomplete must exist (see open questions).
+**Starting point:** Signed in as Procurement, with a requisition at "In Ordering" open (create one as in SRC-01). Seeded suppliers with incomplete onboarding: SkyBridge ULD Services and Canal ColdChain.
 
 **Steps:**
-1. Choose "Select supplier".
-2. Pick the supplier with incomplete onboarding or bank verification and confirm.
+1. Open the "Select supplier" list.
+2. Read every supplier offered.
 
 **Expected:**
-- The award is refused with "The chosen supplier must complete onboarding and bank verification first."
+- SkyBridge ULD Services and Canal ColdChain are not in the list; only approved suppliers are offered.
 - The requisition stays at "In Ordering" with "Select supplier" still offered.
+- Reviewer decision (2026-12-11): the app prevents the award by not offering unverified suppliers, so the refusal "The chosen supplier must complete onboarding and bank verification first." is not reached from the screen.
 
 ### SRC-04 — Award to a quote above the approved total is refused
 - **Status:** Draft
@@ -76,7 +77,7 @@ Spec: tests/sourcing/award.spec.ts
 - **Requirement:** REQ-01
 - **Pack ID:** SRC-04
 - **Data impact:** Read-only
-- **Automation:** Candidate
+- **Automation:** Manual only (or API) — no quotes are shown until quotes exist in the seed data (reviewer, 2026-12-11)
 - **Automated in:** —
 - **Approved:** —
 

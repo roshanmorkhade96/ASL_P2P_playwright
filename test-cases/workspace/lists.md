@@ -182,11 +182,13 @@ Note: the Status column and filter being hidden on an approver's own tabs is on 
 **Starting point:** Signed in as Budget Holder at 1440px, on "My tasks".
 
 **Steps:**
-1. On each tab (Pending your action, Overdue (4+ days), In progress, Completed, All), count the rows.
+1. On each tab (Pending your action, Overdue (4+ days), All), count the rows.
 2. Compare the count with the "items" figure beside the tabs and with the tab's badge.
+3. Sign in as Requester and repeat on "My requests" (tabs Pending your action, In progress, Completed, All).
 
 **Expected:**
 - The row count agrees with the "items" figure, and each tab badge matches its own list.
+- Tab names follow the app (reviewer decision, 2026-12-11). Approvers have Pending your action, Overdue (4+ days) and All. The Requester has Pending your action, In progress, Completed and All, with no Overdue tab.
 
 ### LST-10 — A requisition waiting 4 or more days shows under Overdue with a red marker
 - **Status:** Draft
@@ -201,14 +203,16 @@ Note: the Status column and filter being hidden on an approver's own tabs is on 
 **Starting point:** Signed in as Budget Holder at 1440px, on "My tasks". A seeded requisition waiting 4 or more days exists (seed dates move with the clock, so ages vary; a freshly raised one cannot be used on the day).
 
 **Steps:**
-1. Open the "Overdue (4+ days)" tab.
-2. Look at a row.
+1. On "Pending your action", find a requisition waiting 4 or more days and read its marker.
+2. Open the "Overdue (4+ days)" tab and find the same requisition.
+3. Open the "All" tab and read the same requisition's Status cell.
 
 **Expected:**
+- On "Pending your action" its marker reads "Pending N days", where N is 4 or more.
 - The requisition appears under "Overdue (4+ days)".
-- Its row carries a red overdue marker with the number of days.
+- On "All" its Status cell carries the red marker "Overdue · N days".
 
-### LST-11 — The red overdue banner counts, names the oldest, and can be dismissed
+### LST-11 — The red overdue banner counts, names the oldest, and can be marked as seen
 - **Status:** Draft
 - **Priority:** Medium
 - **Requirement:** REQ-01
@@ -223,12 +227,13 @@ Note: the Status column and filter being hidden on an approver's own tabs is on 
 **Steps:**
 1. Read the red banner at the top of the workspace.
 2. Click "View all".
-3. Return to the workspace and click the banner's close control.
+3. Return to the workspace and click "Mark these as seen".
 
 **Expected:**
-- The banner counts the overdue requisitions and names the oldest.
+- The banner reads "N requisitions pending for 4+ days · oldest PR-…, N days" (for one, "1 requisition pending…"). The count matches the "Overdue (4+ days)" tab badge.
 - "View all" opens the "Overdue (4+ days)" tab.
-- The close control dismisses the banner.
+- "Mark these as seen" dismisses the banner. There is no close icon (reviewer decision, 2026-12-11).
+- Marking the banner as seen may change what other testers signed in as Budget Holder see.
 
 ### LST-12 — Search by requisition number finds the record and also reaches other record types
 - **Status:** Draft

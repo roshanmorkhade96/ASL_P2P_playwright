@@ -7,7 +7,7 @@ Spec: tests/requisitions/raise.spec.ts
 
 ## Cases
 
-### RQN-01 — Save with nothing filled in asks for a title
+### RQN-01 — "Save draft" with nothing filled in asks for a title
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
@@ -21,7 +21,7 @@ Spec: tests/requisitions/raise.spec.ts
 
 **Steps:**
 1. Click "New purchase requisition".
-2. Without filling in anything, click Save.
+2. Without filling in anything, click "Save draft".
 
 **Expected:**
 - A red toast reads "Enter a requisition title."
@@ -40,8 +40,9 @@ Spec: tests/requisitions/raise.spec.ts
 **Starting point:** Signed in as Requester, "New purchase requisition" dialog open and empty.
 
 **Steps:**
-1. Enter the title "QA title only".
-2. Click Save.
+1. Enter "QA title only" in "Requirement".
+2. Clear the cost centre the app has filled in.
+3. Click "Save draft".
 
 **Expected:**
 - A red toast reads "Select a cost centre."
@@ -60,10 +61,10 @@ Spec: tests/requisitions/raise.spec.ts
 **Starting point:** Signed in as Requester, "New purchase requisition" dialog open and empty.
 
 **Steps:**
-1. Enter the title "QA no date".
+1. Enter "QA no date" in "Requirement".
 2. Choose entity "ASL Airlines UK Ltd" and any cost centre offered for it.
 3. Leave "Required by" empty.
-4. Click Save.
+4. Click "Save draft".
 
 **Expected:**
 - A red toast reads "Enter the required-by date."
@@ -82,13 +83,14 @@ Spec: tests/requisitions/raise.spec.ts
 **Starting point:** Signed in as Requester, "New purchase requisition" dialog open and empty.
 
 **Steps:**
-1. Fill the header: title "QA empty line", entity "ASL Airlines UK Ltd", any cost centre offered, a Required by date in the future.
-2. Add a line item and leave its description empty.
-3. Click Save.
+1. Fill the header: Requirement "QA empty line", entity "ASL Airlines UK Ltd", any cost centre offered, a Required by date in the future.
+2. Leave the line the form starts with empty (no catalogue item, no description).
+3. Click "Save draft".
 
 **Expected:**
 - A red toast reads "Name the item you are buying, or choose one from the catalogue."
 - Nothing is created.
+- Known defect (reviewer, 2026-12-11): release 0.1.3 shows "Add at least one line item." instead. The pack's message is the expected one; this case fails until the app is fixed.
 
 ### RQN-05 — A requisition with no lines is refused
 - **Status:** Draft
@@ -103,54 +105,59 @@ Spec: tests/requisitions/raise.spec.ts
 **Starting point:** Signed in as Requester, "New purchase requisition" dialog open and empty.
 
 **Steps:**
-1. Fill the header: title "QA no lines", entity "ASL Airlines UK Ltd", any cost centre offered, a Required by date in the future.
-2. Delete every line item (use each row's remove control until none remain).
-3. Click Save.
+1. Fill the header: Requirement "QA no lines", entity "ASL Airlines UK Ltd", any cost centre offered, a Required by date in the future.
+2. Clear the only line: empty its catalogue item and its description. ("Remove item" is disabled while it is the only line, so the line cannot be deleted.)
+3. Click "Save draft".
 
 **Expected:**
 - A red toast reads "Add at least one line item."
 - Nothing is created.
 
-### RQN-06 — Choosing a UK entity switches currency to GBP and reprices lines
+### RQN-06 — A UK entity prices the requisition in GBP
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** REQ-06
-- **Data impact:** Read-only
+- **Data impact:** Creates records
 - **Automation:** Candidate
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open. Category "IT & software" chosen and one catalogue line already added from the catalogue, with the entity set to an Irish entity so the currency is EUR (note the unit price shown).
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open. Requirement "QA GBP <time>", category "IT", one catalogue item chosen on the line, a Required by date in the future, and an Irish entity chosen first.
 
 **Steps:**
 1. Open the entity picker and choose "ASL Airlines UK Ltd".
+2. Click "Save draft".
+3. Open "QA GBP <time>" from "My requests".
 
 **Expected:**
-- The currency switches to GBP without the user touching it.
-- The catalogue line already added is repriced in sterling (its unit price and the totals change from the EUR figures noted before).
+- On the record page the total and the line's unit price are shown in sterling (£), not euro.
+- Reviewer decision (2026-12-11): the form shows no currency or prices, so currency is checked on the saved record page.
+- Creates a draft requisition visible to other roles until the next reset.
 
-### RQN-07 — Irish, Belgian or French entity switches currency to EUR
+### RQN-07 — Irish, Belgian or French entity prices the requisition in EUR
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** REQ-07
-- **Data impact:** Read-only
+- **Data impact:** Creates records
 - **Automation:** Candidate
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with entity "ASL Airlines UK Ltd" chosen (currency GBP).
+**Starting point:** Signed in as Requester on "My requests".
 
 **Steps:**
-1. Choose an Irish airline entity (record its name) and note the currency.
-2. Switch back to "ASL Airlines UK Ltd", then choose a Belgian entity and note the currency.
-3. Switch to "ASL Airlines UK Ltd" again, then choose a French entity and note the currency.
+1. Raise a draft "QA EUR IE <time>" for an Irish airline entity (record its name): category "IT", one catalogue item, a Required by date in the future; click "Save draft".
+2. Repeat with a Belgian entity ("QA EUR BE <time>") and a French entity ("QA EUR FR <time>").
+3. Open each of the three drafts from "My requests".
 
 **Expected:**
-- The currency is EUR after each of the three choices.
+- On each record page the total and the line's unit price are shown in euro (€).
+- Reviewer decision (2026-12-11): checked on the saved record page, not on the form.
+- Creates three draft requisitions visible to other roles until the next reset.
 
-### RQN-08 — Entity picker searches all 48 group companies, airlines first
+### RQN-08 — Entity picker searches all 48 group companies
 - **Status:** Draft
 - **Priority:** Medium
 - **Requirement:** REQ-01
@@ -163,14 +170,13 @@ Spec: tests/requisitions/raise.spec.ts
 **Starting point:** Signed in as Requester, "New purchase requisition" dialog open.
 
 **Steps:**
-1. Open the entity picker without typing and read the list order.
-2. Type part of a name that belongs to a company in the "Other group companies" group into the picker's search box.
-3. Clear the search box and scroll through the list, counting the entries.
+1. Open the entity picker and type part of the name of a group company that is not one of the four airlines.
+2. Clear the search box and scroll through the list, counting the entries.
 
 **Expected:**
-- The four airline entities are listed first; the remaining companies sit under "Other group companies".
 - Typing in the search box finds the group company typed.
-- In total, 48 group companies are searchable.
+- In total, 48 group companies are listed.
+- Reviewer decision (2026-12-11): the pack's "airlines first" order and "Other group companies" heading are out of date and are not checked.
 
 ### RQN-09 — Other group companies offer no cost centre
 - **Status:** Draft
@@ -185,13 +191,13 @@ Spec: tests/requisitions/raise.spec.ts
 **Starting point:** Signed in as Requester, "New purchase requisition" dialog open and empty.
 
 **Steps:**
-1. Open the entity picker and pick any company from "Other group companies".
+1. Open the entity picker and pick any group company that is not one of the four airlines.
 2. Open the cost centre field.
 
 **Expected:**
 - No cost centre is offered for that company, so a requisition cannot be raised against it (Save would be refused with "Select a cost centre.").
 
-### RQN-10 — IT & software catalogue lists IT items first
+### RQN-10 — IT catalogue lists IT items first
 - **Status:** Draft
 - **Priority:** Medium
 - **Requirement:** REQ-01
@@ -204,12 +210,12 @@ Spec: tests/requisitions/raise.spec.ts
 **Starting point:** Signed in as Requester, "New purchase requisition" dialog open with entity "ASL Airlines UK Ltd" chosen and one line item added.
 
 **Steps:**
-1. Set the purchase category to "IT & software".
+1. Set the purchase category to "IT".
 2. Open the catalogue cell on the line.
 
 **Expected:**
-- IT & software items are listed first.
-- Items from other categories appear under a group headed "Other categories".
+- IT items are listed first.
+- Items from other categories appear under a group headed "Other categories" (check by eye: the heading may not be read out by assistive technology).
 - Known behaviour — do not raise: the catalogue follows the purchase category, not the cost centre.
 
 ### RQN-11 — Item whose GL the cost centre cannot charge moves the cost centre
@@ -222,7 +228,7 @@ Spec: tests/requisitions/raise.spec.ts
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with entity "ASL Airlines UK Ltd", category "IT & software", one cost centre chosen (record its name) and one line item added. Choose a catalogue item whose GL account that cost centre cannot charge (try items from "Other categories" until the cost centre changes; record the item).
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with entity "ASL Airlines UK Ltd", category "IT", one cost centre chosen (record its name) and one line item added. Choose a catalogue item whose GL account that cost centre cannot charge (try items from "Other categories" until the cost centre changes; record the item).
 
 **Steps:**
 1. Pick the catalogue item in the line's catalogue cell.
@@ -233,83 +239,95 @@ Spec: tests/requisitions/raise.spec.ts
 - No error toast or message is shown.
 - Known behaviour — do not raise: the cost centre moves deliberately.
 
-### RQN-12 — Catalogue item fills description, unit, GL account and price in the requisition currency
+### RQN-12 — Catalogue item fills the GL account; the saved line is priced in the requisition currency
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** REQ-12
-- **Data impact:** Read-only
+- **Data impact:** Creates records
 - **Automation:** Candidate
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with entity "ASL Airlines UK Ltd" (GBP), category "IT & software" and one line item added.
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with Requirement "QA catalogue <time>", entity "ASL Airlines UK Ltd" (GBP), category "IT", a Required by date in the future.
 
 **Steps:**
-1. Pick an item from the catalogue cell.
+1. Pick an item from the line's catalogue cell (record its name).
+2. Read the "GL account" box on the line.
+3. Click "Save draft" and open "QA catalogue <time>" from "My requests".
 
 **Expected:**
-- Description, unit, GL account and unit price are filled in.
-- The price is shown in the requisition's currency (GBP, £).
+- On the form, the GL account fills in by itself and cannot be edited.
+- On the record page, the line shows the item with its unit price in sterling (£).
+- Reviewer decision (2026-12-11): the form shows no price, so the price is checked on the saved record page.
+- Creates a draft requisition visible to other roles until the next reset.
 
-### RQN-13 — Changing the quantity updates line and requisition totals
+### RQN-13 — Quantity sets the line and requisition totals
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** REQ-13
-- **Data impact:** Read-only
+- **Data impact:** Creates records
 - **Automation:** Candidate
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with entity "ASL Airlines UK Ltd" and one catalogue line added, quantity 1 (note the unit price, line total and requisition total).
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with Requirement "QA quantity <time>", entity "ASL Airlines UK Ltd", a Required by date in the future and one catalogue item chosen on the line.
 
 **Steps:**
 1. Change the line's quantity to 3.
+2. Click "Save draft" and open "QA quantity <time>" from "My requests".
 
 **Expected:**
-- The line total equals 3 times the unit price.
-- The requisition total updates at once to match.
+- On the record page the line total equals 3 times the unit price.
+- The requisition total equals that line total.
+- Reviewer decision (2026-12-11): totals are checked on the saved record page.
+- Creates a draft requisition visible to other roles until the next reset.
 
-### RQN-14 — Removing a second line drops the total by that line's value
+### RQN-14 — A removed second line is not counted in the total
 - **Status:** Draft
 - **Priority:** Medium
 - **Requirement:** REQ-01
 - **Pack ID:** REQ-14
-- **Data impact:** Read-only
+- **Data impact:** Creates records
 - **Automation:** Candidate
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with entity "ASL Airlines UK Ltd" and one catalogue line added (note the requisition total).
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with Requirement "QA remove line <time>", entity "ASL Airlines UK Ltd", a Required by date in the future and one catalogue item chosen on the line (record it).
 
 **Steps:**
-1. Add a second line and choose a catalogue item for it; note the new total and the second line's value.
-2. Click the remove control on the second row.
+1. Click "Add item" and choose a different catalogue item on the second line.
+2. Click "Remove item" on the second line.
+3. Click "Save draft" and open "QA remove line <time>" from "My requests".
 
 **Expected:**
-- The second line disappears.
-- The requisition total drops by the second line's value and equals the figure noted at the start.
+- The second line disappears from the form.
+- The record page lists only the first item, and the requisition total equals that line's value.
+- Reviewer decision (2026-12-11): totals are checked on the saved record page.
+- Creates a draft requisition visible to other roles until the next reset.
 
 ### RQN-15 — Off-catalogue ("Other") line is accepted but carries no price
 - **Status:** Draft
 - **Priority:** Medium
 - **Requirement:** REQ-01
 - **Pack ID:** REQ-15
-- **Data impact:** Read-only
+- **Data impact:** Creates records
 - **Automation:** Candidate
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with entity "ASL Airlines UK Ltd" and one catalogue line added (note the requisition total).
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with Requirement "QA off-catalogue <time>", entity "ASL Airlines UK Ltd", a Required by date in the future and one catalogue item chosen on the line.
 
 **Steps:**
-1. Add a second line.
-2. In its catalogue cell choose "Other" and type the description "QA off-catalogue item".
+1. Click "Add item".
+2. In the new line's catalogue cell choose "Other — not in the catalogue" and type the description "QA off-catalogue item".
+3. Click "Save draft" and open "QA off-catalogue <time>" from "My requests".
 
 **Expected:**
-- The line is accepted (no refusal message for the description).
-- The line carries no price, so the requisition total is unchanged.
+- The draft is saved (no refusal message for the description).
+- On the record page the off-catalogue line carries no price, and the requisition total equals the catalogue line's value.
+- Reviewer decision (2026-12-11): totals are checked on the saved record page.
 - Known behaviour — do not raise: a requisition made only of off-catalogue lines totals €0, falls in tier 1 and is auto-approved and auto-ordered (do not submit this in a test unless it is meant to be created).
 
 ### RQN-16 — High priority shows a High marker in every list
@@ -322,11 +340,11 @@ Spec: tests/requisitions/raise.spec.ts
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open and completely filled in with valid data (title "QA high priority <time>", entity "ASL Airlines UK Ltd", a cost centre, a future Required by date, one catalogue line).
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open and completely filled in with valid data (Requirement "QA high priority <time>", entity "ASL Airlines UK Ltd", a cost centre, a future Required by date, one catalogue line).
 
 **Steps:**
 1. Set Priority to "High".
-2. Save as a draft (the Save draft route).
+2. Click "Save draft".
 3. Find the requisition in "My requests" and in every other list it appears in for this role.
 
 **Expected:**
@@ -343,10 +361,10 @@ Spec: tests/requisitions/raise.spec.ts
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open and completely filled in with valid data (title "QA draft <time>", entity "ASL Airlines UK Ltd", a cost centre, a future Required by date, one catalogue line).
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open and completely filled in with valid data (Requirement "QA draft <time>", entity "ASL Airlines UK Ltd", a cost centre, a future Required by date, one catalogue line).
 
 **Steps:**
-1. Save without submitting (the Save draft route).
+1. Click "Save draft" (do not submit).
 2. Open "My requests" and find "QA draft <time>".
 3. Sign out, sign in as Budget Holder and look in "My tasks" and "Purchase requisitions" for "QA draft <time>".
 
@@ -368,12 +386,12 @@ Spec: tests/requisitions/raise.spec.ts
 
 **Steps:**
 1. Open "QA draft <time>" from "My requests".
-2. Change the title to "QA draft edited <time>" and the quantity to 2.
-3. Save (without submitting).
+2. Change "Requirement" to "QA draft edited <time>" and the quantity to 2.
+3. Click "Save draft" (do not submit).
 4. Reopen the record.
 
 **Expected:**
-- The new title and quantity 2 are shown after reopening.
+- The new Requirement text and quantity 2 are shown after reopening.
 - The status is still Draft.
 
 ### RQN-19 — Submitting a draft changes its status and locks editing
@@ -411,11 +429,12 @@ Spec: tests/requisitions/raise.spec.ts
 **Starting point:** Signed in as Requester, "New purchase requisition" dialog open and empty.
 
 **Steps:**
-1. Set Request type to "Retrospective (already purchased)".
+1. Set "Requisition type" to "Retrospective (already purchased)".
 
 **Expected:**
-- The "Required by" field is replaced by "Already received".
-- Justification and an attachment become mandatory (marked required).
+- The "Required by" box is disabled and shows "Already received".
+- "Business reason" becomes required (marked with an asterisk).
+- A new required field "Invoice" appears, with the button "Attach invoice".
 
 ### RQN-21 — Retrospective without justification is refused
 - **Status:** Draft
@@ -427,11 +446,11 @@ Spec: tests/requisitions/raise.spec.ts
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with Request type "Retrospective (already purchased)", title "QA retro no justification", entity "ASL Airlines UK Ltd", a cost centre, "Already received" date filled in and one catalogue line added.
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with "Requisition type" "Retrospective (already purchased)", Requirement "QA retro no justification", entity "ASL Airlines UK Ltd", a cost centre and one catalogue line added.
 
 **Steps:**
-1. Leave the justification empty.
-2. Click Save.
+1. Leave "Business reason" empty.
+2. Click "Save draft".
 
 **Expected:**
 - A red toast reads "Provide a justification for this retrospective requisition."
@@ -447,12 +466,12 @@ Spec: tests/requisitions/raise.spec.ts
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with Request type "Retrospective (already purchased)", title "QA retro no attachment", entity "ASL Airlines UK Ltd", a cost centre, "Already received" date filled in and one catalogue line added.
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with "Requisition type" "Retrospective (already purchased)", Requirement "QA retro no attachment", entity "ASL Airlines UK Ltd", a cost centre and one catalogue line added.
 
 **Steps:**
-1. Enter the justification "Invoice received before approval, QA test".
-2. Do not add an attachment.
-3. Click Save.
+1. Enter "Invoice received before approval, QA test" in "Business reason".
+2. Do not click "Attach invoice".
+3. Click "Save draft".
 
 **Expected:**
 - A red toast reads "Attach the invoice for the purchase already made."
@@ -468,17 +487,17 @@ Spec: tests/requisitions/raise.spec.ts
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with Request type "Retrospective (already purchased)", title "QA retro <time>", entity "ASL Airlines UK Ltd", a cost centre, "Already received" date filled in, one catalogue line well under €5,000 in value, the justification "Invoice received before approval, QA test" and an attachment added with "Add attachment".
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with "Requisition type" "Retrospective (already purchased)", Requirement "QA retro <time>", entity "ASL Airlines UK Ltd", a cost centre, one catalogue line well under €5,000 in value, "Business reason" "Invoice received before approval, QA test" and an invoice added with "Attach invoice".
 
 **Steps:**
-1. Submit the requisition.
+1. Click "Submit request".
 2. Note the toast.
 3. Sign in as Procurement and look for "QA retro <time>" in "My tasks".
 
 **Expected:**
 - The toast reads "Retrospective request sent to Procurement".
 - The requisition goes to Procurement: it is not sent to an approver (Budget Holder) and no purchase order is raised automatically.
-- Known behaviour — do not raise: "Add attachment" creates a placeholder PDF with no file picker.
+- Known behaviour — do not raise: "Attach invoice" creates a placeholder PDF with no file picker.
 - Creates a submitted requisition visible to other roles until the next reset.
 
 ### RQN-24 — Required-by date in the past is refused (addition)
@@ -491,14 +510,14 @@ Spec: tests/requisitions/raise.spec.ts
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with title "QA past date", entity "ASL Airlines UK Ltd", a cost centre and one catalogue line added.
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with Requirement "QA past date", entity "ASL Airlines UK Ltd", a cost centre and one catalogue line added.
 
 **Steps:**
 1. Enter yesterday's date in "Required by".
-2. Click Save.
+2. Click "Save draft".
 
 **Expected:**
-- The pack does not state this rule. Record exactly what the app does (refusal with its wording, or acceptance); see open question 2.
+- The pack does not state this rule. Record exactly what the app does (refusal with its wording, or acceptance). Kept by the reviewer on 2026-12-11 (open question 28); the expected result is fixed once the rule is defined.
 
 ### RQN-25 — Quantity of zero is not accepted (addition)
 - **Status:** Draft
@@ -514,10 +533,10 @@ Spec: tests/requisitions/raise.spec.ts
 
 **Steps:**
 1. Change the quantity to 0.
-2. Click Save.
+2. Click "Save draft".
 
 **Expected:**
-- The pack does not state this rule. Record exactly what the app does (refusal and wording, quantity reset, or acceptance with a €0 total); see open question 3.
+- The pack does not state this rule. Record exactly what the app does (refusal and wording, quantity reset, or acceptance with a €0 total). Kept by the reviewer on 2026-12-11 (open question 28); the expected result is fixed once the rule is defined.
 
 ### RQN-26 — Retrospective with justification and attachment but not "Already received" date is refused (addition)
 - **Status:** Draft
@@ -529,19 +548,21 @@ Spec: tests/requisitions/raise.spec.ts
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with Request type "Retrospective (already purchased)", title "QA retro no received date", entity "ASL Airlines UK Ltd", a cost centre, one catalogue line, the justification "QA test" and an attachment added.
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with "Requisition type" "Retrospective (already purchased)", Requirement "QA retro no received date", entity "ASL Airlines UK Ltd", a cost centre, one catalogue line, "Business reason" "QA test" and an invoice added with "Attach invoice".
 
 **Steps:**
 1. Leave "Already received" empty.
-2. Click Save.
+2. Click "Save draft".
 
 **Expected:**
-- The pack does not state the message for this. Record what the app does; see open question 4. Nothing should be created.
+- The pack does not state the message for this. Record what the app does. Nothing should be created. Kept by the reviewer on 2026-12-11 (open question 28).
+- Note: in release 0.1.3 the "Required by" box is disabled and shows "Already received" for Retrospective requests, so there may be no date to leave empty. If so, record that.
 
 ## Notes for automation
 
 - Record numbers (PR-2026-xxxx) and seeded dates change every run and on every deploy; find records by the unique title with a timestamp, never by number.
-- Cases that create or submit records (RQN-16 to RQN-19, RQN-23) change data other people see; the demo data is shared and resets on deploy. Create the draft in test setup (through the form) rather than relying on another test.
+- Currency, prices and totals are not on the form (release 0.1.3); RQN-06, RQN-07 and RQN-12 to RQN-15 save a draft and check the record page, so they create draft records.
+- Cases that create or submit records (RQN-06, RQN-07, RQN-12 to RQN-19, RQN-23) change data other people see; the demo data is shared and resets on deploy. Create the draft in test setup (through the form) rather than relying on another test.
 - The refusal messages appear as a red toast at the top right; assert on the toast text and that the dialog remains open.
 - Catalogue item names, GL accounts and cost centres are not given in the pack: pick them from the live app during exploration. For RQN-11, find an item/cost-centre pair where the cost centre changes and store it in `src/data/`.
 - Exchange rates are fixed at £1 = €1.17 and $1 = €0.92, which helps compute tiers (RQN-19).

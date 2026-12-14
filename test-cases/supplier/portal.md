@@ -92,14 +92,15 @@ Spec: tests/supplier/portal.spec.ts
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed out. A supplier organisation whose onboarding is incomplete (a seeded one, or the one created in SUP-10; see open questions).
+**Starting point:** Signed out.
 
 **Steps:**
-1. Sign in as Supplier with that supplier organisation.
+1. Sign in as Supplier with supplier organisation "SkyBridge ULD Services" (seeded, onboarding incomplete).
 
 **Expected:**
-- A prompt shows the onboarding stage and how many items are outstanding.
-- The prompt has a route into the profile.
+- A prompt shows the onboarding stage ("Invited") and how many items are outstanding (for example "14 of 19 items still need your attention").
+- The prompt has a route into the profile ("Finish registering →").
+- Reviewer decision (2026-12-11): SkyBridge ULD Services is the test supplier. Canal ColdChain shows "ASL is checking your profile" instead.
 
 ### SUP-06 — Profile page for an incomplete supplier
 - **Status:** Draft
@@ -120,24 +121,25 @@ Spec: tests/supplier/portal.spec.ts
 - The onboarding steps are listed with the current one marked.
 - The editable fields are open.
 
-### SUP-07 — Award to an incomplete supplier is refused
+### SUP-07 — An incomplete supplier is not offered for award
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SUP-07
-- **Data impact:** Read-only
+- **Data impact:** Creates records
 - **Automation:** Candidate
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Procurement, with an "In Ordering" requisition open (create one: Requester submits about €40,000, Budget Holder approves). A supplier with incomplete onboarding or bank verification must exist.
+**Starting point:** Signed in as Procurement, with an "In Ordering" requisition open (create one: Requester submits about €40,000, Budget Holder approves).
 
 **Steps:**
-1. Choose "Select supplier".
-2. Pick the supplier with incomplete onboarding and confirm.
+1. Open the "Select supplier" list.
+2. Look for "SkyBridge ULD Services" (onboarding incomplete).
 
 **Expected:**
-- Refused until onboarding and bank verification are complete, with "The chosen supplier must complete onboarding and bank verification first."
+- SkyBridge ULD Services is not offered. A supplier can be awarded only once onboarding and bank verification are complete.
+- Reviewer decision (2026-12-11): unverified suppliers are not offered, so the refusal "The chosen supplier must complete onboarding and bank verification first." is not reached from the screen.
 
 ### SUP-08 — Registration form fields
 - **Status:** Draft

@@ -34,3 +34,36 @@ the case either needs the pack corrected or is a real defect. The reviewer answe
 | 26 | RET-04 | "A different Requester-side role" — only one Requester can sign in. | Use Procurement and Budget Holder as "other roles"; Manual only. |
 | 27 | OOO-09, APR-09 | Where does a Procurement-raised request above €25,000 go, and what does the refusal say? | Run once manually and record; Manual only until then. |
 | 28 | RQN-24, RQN-25, RQN-26, ACK-15, SRC-13, APR-16..APR-20, RWD-13 | Additions not in the pack (past required-by date, quantity 0, today's delivery date, award at exactly the approved total, £/$ tier edges, Retrospective €40k, 1023px breakpoint). | Keep or drop each; expected results for RQN-24..26 are "record what happens" until defined. |
+
+## Answers (reviewer walkthrough, 2026-12-11)
+
+| # | Decision | Effect on the cases |
+|---|---|---|
+| 1 | Use the app's labels | Steps say "Save draft" and "Requirement". RQN-02 first clears the cost centre the app fills in, then clicks "Save draft". |
+| 2 | Defect; keep the pack's message | RQN-04 still expects "Name the item you are buying, or choose one from the catalogue." (defect: the app says "Add at least one line item."). RQN-05 now clears the only line instead of removing it. |
+| 3 | Check on the saved record page | Currency, line totals and requisition totals are checked on the record page after "Save draft", not on the form. |
+| 4 | Pack out of date | RQN-08 checks only "48 companies, searchable". The airlines-first order and the "Other group companies" heading are dropped. |
+| 5 | Rename to "IT" | RQN-10 uses category "IT". The "Other categories" heading is confirmed by eye at the next review. |
+| 6 | Use the app's labels | RQN-20 uses "Business reason", "Invoice" and "Attach invoice". |
+| 7 | Expect the buttons disabled | BUD-04, BUD-07 and RET-10 expect Approve and Decline to stay disabled until a classification is chosen. |
+| 8 | Probable defect | BUD-09 is unchanged; the defect note records the "Budget classification" row on the Requester's page. |
+| 9 | Defect | RET-11 and REG-12 are unchanged ("Cancelled" on every screen); the defect note records "Declined" in Next step and history. |
+| 10 | Pack out of date | SGN-04 expects the organisation to be filled in already, with Continue signing in. |
+| 11 | Filters not deployed yet | LST-04 to LST-08, REG-11 and GR-01 are unchanged and wait for the release that adds filters. |
+| 12 | Use the app's wording | LST-09 to LST-11 use the app's tab names, the "Pending N days" / "Overdue · N days" markers and the banner with "View all" and "Mark these as seen". |
+| 13 | Bell only for roles with tasks | RWD-10 expects the bell for Budget Holder and Procurement only. |
+| 14 | Unverified suppliers are not offered | SRC-03 and SUP-07 expect "unverified suppliers are not offered". SRC-01 and SRC-04 are Manual only (or API) until quotes are in the seed data. |
+| 15 | Both defects | ACK-03 (prices and totals on the order page) and ACK-14 ("Required by" on the print) are unchanged; defect notes are added. |
+| 16 | Use the app's labels | ACK-04 to ACK-12 use "Acknowledge PO", "Accept order", "Request a change" and "Decline order". |
+| 17 | GR-02 in the supplier view; GR-03 by eye | GR-02 checks quantities under "Items & invoice check" in the supplier portal. GR-03 records what "reached" looks like after one manual run. |
+| 18 | Pack out of date | IVC-01 expects "Unit price (€)" to start at 0, for the supplier to enter. IVC-04 expects "My invoices" to list orders awaiting an invoice (Invoice "—"). |
+| 19 | Use the app's wording | IVC-06 and IVC-07 expect Procurement's panel ("N exceptions to resolve") and check the 2% / €250 wording in the supplier view. |
+| 20 | Manual run, then fix | IVC-05 is run by hand once and its expected result written down. IVC-11 stays Manual only. |
+| 21 | Drop "Paid"; "Renew contract" is intended | PAY-01 expects "Purchase order released" (Procurement) and "Approved" (Requester), with "Renew contract" offered. |
+| 22 | Use SkyBridge ULD Services | SUP-05 signs in as SkyBridge ULD Services. |
+| 23 | Probable defect | VIS-11 is unchanged; the defect note lists the internal fields shown to the supplier. |
+| 24 | Manual until seed data exists | GR-06, IVC-10 and PAY-03 are Manual only until a record owned by the Requester is seeded. |
+| 25 | Old seed data | APR-01 to APR-04 are unchanged. |
+| 26 | Procurement and Budget Holder | RET-04 checks as Procurement and as Budget Holder. Manual only. |
+| 27 | Manual run, then record | OOO-09 and APR-09 are run once by hand and the result written down. Manual only until then. |
+| 28 | Keep all | All the additions stay. RQN-24 to RQN-26 expect "record what happens" until the rule is defined. |

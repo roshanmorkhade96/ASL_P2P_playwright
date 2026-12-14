@@ -36,14 +36,16 @@ Spec: tests/finance/goods-receipt.spec.ts
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** Signed in as Procurement, with the Purchase orders register filtered to "Goods received" (as GR-01).
+**Starting point:** Signed in as Supplier for "AerLynx Cargo Systems", on the supplier portal. A seeded order at "Goods received" exists (in release 0.1.3, "Cold chain containers").
 
 **Steps:**
-1. Open one of the records and read its lines. Repeat for others until one with a partly received line is found.
+1. Open "My purchase orders" and open the order at "Goods received".
+2. Open the "Items & invoice check" tab and read its lines. Repeat for other received orders until one with a partly received line is found.
 
 **Expected:**
-- Ordered and received quantities are shown per line.
+- Ordered, delivered and invoiced quantities are shown per line (for example "Ordered 12 ea", "Delivered 12 / 12", "Invoiced 0").
 - A partly received line shows the shortfall.
+- Reviewer decision (2026-12-11): quantities are checked in the supplier view. Procurement's record page does not show them.
 
 ### GR-03 — Stepper shows Goods receipt reached
 - **Status:** Draft
@@ -51,7 +53,7 @@ Spec: tests/finance/goods-receipt.spec.ts
 - **Requirement:** REQ-01
 - **Pack ID:** GR-03
 - **Data impact:** Read-only
-- **Automation:** Candidate
+- **Automation:** Manual only — until one manual run records what "reached" looks like (reviewer, 2026-12-11)
 - **Automated in:** —
 - **Approved:** —
 
@@ -63,6 +65,7 @@ Spec: tests/finance/goods-receipt.spec.ts
 **Expected:**
 - "Goods receipt" is marked as reached.
 - "Invoice" and "Payment" are not marked as reached.
+- Check by eye and record what "reached" looks like. In release 0.1.3 the "Goods receipt" step still shows its number ("5"), not a tick, until the record reaches Invoice received. Fix this expected result after the manual run.
 
 ### GR-04 — No role offered "Record goods receipt"
 - **Status:** Draft
@@ -110,7 +113,7 @@ Spec: tests/finance/goods-receipt.spec.ts
 - **Requirement:** REQ-01
 - **Pack ID:** GR-06
 - **Data impact:** Read-only
-- **Automation:** Candidate
+- **Automation:** Manual only — until a seeded record owned by the Requester is at goods receipt (reviewer, 2026-12-11)
 - **Automated in:** —
 - **Approved:** —
 

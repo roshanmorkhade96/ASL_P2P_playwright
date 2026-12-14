@@ -75,15 +75,16 @@ Every case here creates requisitions and changes their status for everyone; the 
 - **Requirement:** REQ-01
 - **Pack ID:** RET-04
 - **Data impact:** Creates records, Changes shared records
-- **Automation:** Manual only — the pack asks for a "different Requester-side role" but only one Requester can sign in; see open questions
+- **Automation:** Manual only — only one Requester can sign in, so Procurement and Budget Holder stand in as the "other roles" (reviewer, 2026-12-11)
 - **Automated in:** —
 - **Approved:** —
 
-**Starting point:** As Requester, raise and submit a requisition totalling about €40,000; note its number. As Budget Holder, return it with a comment. Then sign in as Procurement (the only other internal role that is not the raiser or the approver; no second Requester exists).
+**Starting point:** As Requester, raise and submit a requisition totalling about €40,000; note its number. As Budget Holder, return it with a comment.
 
 **Steps:**
-1. Open "Purchase requisitions" (Procurement's register) and look for the returned requisition.
-2. If it is listed or reachable, open it and look for any action.
+1. Still as Budget Holder, open the returned requisition and look for any action.
+2. Sign in as Procurement, open "Purchase requisitions" and look for the returned requisition.
+3. If it is listed or reachable, open it and look for any action.
 
 **Expected:**
 - No action is offered; only the person who raised it can change it.
@@ -188,7 +189,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 - Refused with "Add a comment before declining the request."
 - The status stays Waiting for Approval.
 
-### RET-10 — Decline is refused without a budget classification
+### RET-10 — Decline is not possible without a budget classification
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
@@ -202,11 +203,12 @@ Every case here creates requisitions and changes their status for everyone; the 
 
 **Steps:**
 1. Open the requisition.
-2. Type the comment "Not needed this year", leave the classification empty and press Decline.
+2. Type the comment "Not needed this year", leave the classification empty and look at the Decline button.
 
 **Expected:**
-- Refused: the classification is required on a decline as well ("Select whether this requisition is budgeted or not budgeted.").
+- Decline stays disabled until a classification is chosen.
 - The status stays Waiting for Approval.
+- Reviewer decision (2026-12-11): the app disables the button rather than showing "Select whether this requisition is budgeted or not budgeted."
 
 ### RET-11 — Decline with comment and classification shows Cancelled everywhere
 - **Status:** Draft
@@ -226,6 +228,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 
 **Expected:**
 - The status reads Cancelled on every screen, never "Declined".
+- Known defect (reviewer, 2026-12-11): in release 0.1.3 the status chip reads "Cancelled", but the Requester's "Next step" column and the history event say "Declined". The case stays as written and fails until the app is fixed.
 
 ### RET-12 — Cancelled record is readable by all three internal roles and editable by none
 - **Status:** Draft

@@ -7,7 +7,7 @@ Spec: tests/finance/invoice-match.spec.ts
 
 ## Cases
 
-### IVC-01 — Submit invoice form defaults to received quantities and prices
+### IVC-01 — Submit invoice form defaults to received quantities; the supplier enters prices
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
@@ -25,7 +25,9 @@ Spec: tests/finance/invoice-match.spec.ts
 
 **Expected:**
 - An invoice number is required (the field is marked required).
-- Quantities and prices default to what was received.
+- "Quantity invoiced" defaults to what was received on each line.
+- "Unit price (€)" starts at 0, for the supplier to enter.
+- Reviewer decision (2026-12-11): the pack's "prices default to the order price" is out of date.
 
 ### IVC-02 — Duplicate invoice number is refused
 - **Status:** Draft
@@ -68,7 +70,7 @@ Spec: tests/finance/invoice-match.spec.ts
 - The record moves to "Invoice received".
 - The supplier's "Submit invoice" action disappears.
 
-### IVC-04 — Submitted invoice is listed under "My invoices"
+### IVC-04 — "My invoices" lists the supplier's orders with their invoice
 - **Status:** Draft
 - **Priority:** Medium
 - **Requirement:** REQ-01
@@ -81,11 +83,14 @@ Spec: tests/finance/invoice-match.spec.ts
 **Starting point:** Signed in as Supplier. Submit an invoice on a received order as in IVC-03 and note its number.
 
 **Steps:**
-1. Reopen the same order in the portal.
-2. Open "My invoices".
+1. Before submitting, open "My invoices" and find the received order.
+2. Submit the invoice as in IVC-03, then reopen the same order in the portal.
+3. Open "My invoices" again and find the order.
 
 **Expected:**
-- The invoice is listed with its number and value.
+- Before the invoice is submitted, "My invoices" lists the order awaiting an invoice with Invoice "—".
+- After submitting, the order's Invoice column shows the invoice. Record what it shows on the first run.
+- Reviewer decision (2026-12-11): "My invoices" is a list of orders with their invoice, not a list of submitted invoices.
 
 ### IVC-05 — Invoice for a quantity above what was received
 - **Status:** Draft
@@ -93,7 +98,7 @@ Spec: tests/finance/invoice-match.spec.ts
 - **Requirement:** REQ-01
 - **Pack ID:** INV-05
 - **Data impact:** Changes shared records
-- **Automation:** Manual only — expected result is open ("either refused or flagged"); needs a definite result first
+- **Automation:** Manual only — the expected result is open ("either refused or flagged"). Reviewer decision (2026-12-11): run once by hand, write the actual result below, then fix the expected result.
 - **Automated in:** —
 - **Approved:** —
 
@@ -107,7 +112,7 @@ Spec: tests/finance/invoice-match.spec.ts
 **Expected:**
 - Either the submission is refused, or the invoice is accepted and flagged as an exception. Record which, and the exact wording.
 
-### IVC-06 — Exception banner
+### IVC-06 — Exception panel
 - **Status:** Draft
 - **Priority:** Medium
 - **Requirement:** REQ-01
@@ -124,8 +129,9 @@ Spec: tests/finance/invoice-match.spec.ts
 2. Open one record.
 
 **Expected:**
-- The exception banner explains that exceptions are held before posting and payment.
-- It states that every flagged line has a resolution owner.
+- A side panel titled "N exceptions to resolve" lists each exception on the record (for example "Invoice bank details differ from the verified supplier record." and "Onboarding and bank verification are not complete.").
+- The count in the title matches the number of exceptions listed.
+- Reviewer decision (2026-12-11): the app's wording replaces the pack's "held before posting and payment" and "resolution owner" text.
 
 ### IVC-07 — Flagged lines name their issue
 - **Status:** Draft
@@ -140,11 +146,14 @@ Spec: tests/finance/invoice-match.spec.ts
 **Starting point:** Signed in as Procurement, with a seeded "Exception" record open.
 
 **Steps:**
-1. Read the flagged lines.
+1. Read the exceptions listed in the "N exceptions to resolve" panel.
 2. Check other exception records until the issue types have been seen.
+3. Sign in as Supplier "Lumière Aviation Services", open its order at "Exception" and read the line tags.
 
 **Expected:**
-- Each flagged line names its issue, such as the price being outside the 2% / €250 tolerance, a quantity above receipt, or no purchase order.
+- As Procurement, each exception names its issue in the panel (for example bank details that differ, or incomplete onboarding and bank verification).
+- As Supplier, a price-flagged line reads "Invoice price outside 2% / €250 tolerance · to be fixed by Supplier".
+- Reviewer decision (2026-12-11): the tolerance wording is checked in the supplier view; it does not appear in Procurement's panel.
 
 ### IVC-08 — No resolution action for Procurement, Budget Holder or Requester
 - **Status:** Draft
@@ -193,7 +202,7 @@ Spec: tests/finance/invoice-match.spec.ts
 - **Requirement:** REQ-01
 - **Pack ID:** INV-10
 - **Data impact:** Read-only
-- **Automation:** Candidate
+- **Automation:** Manual only — until a seeded record owned by the Requester is at "Exception" (reviewer, 2026-12-11)
 - **Automated in:** —
 - **Approved:** —
 
@@ -224,7 +233,7 @@ Spec: tests/finance/invoice-match.spec.ts
 
 **Expected:**
 - Every price-flagged line has a difference above the lower of 2% of the expected value and €250 (for example, 2% of €20,000 is €400 so the €250 cap applies; 2% of €5,000 is €100).
-- The tolerance edges themselves cannot be tested without SSC/AP access; see open questions.
+- The tolerance edges themselves cannot be tested without SSC/AP access. Reviewer decision (2026-12-11): stays Manual only.
 
 ## Notes for automation
 - Only invoice submission by the Supplier is driveable (IVC-01 to IVC-05, IVC-09). Everything else reads seeded data and is display-only.

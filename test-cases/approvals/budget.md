@@ -72,7 +72,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 - Committed has risen by the requisition's value (in euros).
 - Pending has fallen by the same amount.
 
-### BUD-04 — Approve is refused without a classification
+### BUD-04 — Approve is not possible without a classification
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
@@ -86,11 +86,13 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 
 **Steps:**
 1. Open that requisition from "My tasks".
-2. Without choosing Budgeted or Not budgeted, press Approve.
+2. Without choosing Budgeted or Not budgeted, look at the Approve button.
+3. Choose "Budgeted" and look at the Approve button again (do not press it).
 
 **Expected:**
-- Refused with "Select whether this requisition is budgeted or not budgeted."
+- Approve stays disabled until a classification is chosen, and is enabled once "Budgeted" is chosen.
 - The record does not move: it stays Waiting for Approval and stays on "My tasks".
+- Reviewer decision (2026-12-11): the app enforces the rule by disabling the button rather than showing "Select whether this requisition is budgeted or not budgeted."
 
 ### BUD-05 — Approve as Budgeted; Budget column reads Budgeted
 - **Status:** Draft
@@ -132,7 +134,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 - The approval is accepted; nothing blocks an unbudgeted approval.
 - The record moves on to In Ordering and its Budget column reads "Not budgeted".
 
-### BUD-07 — Decline is refused without a classification
+### BUD-07 — Decline is not possible without a classification
 - **Status:** Draft
 - **Priority:** High
 - **Requirement:** REQ-01
@@ -146,11 +148,12 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 
 **Steps:**
 1. Open the requisition.
-2. Type a comment in the comment box (so the missing comment is not the reason for refusal), leave the classification empty and press Decline.
+2. Type a comment in the comment box (so the missing comment is not the reason), leave the classification empty and look at the Decline button.
 
 **Expected:**
-- Refused in the same way as an approval: the classification is required, with the message "Select whether this requisition is budgeted or not budgeted."
+- Decline stays disabled until a classification is chosen, the same as Approve.
 - The record does not move; it stays Waiting for Approval.
+- Reviewer decision (2026-12-11): the app disables the button rather than showing "Select whether this requisition is budgeted or not budgeted."
 
 ### BUD-08 — History names the classification on the approval event
 - **Status:** Draft
@@ -191,6 +194,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 - No budget figures, allocation, availability or classification appear anywhere on the record.
 - There is no Budget column.
 - There is no budget panel on the register.
+- Probable defect (reviewer, 2026-12-11): in release 0.1.3 the Requester's record page shows a "Budget classification" row (for example "Not budgeted", or "Set by the Budget Holder at approval"). The case stays as written and fails until the app is fixed.
 
 ### BUD-10 — Procurement sees the Budget column but no budget panel
 - **Status:** Draft

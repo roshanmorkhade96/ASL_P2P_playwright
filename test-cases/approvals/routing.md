@@ -187,7 +187,7 @@ Cases that submit or approve requisitions create and change records everyone see
 - **Requirement:** REQ-01
 - **Pack ID:** APR-09
 - **Data impact:** Creates records
-- **Automation:** Candidate
+- **Automation:** Manual only — reviewer decision (2026-12-11, open question 27): run once by hand and record where the requisition goes, then fix the expected result
 - **Automated in:** —
 - **Approved:** —
 
