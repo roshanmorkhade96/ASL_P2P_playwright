@@ -1,6 +1,7 @@
 name: Daily regression + email
 
-# Runs every test in Chromium, Firefox and WebKit, builds one Allure report and emails it.
+# Runs every test in Chromium, Firefox and WebKit, builds one Allure report, emails it, posts the summary to
+# Microsoft Teams and updates the Google Sheets tracker.
 # - Every day at 09:00 IST (03:30 UTC). GitHub may start scheduled runs a few minutes late.
 # - On every push to main (that is, every merged PR), so a merge is checked right away.
 #   To stop emailing on merges, delete the `push:` block below.
@@ -10,6 +11,9 @@ name: Daily regression + email
 #   secrets   SMTP_USER, SMTP_PASS   the Microsoft 365 mailbox that sends the mail
 #   variable  REPORT_EMAIL_TO        recipients, comma-separated (a team mailing list works too)
 # Optional: SMTP_HOST (default smtp.office365.com), SMTP_PORT (default 587), REPORT_EMAIL_FROM.
+# Teams (optional; skipped until set):   secret TEAMS_WEBHOOK_URL (a Teams Workflows webhook, see notify-teams.mjs)
+# Google Sheets (optional; skipped until set): variable GOOGLE_SHEET_ID, secret GOOGLE_SERVICE_ACCOUNT_JSON
+#   (share the sheet with the service account as Editor, see sheets-sync.mjs).
 # The tests run against the shared demo site; see CLAUDE.md about shared data.
 on:
   schedule:
@@ -112,4 +116,22 @@ jobs:
           REPORT_EMAIL_TO: ${{ vars.REPORT_EMAIL_TO || secrets.REPORT_EMAIL_TO }}
           REPORT_EMAIL_FROM: ${{ vars.REPORT_EMAIL_FROM || secrets.REPORT_EMAIL_FROM }}
           BASE_URL: ${{ inputs.base_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+      # The next two run even if the email failed, and each skips itself until its settings exist.
+      - name: Update the Google Sheets tracker
+        if: ${{ !cancelled() }}
+        run: node scripts/sheets-sync.mjs
+        env:
+          GOOGLE_SHEET_ID: ${{ vars.GOOGLE_SHEET_ID || secrets.GOOGLE_SHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          BASE_URL: ${{ inputs.base_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+      - name: Post to Microsoft Teams
+        if: ${{ !cancelled() }}
+        run: node scripts/notify-teams.mjs
+        env:
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          GOOGLE_SHEET_ID: ${{ vars.GOOGLE_SHEET_ID || secrets.GOOGLE_SHEET_ID }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
