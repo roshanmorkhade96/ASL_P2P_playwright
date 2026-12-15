@@ -30,24 +30,27 @@ Spec: tests/finance/invoice-match.spec.ts
 - Reviewer decision (2026-12-11): the pack's "prices default to the order price" is out of date.
 
 ### IVC-02 — Duplicate invoice number is refused
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** INV-02
 - **Data impact:** Read-only
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/finance/invoice-duplicate.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** Signed in as Supplier with a received order open at "Submit invoice". The same supplier must already have an invoice whose number is visible under "My invoices" (seeded).
+**Starting point:** Signed out, on the login page. Uses seeded data for the supplier "Atlantic Crew Mobility": order PO-REQ-2026-1055 at "Goods received" (next step "Submit invoice →") and order PO-REQ-2026-1082 at "Invoice received" with invoice number "INV-1082". The refused submission changes nothing. If PO-REQ-2026-1055 has already been invoiced (for example by IVC-03), use another supplier that has both a received order and an invoice number under "My invoices"; as of 2026-12-15 none other qualifies.
 
 **Steps:**
-1. Note an existing invoice number from "My invoices".
-2. On the received order choose "Submit invoice", enter that same invoice number and submit.
+1. Choose "Supplier" in "Sign in as", choose "Atlantic Crew Mobility" in "Supplier organisation" and click "Continue".
+2. Click "My invoices" and note the number in the "Invoice" column of PO-REQ-2026-1082 ("INV-1082").
+3. Open the order PO-REQ-2026-1055. In the panel "Supplier · Submit invoice" type "INV-1082" in "Invoice number", leave "Quantity invoiced" as it is (560) and type 58 in "Unit price (€)" (a price above 0 is needed, or the form says "Enter a positive quantity and unit price for every invoice line.").
+4. Click "Submit invoice".
 
 **Expected:**
-- Refused with "This supplier invoice number is already linked to another commitment."
-- The order does not move to "Invoice received".
+- A red toast reads "This supplier invoice number is already linked to another commitment."
+- The order does not move to "Invoice received": its status is still "Goods received" and "Submit invoice" is still offered.
+- Known behaviour: only a number already used by the same supplier is refused. The same number typed by a different supplier is accepted (live 2026-12-15, with a number first used by Lumière Aviation Services).
 
 ### IVC-03 — Submit with a unique invoice number
 - **Status:** Draft
@@ -240,3 +243,5 @@ Spec: tests/finance/invoice-match.spec.ts
 - Invoice numbers must be unique on every run; generate one from the timestamp.
 - Submitting an invoice changes the shared record and cannot be undone except by a data reset; pick a different received order each run and do not assume a fixed count.
 - Data resets on every deploy.
+- Seeded orders at "Goods received" that a supplier can invoice from the portal: PO-REQ-2026-1055 (Atlantic Crew Mobility, 560 units), PO-REQ-2026-1081 (Meridian Advisory Partners). PO-REQ-2026-1054 (AerLynx Cargo Systems) was invoiced on 2026-12-15 while exploring (number "INV-LUM-2209" was accepted, because duplicate numbers are only refused within one supplier), so it no longer shows "Submit invoice →" until the next reset.
+- The "Invoice number" box has no accessible label; its accessible name is its placeholder (INV-REQ-2026-<digits>). "Unit price (€)" starts at 0 and must be above 0, or the toast reads "Enter a positive quantity and unit price for every invoice line."

@@ -29,24 +29,26 @@ Spec: tests/supplier/acknowledgement.spec.ts
 - Its acknowledgement shows as pending.
 
 ### ACK-02 — A different supplier does not see the order
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** PO-02
 - **Data impact:** Creates records
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/supplier/acknowledgement.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** Signed in as Requester.
+**Starting point:** Signed in as Requester on "My requests". The case submits a small order that is approved at once; a purchase order is issued to CloudDock Aviation IT on the shared demo data.
 
 **Steps:**
-1. Submit a requisition of about €3,000; note the PO number and the supplier.
-2. Sign out. Sign in as Supplier with a different supplier organisation from the one on the order.
-3. Look in the Overview and "My purchase orders".
+1. Click "New purchase requisition". Enter "QA auto <HH:MM> other supplier" in "Requirement" and a "Required by" date at least a month ahead (DD-MM-YYYY). Leave the entity "ASL Airlines (Ireland) Ltd · ASLI" and the category "IT". On the line choose the catalogue item "Meeting room video bar" and leave "Qty" at 1 (€2,900.00). Click "Submit request". Note the order number in the toast (for example PO-REQ-2026-1102) and the supplier it names.
+2. Click "Sign out". Sign in as "Supplier" with the supplier organisation "AerLynx Cargo Systems" (any organisation other than the one named in the toast) and click "Continue".
+3. On "Overview" and then on "My purchase orders" (tab "All orders") look for the noted order number.
+4. Click "Sign out", sign in as "Supplier" with the organisation named in the toast ("CloudDock Aviation IT") and look for the same order number on "My purchase orders".
 
 **Expected:**
-- The order is not listed anywhere. One supplier never sees another's orders.
+- AerLynx Cargo Systems does not see the order on "Overview" or on "My purchase orders" (its list shows only its own orders). One supplier never sees another's orders.
+- CloudDock Aviation IT does see it, with "Acknowledgement" "Awaiting acknowledgement" and next step "Acknowledge PO →" (this proves the order exists).
 
 ### ACK-03 — Order detail shows its full content
 - **Status:** Draft
@@ -110,24 +112,28 @@ Spec: tests/supplier/acknowledgement.spec.ts
 - The acknowledgement stays pending.
 
 ### ACK-06 — Accept with a valid future date
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** PO-06
 - **Data impact:** Creates records
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/supplier/acknowledgement.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** Same as ACK-04.
+**Starting point:** Signed in as Requester on "My requests". The case submits a small order that is approved at once (a purchase order is issued to CloudDock Aviation IT on the shared demo data) and then acknowledges it. An order can be acknowledged only once, so every run needs its own order.
 
 **Steps:**
-1. In the "Acknowledge PO" panel, choose "Accept order" under "Response".
-2. Enter a date two weeks from today in "Expected Date of Delivery" and click "Acknowledge PO".
+1. Click "New purchase requisition". Enter "QA auto <HH:MM> accept order" in "Requirement" and a "Required by" date at least a month ahead (DD-MM-YYYY). Leave the entity "ASL Airlines (Ireland) Ltd · ASLI" and the category "IT". On the line choose the catalogue item "Meeting room video bar" and leave "Qty" at 1 (€2,900.00). Click "Submit request" and note the order number in the toast (PO-REQ-2026-xxxx).
+2. Click "Sign out". Sign in as "Supplier" with the supplier organisation "CloudDock Aviation IT" and click "Continue". Open "My purchase orders" and open the noted order (next step "Acknowledge PO →").
+3. In the panel "Supplier · Acknowledge PO", leave "Response" on "Accept order". Type a date two weeks from today (DD-MM-YYYY, for example 29-12-2026) in "Expected Date of Delivery" and click "Acknowledge PO". Read the toast.
+4. Read the order page and the row on "My purchase orders". Then open the printed purchase order with the link "View / print purchase order".
 
 **Expected:**
-- The acknowledgement becomes accepted.
-- The date shows as "Expected Date of Delivery", never "promised date" or "delivery date".
+- The toast reads "Purchase order acknowledged" with "Now with the Receiver."
+- The acknowledgement becomes accepted: on "My purchase orders" the row's "Acknowledgement" reads "Acknowledged" and its next step "Awaiting Receiver"; on the order page "Current owner" is Receiver and the "Acknowledge PO" panel is gone.
+- The date is labelled "Expected Date of Delivery" in the panel; the printed order shows it as "Expected date of delivery" with the date (for example "29 Dec 2026") and "Confirmed by the supplier when accepting the order". It is never called "promised date" or "delivery date".
+- The date box asks for DD-MM-YYYY, but the refusal for an empty date says "YYYY-MM-DD" (see ACK-04); a date earlier than today was accepted in release 0.1.3 (live 2026-12-15), see ACK-05.
 
 ### ACK-07 — An acknowledged order cannot be acknowledged again
 - **Status:** Draft

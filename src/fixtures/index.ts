@@ -2,6 +2,9 @@ import { test as base, expect } from '@playwright/test';
 import { LoginPage } from '@pages/LoginPage';
 import { WorkspacePage } from '@pages/WorkspacePage';
 import { SupplierPortalPage } from '@pages/SupplierPortalPage';
+import { RequisitionPage } from '@pages/RequisitionPage';
+import { RegisterPage } from '@pages/RegisterPage';
+import { P2PFlows } from '@flows/p2pFlows';
 import { users, type User } from '@data/users';
 
 type Options = {
@@ -17,6 +20,14 @@ type Pages = {
   /** Login page in a second browser tab of the same context (sessionStorage is per tab). */
   secondTabLoginPage: LoginPage;
   supplierPortalPage: SupplierPortalPage;
+  /** A requisition's record page (/app/pr/REQ-2026-nnnn) with the role-specific action panels. */
+  requisitionPage: RequisitionPage;
+  /** The "Purchase requisitions" register (/app/pr). */
+  registerPage: RegisterPage;
+  /** Multi-role flows: sign in as another role, raise a requisition, approve as Budget Holder, ... */
+  flows: P2PFlows;
+  /** Automatic: after each test, declines the records tracked with `flows.trackForCleanup` (never fails the test). */
+  cleanup: void;
   /** Signs in as `user` (Requester by default) and lands on the internal workspace. */
   loggedIn: WorkspacePage;
   /** Signs in as `supplier` and lands on the supplier portal ("Overview"). */
@@ -38,6 +49,21 @@ export const test = base.extend<Options & Pages>({
   secondTabLoginPage: async ({ context }, use) => use(new LoginPage(await context.newPage())),
   workspacePage: async ({ page }, use) => use(new WorkspacePage(page)),
   supplierPortalPage: async ({ page }, use) => use(new SupplierPortalPage(page)),
+  requisitionPage: async ({ page }, use) => use(new RequisitionPage(page)),
+  registerPage: async ({ page }, use) => use(new RegisterPage(page)),
+
+  flows: async ({ page, loginPage, workspacePage, supplierPortalPage, requisitionPage }, use) =>
+    use(new P2PFlows(page, loginPage, workspacePage, supplierPortalPage, requisitionPage)),
+
+  // Runs for every test (auto); does nothing unless the test called `flows.trackForCleanup(recordId)`.
+  // Errors are caught inside `declineLeftWaiting`, so a failed cleanup never hides the test's own result.
+  cleanup: [
+    async ({ flows }, use) => {
+      await use();
+      await flows.declineLeftWaiting();
+    },
+    { auto: true, timeout: 60_000 },
+  ],
 
   loggedIn: async ({ user, loginPage, workspacePage }, use) => {
     if (user.role === 'Supplier') {

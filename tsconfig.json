@@ -12,6 +12,7 @@
     "paths": {
       "@pages/*": ["./src/pages/*"],
       "@fixtures": ["./src/fixtures/index.ts"],
+      "@flows/*": ["./src/flows/*"],
       "@data/*": ["./src/data/*"],
       "@utils/*": ["./src/utils/*"]
     }

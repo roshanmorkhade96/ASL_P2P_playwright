@@ -166,25 +166,28 @@ Overlaps: REG-04, REG-05, BUD-12
 - The requisition is visible to the Budget Holder once submitted, even though no approver touched it.
 
 ### VIS-08 — Requester cannot open another person's record by editing the address
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** VIS-08
 - **Data impact:** Creates records
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/access/visibility-direct-link.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** Signed in as Procurement at 1440px. Procurement has no requisition of its own yet.
+**Starting point:** Signed in as Procurement at 1440px, on "My tasks". The case raises its own record: a small order of about €3,000 that is approved on submission and ordered at once (a purchase order goes to CloudDock Aviation IT on the shared demo data).
 
 **Steps:**
-1. Raise and submit a requisition as Procurement. Note its number and the address of its record page.
-2. Sign out and sign in as Requester.
-3. In the address bar type the noted record address and press Enter.
+1. Click "New purchase requisition". Enter "QA auto <HH:MM> procurement own request" in "Requirement" and a "Required by" date at least a month ahead (DD-MM-YYYY). Leave the entity "ASL Airlines (Ireland) Ltd · ASLI" and the category "IT" as they are. On the line, choose the catalogue item "Meeting room video bar" and leave the quantity at 1 (€2,900.00).
+2. Click "Submit request". Read the toast and note the purchase order number it names (for example PO-REQ-2026-1111). The record's address is /app/pr/REQ- followed by the same digits (for example /app/pr/REQ-2026-1111).
+3. Click "Sign out", then on the login page choose "Requester" in "Sign in as" and click "Continue".
+4. In the address bar type the record address from step 2 and press Enter. Wait until the page has finished loading.
 
 **Expected:**
-- The record is refused or reported as not found. It was never the Requester's and is not waiting on them.
-- No details of the record are shown.
+- The toast at step 2 reads "Requisition approved automatically — purchase order issued".
+- At step 4 the main area shows only "You don't have access to this item." The record was never the Requester's and is not waiting on them.
+- No title, amount, status or item of the record is shown.
+- The same text is shown briefly while any record is still loading (also for the Requester's own records), so judge it only once loading has finished.
 
 ### VIS-09 — Procurement can see a declined requisition, read-only
 - **Status:** Draft

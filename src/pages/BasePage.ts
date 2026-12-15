@@ -33,6 +33,14 @@ export abstract class BasePage {
     await this.page.goBack();
   }
 
+  /**
+   * A toast (a `role="status"` box holding a title and a description) whose text contains `text`.
+   * Toasts disappear after a few seconds: assert right after the action that raised them.
+   */
+  toast(text: string | RegExp): Locator {
+    return this.page.getByRole('status').filter({ hasText: text });
+  }
+
   /** URL ends with this page's path, optionally followed by a query string (e.g. `?tab=all`). */
   async expectLoaded(): Promise<void> {
     await expect(this.page).toHaveURL(new RegExp(`${this.escape(this.path)}(\\?.*)?$`));

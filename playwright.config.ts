@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 import './src/config/env';
 
 const CI = !!process.env.CI;
+const ISOLATED = /@isolated/;
+const DATA_TESTS = /@creates-data|@isolated/;
 
 export default defineConfig({
   testDir: './tests',
@@ -54,9 +56,25 @@ export default defineConfig({
   // Sign-in is "pick a role, Continue" and the app keeps it in sessionStorage, which Playwright does not save
   // between tests, so there is no `setup` project: the `loggedIn` fixture signs in through the form each time.
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
-    { name: 'mobile-chrome', use: { ...devices['Pixel 7'] } },
+    // Tests that create or change records on the shared demo data (@creates-data) run in Chromium only.
+    // Tests that read or change global state (@isolated: the budget panel, out of office) run in the
+    // `chromium-isolated` project, the teardown of `chromium`: it starts once every Chromium test has finished,
+    // also when some failed, and is included automatically by `--project=chromium` (same run, same reports).
+    // `npm run test:isolated` runs it on its own.
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      grepInvert: ISOLATED,
+      teardown: 'chromium-isolated',
+    },
+    {
+      name: 'chromium-isolated',
+      use: { ...devices['Desktop Chrome'] },
+      grep: ISOLATED,
+      fullyParallel: false,
+    },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, grepInvert: DATA_TESTS },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, grepInvert: DATA_TESTS },
+    { name: 'mobile-chrome', use: { ...devices['Pixel 7'] }, grepInvert: DATA_TESTS },
   ],
 });

@@ -10,24 +10,26 @@ Every case here creates requisitions and changes their status for everyone; the 
 ## Cases
 
 ### RET-01 — Return is refused without a comment
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** RET-01
 - **Data impact:** Creates records
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/approvals/return-decline.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** As Requester, raise and submit a requisition totalling about €40,000 so it is Waiting for Approval; note its number. Then sign in as Budget Holder.
+**Starting point:** Signed in as Requester on "My requests". The case raises its own requisition (it stays Waiting for Approval and is never returned).
 
 **Steps:**
-1. Open the requisition from "My tasks".
-2. Leave the comment empty and press Return.
+1. Click "New purchase requisition". Enter "QA auto <HH:MM> return no comment" in "Requirement" and a "Required by" date at least a month ahead (DD-MM-YYYY). Leave the entity "ASL Airlines (Ireland) Ltd · ASLI" and the category "IT". On the line choose the catalogue item "MacBook Pro 14" (M4)" and set "Qty" to 16 (€39,200.00). Click "Submit request" and note the requisition number.
+2. Click "Sign out" and sign in as "Budget Holder". On "My tasks" open the requisition (next step "Approve →").
+3. Leave the "Comment" box empty and click "Return for changes".
 
 **Expected:**
-- Refused with "Add a comment before returning the request."
-- The requisition stays Waiting for Approval.
+- A red toast reads "Add a comment before returning the request."
+- The status is still "Waiting for Approval" and the requisition is still under "Pending your action" on "My tasks".
+- The button is called "Return for changes", not "Return", and it is enabled even with no classification chosen.
 
 ### RET-02 — Return with a comment sends it back for changes
 - **Status:** Draft
@@ -91,24 +93,29 @@ Every case here creates requisitions and changes their status for everyone; the 
 - Returned requests are not listed in Procurement's register (see VIS-03 in the pack).
 
 ### RET-05 — Editing a returned request below €25,000 recalculates the tier and auto-approves
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** RET-05
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/approvals/return-decline.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** As Requester, raise and submit a requisition in EUR totalling about €40,000; note its number. As Budget Holder, return it with the comment "Please reduce the quantity". Then sign in as Requester.
+**Starting point:** Signed in as Requester on "My requests". The case raises its own requisition, has it returned, and resubmits it smaller. The resubmitted order is approved at once and a purchase order is issued to CloudDock Aviation IT on the shared demo data.
 
 **Steps:**
-1. Open the returned requisition from "My requests" and change a line quantity so the total drops below €25,000 (for example to about €20,000).
-2. Press Resubmit.
+1. Click "New purchase requisition". Enter "QA auto <HH:MM> return then smaller" in "Requirement" and a "Required by" date at least a month ahead (DD-MM-YYYY). Leave the entity "ASL Airlines (Ireland) Ltd · ASLI" and the category "IT". On the line choose the catalogue item "MacBook Pro 14" (M4)" and set "Qty" to 16 (€39,200.00). Click "Submit request" and note the requisition number.
+2. Click "Sign out" and sign in as "Budget Holder". On "My tasks" open the requisition, type "Please reduce the quantity" in "Comment" and click "Return for changes". The toast reads "Requisition returned to the requester".
+3. Click "Sign out" and sign in as "Requester". On "My requests" the row shows status "Returned for changes" and next step "Resubmit →". Open the requisition.
+4. Click "Edit requisition". In the dialog "Edit PR-2026-xxxx" change "Qty" from 16 to 8 (€19,600.00) and click "Save and resubmit".
+5. Read the toast, then the record page.
 
 **Expected:**
-- The tier is recalculated on the new total: the request is auto-approved (purchase order issued, status Processed with a PO number).
-- It does not go back to the Budget Holder.
+- At step 3 the panel on the record reads "Budget Holder returned your requisition for changes" with "Reason: Please reduce the quantity".
+- The tier is recalculated on the new total: the toast reads "Requisition approved automatically — purchase order issued" with "Approved on submission, no approver required. Purchase order PO-REQ-2026-xxxx issued to CloudDock Aviation IT."
+- The record shows status "Processed", the order number, the total "€19,600.00" and "Current owner" Supplier. The latest "History" entry is "Resubmit" by Requester.
+- It does not go back to the Budget Holder: it is no longer listed under "Pending your action" on the Budget Holder's "My tasks" (this last check was not run live on 2026-12-15).
 
 ### RET-06 — Resubmitting a returned request unchanged goes back to the Budget Holder
 - **Status:** Draft
@@ -211,24 +218,27 @@ Every case here creates requisitions and changes their status for everyone; the 
 - Reviewer decision (2026-12-11): the app disables the button rather than showing "Select whether this requisition is budgeted or not budgeted."
 
 ### RET-11 — Decline with comment and classification shows Cancelled everywhere
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** RET-11
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/approvals/return-decline.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** As Requester, raise and submit a requisition totalling about €40,000; note its number. Then sign in as Budget Holder. The case declines it, which changes what every tester sees.
+**Starting point:** Signed in as Requester on "My requests". The case raises its own requisition and declines it as Budget Holder, which changes what everyone sees on the shared demo data (a Cancelled record stays visible to the three internal roles).
 
 **Steps:**
-1. Open the requisition, choose "Not budgeted", type the comment "Not needed this year" and press Decline.
-2. Read the status on the record, on "Purchase requisitions", and then as Requester on "My requests".
+1. Click "New purchase requisition". Enter "QA auto <HH:MM> decline" in "Requirement" and a "Required by" date at least a month ahead (DD-MM-YYYY). Leave the entity "ASL Airlines (Ireland) Ltd · ASLI" and the category "IT". On the line choose the catalogue item "MacBook Pro 14" (M4)" and set "Qty" to 16 (€39,200.00). Click "Submit request" and note the requisition number.
+2. Click "Sign out" and sign in as "Budget Holder". On "My tasks" open the requisition. Under "Budget classification" choose "Not budgeted", type "Not needed this year" in "Comment" and click "Decline". The toast reads "Requisition declined" with "Declined; classified as not budgeted."
+3. Read the status chip on the record, then open "Purchase requisitions" in the side menu and read the row's "Status".
+4. Click "Sign out", sign in as "Requester", open "My requests" (tab "All") and read the row's "Status" and "Next step". Open the record and read its "History".
 
 **Expected:**
-- The status reads Cancelled on every screen, never "Declined".
-- Known defect (reviewer, 2026-12-11): in release 0.1.3 the status chip reads "Cancelled", but the Requester's "Next step" column and the history event say "Declined". The case stays as written and fails until the app is fixed.
+- The status reads "Cancelled" on every screen (record, Budget Holder register, Requester list), never "Declined".
+- The Requester's "Next step" does not say "Declined" and the "History" event is not called "Declined" either (the pack wants "Cancelled" everywhere).
+- Known defect (reviewer, 2026-12-11; confirmed live 2026-12-15): in release 0.1.3 the status chip reads "Cancelled" and the Budget Holder register reads "Cancelled" with Budget "Not budgeted", but the Requester's "Next step" column reads "Declined" and the History event is "Declined". The case stays as written and fails until the app is fixed.
 
 ### RET-12 — Cancelled record is readable by all three internal roles and editable by none
 - **Status:** Draft
