@@ -115,25 +115,32 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 - "Approve →" is offered as its next step.
 
 ### OOO-06 — Procurement approves under cover and the record moves on
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** OOO-06
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/approvals/shared-state-isolated.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** As Requester, raise and submit a requisition totalling about €40,000; note its number. As Budget Holder, set cover to Procurement from today to a week ahead and save. Then sign in as Procurement. This changes what every tester sees; end the cover at the end.
+**Starting point:** Signed in as Requester on "My requests". Out of office is not active. The case raises its own requisition, turns cover on and approves under cover. Out of office is one setting shared by everybody, so run this case alone, and end the cover in the last step even if an earlier step fails.
 
 **Steps:**
-1. Open the requisition from "My tasks", choose "Budgeted" and press Approve.
-2. Read the status and owner on the record.
-3. Sign in as Budget Holder and end the cover.
+1. Click "New purchase requisition". Enter "QA auto <HH:MM> cover approve" in "Requirement" and a "Required by" date at least a month ahead (DD-MM-YYYY). Leave the entity "ASL Airlines (Ireland) Ltd · ASLI" and the category "IT". On the line choose the catalogue item "MacBook Pro 14" (M4)" and set "Qty" to 16 (€39,200.00). Click "Submit request" and note the requisition number.
+2. Click "Sign out" and sign in as "Budget Holder". Click "Out of office" in the side menu.
+3. In the dialog, under "Who will cover for you?" choose "Procurement". Leave "First day away" (today) and "Last day away" (a week later) as they are. Click "Turn on out of office". The toast reads "Out of office set" with "Procurement will cover your work until <last day>." The side-menu button now reads "Out of office On".
+4. Click "Sign out" and sign in as "Procurement". On "My tasks" read the notice at the top, then open the requisition (next step "Approve →").
+5. In the panel "Budget Holder · Approve" choose "Budgeted" under "Budget classification" and click "Approve". The toast reads "Requisition approved" with "Approved as budgeted."
+6. Read the status, "Current owner" and "History" on the record.
+7. Click "Sign out" and sign in as "Budget Holder". In the banner "You're out of office until <last day>. Procurement is covering your work." click "Change or end", then click "I'm back — end out of office". The toast reads "Welcome back" with "Your work comes straight to you again." and the side-menu button reads "Out of office" without "On".
 
 **Expected:**
-- The approval is accepted.
-- The record moves on exactly as a Budget Holder approval would (In Ordering, owner Procurement).
+- At step 4 the notice reads "You're covering for Budget Holder until <last day>. Their work is in your tasks." and the requisition is in the list.
+- The approval at step 5 is accepted.
+- The record moves on exactly as a Budget Holder approval would: status "In Ordering", "Current owner" Procurement (the "Procurement · Select supplier" panel is offered), the classification tag "Budgeted".
+- The latest "History" entry reads "Approved", by "Procurement for Budget Holder", with the text "Budgeted. (On behalf of the Budget Holder, who is out of office.)".
+- After step 7 out of office is no longer active.
 
 ### OOO-07 — History names Procurement acting on behalf of the Budget Holder
 - **Status:** Draft

@@ -52,47 +52,52 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 - Requisitions that are already ordered (In Ordering or Processed) are not part of the pending figure.
 
 ### BUD-03 — Approving moves the value from pending to committed
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** BUD-03
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/approvals/shared-state-isolated.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** As Requester, raise and submit a requisition totalling about €40,000 so it is Waiting for Approval; note its number and total. Then sign in as Budget Holder on "My tasks". This case approves that requisition, which changes what every tester sees.
+**Starting point:** Signed in as Requester on "My requests". The case raises its own requisition and then, as Budget Holder, approves it. That changes the budget figures and the task lists everyone sees on the shared demo data; run it when nobody else is approving, because the panel is the same for everybody.
 
 **Steps:**
-1. Note the committed and pending figures on the budget panel.
-2. Open the requisition, choose "Budgeted" as the classification and approve it.
-3. Return to "My tasks" and read the committed and pending figures again.
+1. Click "New purchase requisition". Enter "QA auto <HH:MM> budget move" in "Requirement" and a "Required by" date at least a month ahead (DD-MM-YYYY). Leave the entity "ASL Airlines (Ireland) Ltd · ASLI" and the category "IT". On the line choose the catalogue item "MacBook Pro 14" (M4)" and set "Qty" to 16 (€39,200.00).
+2. Click "Submit request". The toast reads "Requisition submitted for approval" with "Now with the Budget Holder." Note the requisition number.
+3. Click "Sign out" and sign in as "Budget Holder". On "My tasks", read the budget panel on the right and note the "Pending" figure (for example "€974.3k") and the line "IT: ... of €600.0k remaining" under "By category" (for example "IT: €390.3k of €600.0k remaining").
+4. Open the requisition from the list (its next step reads "Approve →"). Under "Budget classification" choose "Budgeted" and click "Approve". The toast reads "Requisition approved" with "Approved as budgeted."
+5. Return to "My tasks" and read the "Pending" figure and the IT line again.
 
 **Expected:**
-- Committed has risen by the requisition's value (in euros).
-- Pending has fallen by the same amount.
+- "Pending" has fallen by the requisition's value: by €39,200.00, shown as 39.2k (for example €974.3k becomes €935.1k).
+- The IT remaining figure has fallen by the same 39.2k (for example €390.3k becomes €351.1k).
+- "Committed" has risen by the same amount. It is shown in millions with one decimal (for example "€1.8m" became "€1.9m"), so the rise may not be visible; do not rely on it.
 
 ### BUD-04 — Approve is not possible without a classification
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** BUD-04
 - **Data impact:** Creates records
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/approvals/budget-classification.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** As Requester, raise and submit a requisition totalling about €40,000 so it is Waiting for Approval; note its number. Then sign in as Budget Holder.
+**Starting point:** Signed in as Requester on "My requests". The case raises its own requisition (it stays Waiting for Approval and is never approved here).
 
 **Steps:**
-1. Open that requisition from "My tasks".
-2. Without choosing Budgeted or Not budgeted, look at the Approve button.
-3. Choose "Budgeted" and look at the Approve button again (do not press it).
+1. Click "New purchase requisition". Enter "QA auto <HH:MM> approve disabled" in "Requirement" and a "Required by" date at least a month ahead (DD-MM-YYYY). Leave the entity "ASL Airlines (Ireland) Ltd · ASLI" and the category "IT". On the line choose the catalogue item "MacBook Pro 14" (M4)" and set "Qty" to 16 (€39,200.00). Click "Submit request" and note the requisition number.
+2. Click "Sign out" and sign in as "Budget Holder". On "My tasks", open the requisition (next step "Approve →").
+3. In the panel titled "Budget Holder · Approve", without choosing "Budgeted" or "Not budgeted", look at the buttons "Approve", "Return for changes" and "Decline".
+4. Choose "Budgeted" under "Budget classification" and look at the "Approve" button again. Do not press it.
 
 **Expected:**
-- Approve stays disabled until a classification is chosen, and is enabled once "Budgeted" is chosen.
-- The record does not move: it stays Waiting for Approval and stays on "My tasks".
-- Reviewer decision (2026-12-11): the app enforces the rule by disabling the button rather than showing "Select whether this requisition is budgeted or not budgeted."
+- At step 3 "Approve" and "Decline" are disabled; "Return for changes" is enabled.
+- At step 4 "Approve" is enabled.
+- The record does not move: its status is still "Waiting for Approval" and it is still listed under "Pending your action" on "My tasks".
+- Reviewer decision (2026-12-11): the app enforces the rule by disabling the button rather than showing "Select whether this requisition is budgeted or not budgeted." Confirmed live on 2026-12-15: that message does not appear.
 
 ### BUD-05 — Approve as Budgeted; Budget column reads Budgeted
 - **Status:** Draft

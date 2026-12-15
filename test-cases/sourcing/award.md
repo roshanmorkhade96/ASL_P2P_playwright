@@ -51,35 +51,38 @@ Spec: tests/sourcing/award.spec.ts
 - The action offered changes to "Issue purchase order".
 
 ### SRC-03 — A supplier that has not completed onboarding or bank verification is not offered
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SRC-03
 - **Data impact:** Creates records
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/sourcing/award.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** Signed in as Procurement, with a requisition at "In Ordering" open (create one as in SRC-01). Seeded suppliers with incomplete onboarding: SkyBridge ULD Services and Canal ColdChain.
+**Starting point:** Signed in as Requester on "My requests". The case raises its own requisition and has it approved, so there is a requisition at "In Ordering". It adds an item to Procurement's "Select supplier" queue on the shared demo data and awards nothing. Seeded suppliers with incomplete onboarding: SkyBridge ULD Services and Canal ColdChain.
 
 **Steps:**
-1. Open the "Select supplier" list.
-2. Read every supplier offered.
+1. Click "New purchase requisition". Enter "QA auto <HH:MM> supplier list" in "Requirement" and a "Required by" date at least a month ahead (DD-MM-YYYY). Leave the entity "ASL Airlines (Ireland) Ltd · ASLI" and the category "IT". On the line choose the catalogue item "MacBook Pro 14" (M4)" and set "Qty" to 16 (€39,200.00). Click "Submit request".
+2. Click "Sign out", sign in as "Budget Holder", open the requisition from "My tasks", choose "Budgeted" under "Budget classification" and click "Approve".
+3. Click "Sign out", sign in as "Procurement", open the requisition from "My tasks" (next step "Select supplier →"). The panel is titled "Procurement · Select supplier".
+4. Open the dropdown "Select supplier" and read every supplier offered. Do not choose one.
 
 **Expected:**
+- Exactly 11 suppliers are offered: AerLynx Cargo Systems, Atlantic Crew Mobility, BrightPath Training, Brussels RampWorks, CloudDock Aviation IT, Harbour Office Supplies, Lumière Aviation Services, Manche Engine Analytics, Meridian Advisory Partners, Northbank Aero Parts and Northlight Communications.
 - SkyBridge ULD Services and Canal ColdChain are not in the list; only approved suppliers are offered.
-- The requisition stays at "In Ordering" with "Select supplier" still offered.
+- The button "Select supplier" stays disabled until a supplier is chosen, and the requisition stays at "In Ordering".
 - Reviewer decision (2026-12-11): the app prevents the award by not offering unverified suppliers, so the refusal "The chosen supplier must complete onboarding and bank verification first." is not reached from the screen.
 
 ### SRC-04 — Award to a quote above the approved total is refused
-- **Status:** Draft
+- **Status:** Approved
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SRC-04
 - **Data impact:** Read-only
 - **Automation:** Manual only (or API) — no quotes are shown until quotes exist in the seed data (reviewer, 2026-12-11)
 - **Automated in:** —
-- **Approved:** —
+- **Approved:** roshanmorkhade96, 2026-12-15
 
 **Starting point:** Signed in as Procurement, with an "In Ordering" requisition open that has a quote on file worth more than its approved total (a seeded record; see open questions).
 
@@ -156,25 +159,29 @@ Spec: tests/sourcing/award.spec.ts
 - The action moves on to "Issue purchase order".
 
 ### SRC-08 — Issue the purchase order
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** SRC-08
 - **Data impact:** Creates records
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/sourcing/award.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** Signed in as Procurement, with an awarded requisition open that shows "Issue purchase order" (create and award one as in SRC-01 and SRC-02).
+**Starting point:** Signed in as Requester on "My requests". The case raises its own requisition, has it approved, awards it and issues the order, which adds a purchase order for CloudDock Aviation IT (and a new open item in its portal) on the shared demo data.
 
 **Steps:**
-1. Choose "Issue purchase order".
-2. Note the PO number and read the status and the supplier acknowledgement.
+1. Click "New purchase requisition". Enter "QA auto <HH:MM> issue order" in "Requirement" and a "Required by" date at least a month ahead (DD-MM-YYYY). Leave the entity "ASL Airlines (Ireland) Ltd · ASLI" and the category "IT". On the line choose the catalogue item "MacBook Pro 14" (M4)" and set "Qty" to 16 (€39,200.00). Click "Submit request" and note the requisition number.
+2. Click "Sign out", sign in as "Budget Holder", open the requisition from "My tasks", choose "Budgeted" under "Budget classification" and click "Approve".
+3. Click "Sign out", sign in as "Procurement" and open the requisition from "My tasks". In the panel "Procurement · Select supplier" choose "CloudDock Aviation IT" in "Select supplier" and click "Select supplier". The toast reads "Supplier selected" with "Now with the Procurement." The panel is now titled "Procurement · Issue purchase order".
+4. Click "Issue purchase order". Read the toast, then the status chip, the order number and "Current owner".
+5. Click "Sign out", sign in as "Supplier" with the supplier organisation "CloudDock Aviation IT" and click "My purchase orders". Find the order and read its "Acknowledgement" and "Next step".
 
 **Expected:**
-- A PO number appears.
-- The status becomes "Processed".
-- The supplier acknowledgement is set to pending.
+- The toast reads "Purchase order issued" with "Now with the Supplier."
+- A PO number appears beside the status: "PO-REQ-2026-xxxx" (same digits as the PR number).
+- The status becomes "Processed" and "Current owner" is Supplier.
+- The supplier acknowledgement is set to pending: in the portal the order's "Acknowledgement" reads "Awaiting acknowledgement" and its next step is "Acknowledge PO →".
 
 ### SRC-09 — An ordered requisition cannot be edited
 - **Status:** Draft

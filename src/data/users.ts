@@ -14,4 +14,7 @@ export const users = {
   budgetHolder: { role: 'Budget Holder' },
   procurement: { role: 'Procurement' },
   supplier: { role: 'Supplier', supplierOrganisation: process.env.SUPPLIER_ORG || 'AerLynx Cargo Systems' },
+  supplierAerLynx: { role: 'Supplier', supplierOrganisation: 'AerLynx Cargo Systems' },
+  supplierAtlantic: { role: 'Supplier', supplierOrganisation: 'Atlantic Crew Mobility' },
+  supplierCloudDock: { role: 'Supplier', supplierOrganisation: 'CloudDock Aviation IT' },
 } satisfies Record<string, User>;

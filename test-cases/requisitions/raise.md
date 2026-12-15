@@ -263,26 +263,27 @@ Spec: tests/requisitions/raise.spec.ts
 - Creates a draft requisition visible to other roles until the next reset.
 
 ### RQN-13 — Quantity sets the line and requisition totals
-- **Status:** Draft
+- **Status:** Needs-update
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** REQ-13
 - **Data impact:** Creates records
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/requisitions/raise-totals.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with Requirement "QA quantity <time>", entity "ASL Airlines UK Ltd", a Required by date in the future and one catalogue item chosen on the line.
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open with "Requirement" "QA auto <HH:MM> quantity", entity "ASL Airlines UK Ltd · ASLUK", "Purchase category" "Office & consumables", a "Required by" date at least a month ahead (DD-MM-YYYY) and the catalogue item "Desk — sit / stand" chosen on the line (quantity 1). The form shows no price or total; the totals are read on the saved record.
 
 **Steps:**
-1. Change the line's quantity to 3.
-2. Click "Save draft" and open "QA quantity <time>" from "My requests".
+1. Change the line's "Qty" to 3.
+2. Click "Save draft". A toast reads "Requisition saved as draft" with "The draft is saved in your tasks."
+3. Open "QA auto <HH:MM> quantity" from "My requests" (it has status "Draft", next step "Submit →").
 
 **Expected:**
-- On the record page the line total equals 3 times the unit price.
-- The requisition total equals that line total.
-- Reviewer decision (2026-12-11): totals are checked on the saved record page.
-- Creates a draft requisition visible to other roles until the next reset.
+- On the record page the line reads "3 ea · EMA-ADM · category 620100", with the unit price "£581.20 each" and the line total "£1,743.60" (3 × £581.20).
+- The total at the top of the record equals that line total, "£1,743.60". (Proposed 2026-12-15, awaiting re-approval: a single-line record shows no "Total" row; that row appears only when the requisition has two or more lines, e.g. PR-2026-1097. Was: "The "Total" row and the total at the top of the record equal that line total".)
+- Reviewer decision (2026-12-11): totals are checked on the saved record page. Confirmed live 2026-12-15 that the record shows unit price ("each"), line total and total; the line total is shown on its own, without "each", when the quantity is 1.
+- Creates a draft requisition (visible only to its raiser).
 
 ### RQN-14 — A removed second line is not counted in the total
 - **Status:** Draft
@@ -352,25 +353,26 @@ Spec: tests/requisitions/raise.spec.ts
 - Creates a new draft requisition visible to others in the shared demo data until the next reset.
 
 ### RQN-17 — Save draft creates a Draft visible only to the raiser
-- **Status:** Draft
+- **Status:** Automated
 - **Priority:** High
 - **Requirement:** REQ-01
 - **Pack ID:** REQ-17
 - **Data impact:** Creates records
 - **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
+- **Automated in:** tests/requisitions/raise-totals.spec.ts
+- **Approved:** roshanmorkhade96, 2026-12-15
 
-**Starting point:** Signed in as Requester, "New purchase requisition" dialog open and completely filled in with valid data (Requirement "QA draft <time>", entity "ASL Airlines UK Ltd", a cost centre, a future Required by date, one catalogue line).
+**Starting point:** Signed in as Requester, "New purchase requisition" dialog open and completely filled in with valid data: "Requirement" "QA auto <HH:MM> draft", entity "ASL Airlines UK Ltd · ASLUK", "Purchase category" "Office & consumables", a "Required by" date at least a month ahead (DD-MM-YYYY), and one line with the catalogue item "Desk — sit / stand" (quantity 1).
 
 **Steps:**
-1. Click "Save draft" (do not submit).
-2. Open "My requests" and find "QA draft <time>".
-3. Sign out, sign in as Budget Holder and look in "My tasks" and "Purchase requisitions" for "QA draft <time>".
+1. Click "Save draft" (do not submit). Read the toast.
+2. Open "My requests" and find "QA auto <HH:MM> draft".
+3. Click "Sign out", sign in as "Budget Holder" and look for "QA auto <HH:MM> draft" in "My tasks" (tab "All") and in "Purchase requisitions".
 
 **Expected:**
-- The requisition is created with status Draft and appears under "My requests".
-- No approver sees it (it is not in the Budget Holder's lists).
+- The toast reads "Requisition saved as draft" with "The draft is saved in your tasks."
+- The requisition is created with status "Draft" and next step "Submit →", and appears under "My requests" (tab "Pending your action").
+- No approver sees it: it is not in the Budget Holder's "My tasks" or "Purchase requisitions" (the same holds for Procurement, see VIS-01).
 
 ### RQN-18 — Editing a draft keeps the changes and the Draft status
 - **Status:** Draft
@@ -561,6 +563,7 @@ Spec: tests/requisitions/raise.spec.ts
 ## Notes for automation
 
 - Record numbers (PR-2026-xxxx) and seeded dates change every run and on every deploy; find records by the unique title with a timestamp, never by number.
+- The catalogue price table (euro per item; sterling = euro / 1.17 rounded) and the cost-centre rule are in `test-cases/_exploration/2026-12-15-high-priority-flows.md`. Items of different GL accounts need a cost centre that can charge all of them; the form moves the cost centre by itself when an item is picked, and the server refuses a save with "GL account <n> is not valid for cost centre <c>." when the final choice does not fit. Quantity accepts up to three decimals.
 - Currency, prices and totals are not on the form (release 0.1.3); RQN-06, RQN-07 and RQN-12 to RQN-15 save a draft and check the record page, so they create draft records.
 - Cases that create or submit records (RQN-06, RQN-07, RQN-12 to RQN-19, RQN-23) change data other people see; the demo data is shared and resets on deploy. Create the draft in test setup (through the form) rather than relying on another test.
 - The refusal messages appear as a red toast at the top right; assert on the toast text and that the dialog remains open.
