@@ -2,7 +2,9 @@ name: Daily regression + email
 
 # Runs every test in Chromium, Firefox and WebKit, builds one Allure report, emails it, posts the summary to
 # Microsoft Teams and updates the Google Sheets tracker.
-# - Every day at 09:00 IST (03:30 UTC). GitHub may start scheduled runs a few minutes late.
+# - Every morning: starts 08:42 IST (03:12 UTC) so the email and Teams card arrive around 09:00 IST.
+#   GitHub runs schedules "best effort": they can start late or, under heavy load, be skipped. An odd minute
+#   (not :00 or :30, when GitHub is busiest) makes that less likely.
 # - By hand: Actions tab → "Daily regression + email" → Run workflow.
 # - On every push to main (every merged PR): the tests run and the Google Sheet is updated, but no email and
 #   no Teams post, so the team is only notified by the morning run and by manual runs. To stop testing on merges
@@ -19,7 +21,7 @@ name: Daily regression + email
 # The tests run against the shared demo site; see CLAUDE.md about shared data.
 on:
   schedule:
-    - cron: '30 3 * * *' # 03:30 UTC = 09:00 IST, daily
+    - cron: '12 3 * * *' # 03:12 UTC = 08:42 IST, daily (results land around 09:00 IST)
   push:
     branches: [main]
   workflow_dispatch:

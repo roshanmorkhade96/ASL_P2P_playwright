@@ -76,7 +76,7 @@ everyone sees, so say so in the case and never assume fixed counts.
   scripts and the `jira-pr-status.yml` job do nothing. `npm run jira:move -- "<status>" <KEY>` moves a card by hand.
 - CI (`.github/workflows/`): `quality-gates.yml` runs only the gates on push/PR (its e2e job runs only when
   started manually); manual `runSmokeSuite`, `runByFeature`, `runspecifictest`, `cron-release-checker`;
-  `daily-regression.yml` runs every test in Chromium, Firefox and WebKit at 09:00 IST, by hand and on every push
+  `daily-regression.yml` runs every test in Chromium, Firefox and WebKit every morning (starts 08:42 IST, results ~09:00), by hand and on every push
   to main, and updates the Google Sheets tracker; only the 09:00 and manual runs email the Allure report (secrets
   `SMTP_USER`, `SMTP_PASS`; variable `REPORT_EMAIL_TO`), publish the Allure report to GitHub Pages and post to
   Teams with an "Open Allure report" button. Merges never notify or publish. All runners
