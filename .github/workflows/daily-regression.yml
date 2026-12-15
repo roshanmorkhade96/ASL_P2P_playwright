@@ -55,6 +55,9 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      # Download link of the allure-report artifact: the Teams card's fallback when GitHub Pages is not published.
+      artifact_url: ${{ steps.upload.outputs.artifact-url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -101,6 +104,7 @@ jobs:
           key: allure-history-${{ github.run_id }}
 
       - name: Upload Allure report
+        id: upload
         uses: actions/upload-artifact@v4
         with:
           name: allure-report
@@ -162,9 +166,16 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
+        continue-on-error: true
         uses: actions/deploy-pages@v4
 
-  # Teams card with an "Open Allure report" button (the GitHub Pages link) and the tracker sheet.
+      - name: Warn when GitHub Pages deployment fails
+        if: ${{ steps.deploy.outcome == 'failure' }}
+        run: |
+          echo "::warning::GitHub Pages deployment failed. Enable Pages in repository Settings > Pages and set the source to GitHub Actions. The Teams card will link to the downloadable Allure artifact instead."
+
+  # Teams card with an "Open Allure report" button (the GitHub Pages link) and the tracker sheet. When the
+  # publish job failed (e.g. Pages not enabled), the button downloads the run's allure-report artifact instead.
   teams:
     name: Post to Microsoft Teams
     needs: [report, publish]
@@ -187,3 +198,4 @@ jobs:
           TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
           GOOGLE_SHEET_ID: ${{ vars.GOOGLE_SHEET_ID || secrets.GOOGLE_SHEET_ID }}
           REPORT_URL: ${{ needs.publish.outputs.url }}
+          REPORT_DOWNLOAD_URL: ${{ needs.report.outputs.artifact_url }}
