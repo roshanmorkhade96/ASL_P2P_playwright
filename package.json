@@ -31,7 +31,15 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:priority": "node scripts/run-by-priority.mjs",
-    "test:smoke": "node scripts/run-by-priority.mjs High --project=chromium"
+    "test:smoke": "node scripts/run-by-priority.mjs High --project=chromium",
+    "dashboard": "npm --prefix dashboard run build && npm --prefix dashboard start",
+    "dashboard:install": "npm --prefix dashboard ci",
+    "dashboard:dev": "npm --prefix dashboard run dev",
+    "dashboard:build": "npm --prefix dashboard run build",
+    "dashboard:start": "npm --prefix dashboard start",
+    "dashboard:test": "npm --prefix dashboard test",
+    "dashboard:typecheck": "npm --prefix dashboard run typecheck",
+    "dashboard:lint": "npm --prefix dashboard run lint"
   },
   "keywords": [],
   "author": "",

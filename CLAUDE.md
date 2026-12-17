@@ -29,6 +29,8 @@ everyone sees, so say so in the case and never assume fixed counts.
 - `.claude/workflow/gated-automation.md` — the approval gates every command follows.
 - `.claude/hooks/require-approved-cases.mjs` — enforces the gates on file edits; `guard-shell-writes.mjs` asks
   before shell commands that may change `tests/`, `test-cases/` or `src/pages/` (both wired in `.claude/settings.json`).
+  `agent-events.mjs` only records agent/tool/question events for the dashboard (async, never blocks, redacted;
+  `QA_DASHBOARD_EVENTS=off` disables it).
   Change guarded files with Edit/Write, not shell commands.
 - `.githooks/pre-commit` + `.github/workflows/quality-gates.yml` — typecheck, lint, format and cases:check for
   every contributor.
@@ -72,6 +74,10 @@ everyone sees, so say so in the case and never assume fixed counts.
   (`GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`). Both skip quietly when not configured; `-- --dry-run` prints.
 - Environments: `TEST_ENV=qa` reads `.env.qa` before `.env`.
 - `npm run cases:check` — every test maps to an approved case; lists cases awaiting automation.
+- Dashboard (`dashboard/`, own `package.json`): `npm run dashboard` (local QA Command Center on 127.0.0.1:4317;
+  read-only except its confirmed Run tests control, which `DASHBOARD_RUNS=off` removes; it records runs from `allure-results/`,
+  shows change impact and requirement traceability from git and the case files, groups failures by rule-based signature, and audits approvals; GitHub/Jira only on Refresh, CI results only on Import), `dashboard:dev`, `dashboard:test`, `dashboard:typecheck`, `dashboard:lint`. It parses cases with
+  `scripts/case-catalog.mjs`, so keep that parser's exports stable. Root lint ignores `dashboard/`. See `dashboard/README.md`.
 - Jira (not set up yet): set `JIRA_*` in `.env` and the `JIRA_PROJECT` repo variable; until then the Jira
   scripts and the `jira-pr-status.yml` job do nothing. `npm run jira:move -- "<status>" <KEY>` moves a card by hand.
 - CI (`.github/workflows/`): `quality-gates.yml` runs only the gates on push/PR (its e2e job runs only when
