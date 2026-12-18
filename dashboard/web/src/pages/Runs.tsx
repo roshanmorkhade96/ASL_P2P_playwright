@@ -354,8 +354,9 @@ function ActiveRun({ state, onCancel, busy }: { state: RunnerState; onCancel: ()
   );
 }
 
-/** `preselect`: case IDs from a link (Change Impact). They are only ticked; nothing runs until Preview and Start. */
-function RunnerPanel({ preselect }: { preselect: string[] }) {
+/** `preselect`: case IDs from a link (Change Impact, Suite Control Center). They are only ticked; nothing runs until
+ *  Preview and Start. `suiteId`: the suite the link came from, recorded with the run. */
+function RunnerPanel({ preselect, suiteId = null }: { preselect: string[]; suiteId?: string | null }) {
   const runner = useApi<RunnerState & { testListError: string | null }>('/api/runner');
   const cases = useApi<RunnerCase[]>('/api/runner/cases');
   useRunsReload(runner.reload);
@@ -415,6 +416,7 @@ function RunnerPanel({ preselect }: { preselect: string[] }) {
         ...request,
         confirm: true,
         confirmDataTests: plan.dataTests.map((t) => t.title),
+        ...(suiteId ? { suiteId } : {}),
       });
       reset();
       runner.reload();
@@ -583,6 +585,7 @@ function RunsTable({
         <tr>
           <Th>Started (local)</Th>
           <Th>Started by</Th>
+          <Th>Build</Th>
           <Th>Projects</Th>
           <Th className="w-48">Results</Th>
           <Th className="text-right">Pass rate</Th>
@@ -613,6 +616,9 @@ function RunsTable({
             </Td>
             <Td>
               <TriggerBadge trigger={r.trigger} />
+            </Td>
+            <Td className="text-xs whitespace-nowrap">
+              <BuildLabel run={r} />
             </Td>
             <Td className="text-xs">{r.projects.join(', ')}</Td>
             <Td>
@@ -673,6 +679,12 @@ function RunDetailView({ runId, params }: { runId: string; params: URLSearchPara
                   </dd>
                 </div>
                 <div>
+                  <dt className="text-xs text-ink-2">Build</dt>
+                  <dd className="text-xs">
+                    <BuildLabel run={d.run} />
+                  </dd>
+                </div>
+                <div>
                   <dt className="text-xs text-ink-2">Environment · base URL</dt>
                   <dd className="text-xs break-all">
                     {d.run.environment ?? 'not recorded'} · {d.run.baseUrl ?? 'not recorded'}
@@ -698,6 +710,43 @@ function RunDetailView({ runId, params }: { runId: string; params: URLSearchPara
                 >
                   Open the agent workflow that ran it
                 </a>
+              )}
+              {d.runtime && d.runtime.length > 0 ? (
+                <Table aria-label="Browser runtime" className="mt-3">
+                  <thead>
+                    <tr>
+                      <Th>Project</Th>
+                      <Th>Browser · version</Th>
+                      <Th>Playwright · Node</Th>
+                      <Th>OS</Th>
+                      <Th>Viewport</Th>
+                      <Th>App release</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.runtime.map((r) => (
+                      <tr key={r.project}>
+                        <Td className="text-sm">{r.project}</Td>
+                        <Td className="text-xs">
+                          {r.browserName ?? 'Unknown'}{' '}
+                          <span className="font-mono">{r.browserVersion ?? 'Unknown'}</span>
+                          {r.channel ? ` (${r.channel})` : ''}
+                        </Td>
+                        <Td className="text-xs">
+                          {r.playwrightVersion ?? 'Unknown'} · {r.nodeVersion ?? 'Unknown'}
+                        </Td>
+                        <Td className="text-xs">{r.os ?? 'Unknown'}</Td>
+                        <Td className="text-xs">
+                          {r.viewport ?? 'Unknown'}
+                          {r.isMobile ? ' (mobile)' : ''}
+                        </Td>
+                        <Td className="text-xs">{r.appVersion ?? 'Unknown'}</Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              ) : (
+                <p className="mt-2 text-xs text-ink-2">Browser versions: Unknown (not recorded for this run).</p>
               )}
               <div className="mt-4 space-y-2">
                 <StatusLegend counts={d.run} />
@@ -833,6 +882,22 @@ function RunDetailView({ runId, params }: { runId: string; params: URLSearchPara
   );
 }
 
+/** The build a run executed (v2 Phase 5): its commit, and "+ uncommitted" when a dashboard run had code changes. */
+function BuildLabel({ run }: { run: RunSummary }) {
+  if (!run.buildNo)
+    return (
+      <span className="text-ink-3" title="The commit of this run was not recorded, so its build cannot be identified.">
+        not identifiable
+      </span>
+    );
+  return (
+    <span title={run.buildId ?? undefined}>
+      Build #{run.buildNo} <span className="font-mono text-ink-2">{run.commitSha?.slice(0, 7)}</span>
+      {run.buildCodeState === 'uncommitted' && <span className="text-warning-ink"> + uncommitted</span>}
+    </span>
+  );
+}
+
 export function RunsPage({ params }: { params: URLSearchParams }) {
   const filter = new URLSearchParams();
   for (const k of ['trigger', 'from', 'to']) {
@@ -856,6 +921,7 @@ export function RunsPage({ params }: { params: URLSearchParams }) {
       </div>
       <RunnerPanel
         preselect={(params.get('select') ?? '').split(',').filter((x) => /^[A-Z][A-Z0-9]{1,9}-\d{2,}$/.test(x))}
+        suiteId={/^[\w-]+\/[\w.-]+$/.test(params.get('suite') ?? '') ? params.get('suite') : null}
       />
       <CiImportPanel onImported={runs.reload} />
       <Card>

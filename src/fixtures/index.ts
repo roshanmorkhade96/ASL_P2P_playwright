@@ -1,4 +1,5 @@
-import { test as base, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test as base } from './runtime-info';
 import { LoginPage } from '@pages/LoginPage';
 import { WorkspacePage } from '@pages/WorkspacePage';
 import { SupplierPortalPage } from '@pages/SupplierPortalPage';

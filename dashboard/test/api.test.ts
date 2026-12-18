@@ -88,7 +88,7 @@ describe('API', () => {
   it('GET /api/health reports the schema', async () => {
     const r = await request(ctx.port(), { path: '/api/health' });
     expect(r.status).toBe(200);
-    expect(r.json()).toMatchObject({ ok: true, schema: '005_ci_import.sql' });
+    expect(r.json()).toMatchObject({ ok: true, schema: '014_intelligence.sql' });
   });
 
   it('GET /api/overview returns real case metrics and says what is not available', async () => {
@@ -252,7 +252,7 @@ describe('API', () => {
     expect(t.gaps.automatedNeverRun).toEqual(['SGN-01']); // has a test, no recorded result
     expect(t.rows.every((x) => x.latest.length === 0)).toBe(true);
     // An earlier test in this suite ran a successful Jira check, so Jira counts as connected here.
-    expect(t.defectsNote).toMatch(/only where a Jira issue links them/);
+    expect(t.defectsNote).toMatch(/with their Jira status from the last Refresh/);
   });
 
   it('GitHub without a token: says so, fetches nothing, audits the refused refresh', async () => {

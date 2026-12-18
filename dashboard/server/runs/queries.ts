@@ -57,6 +57,10 @@ export function runFromRow(r: Row): RunSummary {
     skipped: n(r.skipped),
     flaky: n(r.flaky),
     passRate: passRate(c),
+    buildId: s(r.build_id),
+    buildNo: nn(r.build_no),
+    buildCodeState:
+      r.build_code_state === 'uncommitted' ? 'uncommitted' : r.build_code_state === 'committed' ? 'committed' : null,
   };
 }
 
@@ -101,7 +105,7 @@ export function listRuns(db: Db, f: RunFilters = {}): RunSummary[] {
   return (
     db
       .prepare(
-        `SELECT * FROM test_run ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY started_at DESC LIMIT ?`,
+        `SELECT test_run.*, b.build_no, b.code_state AS build_code_state FROM test_run LEFT JOIN build b ON b.build_id = test_run.build_id ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY started_at DESC LIMIT ?`,
       )
       .all(...args) as Row[]
   ).map(runFromRow);
@@ -155,7 +159,11 @@ export interface ResultFilters {
 }
 
 export function runDetail(db: Db, runId: string, f: ResultFilters = {}): Omit<RunDetail, 'reports'> | null {
-  const row = db.prepare('SELECT * FROM test_run WHERE run_id = ?').get(runId) as Row | undefined;
+  const row = db
+    .prepare(
+      'SELECT test_run.*, b.build_no, b.code_state AS build_code_state FROM test_run LEFT JOIN build b ON b.build_id = test_run.build_id WHERE run_id = ?',
+    )
+    .get(runId) as Row | undefined;
   if (!row) return null;
   const where = ['t.run_id = ?'];
   const args: string[] = [runId];

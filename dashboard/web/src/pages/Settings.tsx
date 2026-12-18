@@ -2,6 +2,7 @@ import { CheckCircle2, Loader2, PlugZap, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import type { IntegrationInfo } from '@shared/types';
 import { IntegrationBadge } from '../components/badges';
+import { RolesAndPermissions } from '../components/RolesAndPermissions';
 import { AsyncView, Freshness } from '../components/states';
 import { Badge, Button, Card, CardBody, CardHeader } from '../components/ui/primitives';
 import { apiPost, useApi } from '../lib/api';
@@ -114,6 +115,7 @@ export function SettingsPage() {
           </div>
         )}
       </AsyncView>
+      <RolesAndPermissions />
     </div>
   );
 }

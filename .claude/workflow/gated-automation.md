@@ -7,6 +7,12 @@ proposals, and you stop for approval between them.
 Never skip a gate, merge two gates into one question, or treat silence, an earlier approval, or a
 subagent's report as approval. A gate is passed only by the user's answer to that gate's question.
 
+Requirement Studio runs (`/plan-requirement`, `/write-cases`) use the QA Command Center as their approval gate for
+the plan and the cases (Gate 1): a Test Lead approves there, and the dashboard writes the Status / Approved lines. Those
+commands use Step 0 below and never approve anything themselves. An approved plan or case is changed only through a
+change request approved in the dashboard; when that leaves a plan "Changes requested" or cases "Needs-update", the
+next `/plan-requirement` or `/write-cases` run reads the request from the plan's `## Review history`.
+
 ## Step 0 — Clean baseline
 
 1. Run `git status --porcelain`. The git **index** is the "last approved" state: `git diff` (working tree vs

@@ -10,6 +10,7 @@ import type {
   RetriedPass,
 } from '../../shared/types.ts';
 import type { Db } from '../db/index.ts';
+import { activeLinks, groupDefects } from '../defects/defects.ts';
 import { classify, evidenceOf, RULE_SUMMARY } from './classify.ts';
 
 type Row = Record<string, unknown>;
@@ -21,6 +22,7 @@ export const CATEGORIES: FailureCategory[] = [
   'environment',
   'locator',
   'timeout',
+  'test-data',
   'assertion',
   'automation',
   'product',
@@ -31,7 +33,30 @@ export interface FailureFilters {
   category?: string;
   q?: string;
   lastRuns?: number;
+  /** Feature of a case ID (from the case catalog), to say which features a failure touches. */
+  featureOf?: (caseId: string) => string | null;
 }
+
+/**
+ * A starting point per category, written for a person to check: a suggestion, never a diagnosis. Nothing changes
+ * approved automation or cases because of it.
+ */
+export const ROOT_CAUSE_HINT: Record<FailureCategory, string> = {
+  network:
+    'Check that the app URL was reachable at that time; many tests failing together in one run points to an outage, not to the tests.',
+  environment:
+    'Check the machine the run used (browser install, environment variables, disk space) and re-run elsewhere before changing any test.',
+  locator:
+    'The page may have changed (renamed control, new layout). Compare with the live page and propose a locator fix in the page object (/heal-tests); it is applied only after approval.',
+  timeout: 'Open the trace for the last step reached: a slow page, or a wait for something that never appears.',
+  'test-data':
+    'The shared demo data may have changed (records approved, removed or renamed by others). Check the data the case assumes.',
+  assertion:
+    'Compare expected and received values: either the app changed (possibly a defect: link it) or the expectation is out of date (change the case first).',
+  automation: 'A code error in the test or page object, before any check on the app: fix the code.',
+  product: 'Recorded as a product defect by a person.',
+  unknown: 'No rule matched: read the error and the trace, and link a defect if it is a product problem.',
+};
 
 const testKey = (r: Row) => s(r.history_key) ?? `${String(r.title)}|${String(r.project)}`;
 
@@ -48,8 +73,8 @@ export function failureIntelligence(db: Db, f: FailureFilters = {}, now = new Da
   const failed = db
     .prepare(
       `SELECT t.result_id, t.run_id, t.case_id, t.title, t.project, t.status, t.error_message, t.error_stack,
-              t.history_key, t.signature_id, r.started_at
-       FROM test_result t JOIN test_run r ON r.run_id = t.run_id
+              t.history_key, t.signature_id, r.started_at, r.workflow_id, b.build_no
+       FROM test_result t JOIN test_run r ON r.run_id = t.run_id LEFT JOIN build b ON b.build_id = r.build_id
        WHERE t.signature_id IS NOT NULL ORDER BY COALESCE(r.started_at, r.ingested_at) DESC, t.result_id DESC`,
     )
     .all() as Row[];
@@ -64,6 +89,8 @@ export function failureIntelligence(db: Db, f: FailureFilters = {}, now = new Da
     latestStatus.set(testKey(r), { status: String(r.status), at: String(r.at) });
 
   const q = f.q?.toLowerCase();
+  const intermittent = intermittentTests(db, runIds);
+  const flakyKeys = new Set(intermittent.map((t) => `${t.title}|${t.project}`));
   const groups: FailureGroup[] = [];
   for (const sig of sigs) {
     const id = n(sig.signature_id);
@@ -123,8 +150,32 @@ export function failureIntelligence(db: Db, f: FailureFilters = {}, now = new Da
       passedSince,
       notRunSince,
       latest: mine.slice(0, 20).map(occurrence),
+      builds: [
+        ...new Set(
+          mine
+            .map((r) => r.build_no)
+            .filter((b) => b != null)
+            .map(Number),
+        ),
+      ].sort((a, b) => a - b),
+      workflows: [...new Set(mine.map((r) => s(r.workflow_id)).filter((w): w is string => !!w))],
+      features: f.featureOf
+        ? [
+            ...new Set(
+              [...tests.values()]
+                .map((t) => (t.caseId ? f.featureOf!(t.caseId) : null))
+                .filter((x): x is string => !!x),
+            ),
+          ].sort()
+        : [],
+      suggestion: ROOT_CAUSE_HINT[category] ?? ROOT_CAUSE_HINT.unknown,
+      alsoPasses: [...tests.values()].some((t) => flakyKeys.has(`${t.title}|${t.project}`)),
+      defects: [],
     });
   }
+
+  const linked = groupDefects(groups, activeLinks(db));
+  for (const g of groups) g.defects = linked.get(g.signatureId) ?? [];
 
   const byCategory = CATEGORIES.map((category) => {
     const g = groups.filter((x) => x.category === category);
@@ -147,7 +198,7 @@ export function failureIntelligence(db: Db, f: FailureFilters = {}, now = new Da
     groups,
     byCategory,
     perRun,
-    intermittent: intermittentTests(db, runIds),
+    intermittent,
     retriedPasses: retriedPasses(db, runIds),
     rules: RULE_SUMMARY,
   };
@@ -162,10 +213,10 @@ export function intermittentTests(db: Db, runIds: string[]): IntermittentTest[] 
   if (!runIds.length) return [];
   const rows = db
     .prepare(
-      `SELECT t.result_id, t.run_id, t.case_id, t.title, t.project, t.status, t.history_key, r.started_at,
+      `SELECT t.result_id, t.run_id, t.case_id, t.title, t.project, t.status, t.history_key, r.started_at, b.build_no,
          (t.status = 'passed' AND EXISTS (SELECT 1 FROM test_attempt a WHERE a.result_id = t.result_id
             AND a.status IN ('failed','broken'))) AS retried
-       FROM test_result t JOIN test_run r ON r.run_id = t.run_id
+       FROM test_result t JOIN test_run r ON r.run_id = t.run_id LEFT JOIN build b ON b.build_id = r.build_id
        WHERE ${inRuns(runIds)} AND t.status IN ('passed','failed','broken')
        ORDER BY COALESCE(r.started_at, r.ingested_at), t.result_id`,
     )
@@ -190,10 +241,20 @@ export function intermittentTests(db: Db, runIds: string[]): IntermittentTest[] 
         startedAt: s(r.started_at),
         status: String(r.status),
         retried: Boolean(r.retried),
+        buildNo: r.build_no == null ? null : Number(r.build_no),
       })),
       failures: fails,
       passes,
       flips,
+      // Share of consecutive run pairs whose status changed: 1 = alternates every run.
+      flakeRate: list.length > 1 ? Math.round((flips / (list.length - 1)) * 100) / 100 : 0,
+      firstFailAt: s(list.find((r) => r.status !== 'passed')?.started_at),
+      lastFailAt: s(list.findLast((r) => r.status !== 'passed')?.started_at),
+      retriedPasses: list.filter((r) => r.retried).length,
+      lastStatus: String(last.status),
+      failedOnBuilds: [
+        ...new Set(list.filter((r) => r.status !== 'passed' && r.build_no != null).map((r) => Number(r.build_no))),
+      ].sort((a, b) => a - b),
     });
   }
   return out.sort((a, b) => b.flips - a.flips || b.failures - a.failures || a.title.localeCompare(b.title));

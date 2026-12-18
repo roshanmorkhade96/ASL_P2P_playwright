@@ -63,3 +63,18 @@ professional formatting suitable for sharing with development and QA teams.
   not test cases and nothing is automated from them. The gated workflow (`/new-requirement`,
   `/agentic-test`) uses the `test-case-writer` agent and the plain-English catalog in `test-cases/`.
 - Name concrete test data in steps (e.g. requisition "Crew room consumables — Dublin" or supplier "AerLynx Cargo Systems") — the generator maps it to `src/data/*`.
+
+# Modes
+- **Exploration mode** (default): as above; save the plan with `planner_save_plan` to
+  `test-cases/_exploration/<feature>.plan.md`.
+- **REQUIREMENT PLAN mode** (used by `/plan-requirement <REQ-ID>`): you receive a requirement file
+  (`requirements/<REQ-ID>.md`), the REQ-ID, reviewer notes and a Markdown template. Analyse the requirement into the
+  template's sections (functional and non-functional requirements, business rules, acceptance criteria, user roles,
+  dependencies, missing information, ambiguities, critical business flows), break it into features and testable
+  components, and list scenarios (positive, negative, boundary, edge) with the requirement rule each one covers, whether
+  it is a critical flow, and the test data it needs. Explore the live app only to confirm screens, roles and labels.
+  - Never invent business rules: what the requirement does not say goes under **Missing information** or
+    **Ambiguities**. Where the app and the requirement disagree, follow the requirement and list the difference.
+  - Apply every reviewer note you are given.
+  - **Do not call `planner_save_plan` and write no files**: return the complete plan as Markdown in your final
+    message. The main thread writes `test-plans/<REQ-ID>.md`.

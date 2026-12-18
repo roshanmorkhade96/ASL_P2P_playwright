@@ -12,6 +12,7 @@ import {
   commitDiff,
   commitInfo,
   defaultBase,
+  rangeDiff,
   resolveCommit,
   untrackedFiles,
   workingDiff,
@@ -41,7 +42,12 @@ export interface ImpactDeps {
   casesAndTests: () => Promise<{ cases: TestCaseSummary[]; tests: LinkedTest[] | null; testsError: string | null }>;
 }
 
-export async function impactReport(deps: ImpactDeps, source: ImpactSource, sha?: string): Promise<ImpactReport> {
+export async function impactReport(
+  deps: ImpactDeps,
+  source: ImpactSource,
+  sha?: string,
+  to?: string,
+): Promise<ImpactReport> {
   const { root } = deps;
   let files: DiffFile[];
   let label: string;
@@ -59,6 +65,15 @@ export async function impactReport(deps: ImpactDeps, source: ImpactSource, sha?:
     files = await branchDiff(root, base);
     rev = 'HEAD';
     label = `Committed on this branch since it left ${base}`;
+  } else if (source === 'range') {
+    // Between two commits (e.g. the commits of two builds): sha = from, to = to.
+    const from = sha ? await resolveCommit(root, sha) : null;
+    const until = to ? await resolveCommit(root, to) : null;
+    if (!from || !until) throw new HttpError(404, 'Both commits must exist in this repository.');
+    files = await rangeDiff(root, from, until);
+    rev = until;
+    base = from.slice(0, 7);
+    label = `Changes from ${from.slice(0, 7)} to ${until.slice(0, 7)}`;
   } else {
     const full = sha ? await resolveCommit(root, sha) : null;
     if (!full) throw new HttpError(404, 'Commit not found in this repository.');

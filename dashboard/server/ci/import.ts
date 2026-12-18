@@ -15,7 +15,9 @@ import {
   looksLikeListing,
   parseAttempt,
   parseProperties,
+  parseRuntime,
   type Attempt,
+  type RuntimeInfo,
 } from '../runs/allure.ts';
 import { writeRun } from '../runs/ingest.ts';
 import { readZip } from './zip.ts';
@@ -41,6 +43,7 @@ const MERGED = 'allure-report';
 const MAX_ARTIFACT_BYTES = 100 * 1024 * 1024;
 const RESULT_FILE = /(?:^|\/)allure-results\/[^/]+-result\.json$/;
 const ENV_FILE = /(?:^|\/)allure-results\/environment\.properties$/;
+const RUNTIME_ZIP_FILE = /(?:^|\/)allure-results\/qa-runtime\.[\w.-]+\.json$/;
 
 export const ciRunId = (id: number, attempt: number | null) => `gha:${id}:${attempt ?? 1}`;
 
@@ -90,13 +93,23 @@ async function importOne(deps: CiImportDeps, row: CiRow): Promise<CiImportResult
 
   const attempts = new Map<string, Attempt>();
   let environment: Record<string, string> | null = null;
+  const runtime: RuntimeInfo[] = [];
   const read: string[] = [];
   for (const a of chosen) {
     if ((a.size_in_bytes ?? 0) > MAX_ARTIFACT_BYTES) continue;
     const zip = await downloadArtifact(deps, deps.repo, a.id, MAX_ARTIFACT_BYTES);
-    const files = readZip(zip, (n) => RESULT_FILE.test(n) || ENV_FILE.test(n));
+    const files = readZip(zip, (n) => RESULT_FILE.test(n) || ENV_FILE.test(n) || RUNTIME_ZIP_FILE.test(n));
     let found = 0;
     for (const [name, content] of files) {
+      if (RUNTIME_ZIP_FILE.test(name)) {
+        try {
+          const r = parseRuntime(JSON.parse(content.toString('utf8')));
+          if (r) runtime.push(r);
+        } catch {
+          // not ours
+        }
+        continue;
+      }
       if (ENV_FILE.test(name)) {
         environment ??= parseProperties(content.toString('utf8'));
         continue;
@@ -153,6 +166,7 @@ async function importOne(deps: CiImportDeps, row: CiRow): Promise<CiImportResult
     results,
     evidence: () => null,
     ingestedAt: (deps.now?.() ?? new Date()).toISOString(),
+    runtime,
   });
   return {
     ...base,

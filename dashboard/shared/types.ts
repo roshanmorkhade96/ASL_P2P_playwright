@@ -383,6 +383,10 @@ export interface RunSummary extends StatusCounts {
   workflowId: string | null;
   ingestedAt: string;
   passRate: number | null; // passed ÷ (passed + failed + broken) × 100; skipped left out; null when none ran
+  /** v2 Phase 5: the build this run executed; null when its commit was not recorded. */
+  buildId?: string | null;
+  buildNo?: number | null;
+  buildCodeState?: 'committed' | 'uncommitted' | null;
 }
 
 export interface ProjectCounts extends StatusCounts {
@@ -434,6 +438,8 @@ export interface RunDetail {
   byProject: ProjectCounts[];
   results: ResultRow[];
   reports: RunArtifact[];
+  /** What each browser project ran on (v2 Phase 7); empty when the run did not record it. */
+  runtime?: RunRuntime[];
 }
 
 /** One report file the framework writes, and whether it belongs to a recorded run. */
@@ -557,7 +563,7 @@ export interface RepoActivity {
   commits: CommitInfo[];
 }
 
-export type ImpactSource = 'working' | 'branch' | 'commit';
+export type ImpactSource = 'working' | 'branch' | 'commit' | 'range';
 
 /**
  * How strongly a change reaches a test, strongest first:
@@ -793,7 +799,7 @@ export interface Traceability {
 
 /** Evidence-based failure categories. "product" is never chosen by a rule: it needs a person's triage. */
 export type FailureCategory =
-  'network' | 'environment' | 'locator' | 'timeout' | 'assertion' | 'automation' | 'product' | 'unknown';
+  'network' | 'environment' | 'locator' | 'timeout' | 'test-data' | 'assertion' | 'automation' | 'product' | 'unknown';
 
 export interface FailureOccurrence {
   resultId: number;
@@ -826,6 +832,18 @@ export interface FailureGroup {
   /** Affected tests with no recorded result after their last failure in this group. */
   notRunSince: number;
   latest: FailureOccurrence[];
+  /** Build numbers of the runs it happened in (runs without a known build are left out). */
+  builds: number[];
+  /** Agent workflows whose recorded test command produced those runs. */
+  workflows: string[];
+  /** Features of the affected cases. */
+  features: string[];
+  /** A starting point for a person, by category: a suggestion, not a diagnosis. */
+  suggestion: string;
+  /** An affected test also passed in other runs (it is in the intermittent list). */
+  alsoPasses: boolean;
+  /** Defects linked to this failure, or to one of its cases. */
+  defects: { ref: string; via: 'failure' | 'case' }[];
 }
 
 export interface IntermittentTest {
@@ -833,11 +851,19 @@ export interface IntermittentTest {
   title: string;
   project: string;
   /** Oldest first, one entry per recorded run that ran the test. */
-  sequence: { runId: string; startedAt: string | null; status: string; retried: boolean }[];
+  sequence: { runId: string; startedAt: string | null; status: string; retried: boolean; buildNo: number | null }[];
   failures: number;
   passes: number;
   /** Times the status changed between consecutive runs. */
   flips: number;
+  /** flips / (runs - 1): 1 means the status changed every run. */
+  flakeRate: number;
+  firstFailAt: string | null;
+  lastFailAt: string | null;
+  /** Passes that needed a retry. */
+  retriedPasses: number;
+  lastStatus: string;
+  failedOnBuilds: number[];
 }
 
 export interface RetriedPass {
@@ -1000,4 +1026,1249 @@ export interface CiImportStatus {
   pending: number;
   imported: number;
   recent: (CiImportResult & { importedAt: string })[];
+}
+
+// --- v2 Phase 1: people and Requirement Studio ------------------------------------------------------------------------
+export type UserRole = 'test_lead' | 'senior_qa' | 'tester';
+
+export interface CurrentUser {
+  userId: number;
+  username: string;
+  displayName: string;
+  role: UserRole;
+  roleLabel: string;
+  permissions: string[];
+}
+
+export interface AuthState {
+  user: CurrentUser | null;
+  /** False until someone creates the first account with `npm run dashboard:users`. */
+  accountsExist: boolean;
+}
+
+export interface PersonRef {
+  userId: number;
+  displayName: string;
+  role: UserRole;
+}
+
+export type RequirementState = 'active' | 'paused' | 'cancelled';
+export type StageStatus = 'pending' | 'running' | 'waiting_approval' | 'completed' | 'failed' | 'blocked' | 'skipped';
+
+export interface LifecycleStage {
+  key: string;
+  ordinal: number;
+  label: string;
+  status: StageStatus;
+  ownerKind: 'human' | 'agent' | 'system';
+  owner: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  note: string | null;
+}
+
+export interface RequirementSummary {
+  reqId: string;
+  title: string;
+  project: string;
+  feature: string | null;
+  jiraKey: string | null;
+  state: RequirementState;
+  currentVersion: number;
+  testLead: PersonRef | null;
+  createdBy: PersonRef;
+  createdAt: string;
+  updatedAt: string;
+  currentStage: { key: string; label: string; status: StageStatus } | null;
+  stagesDone: number;
+  stagesTotal: number;
+}
+
+export interface RequirementVersionInfo {
+  version: number;
+  sourceKind: 'file' | 'text' | 'jira';
+  docName: string;
+  mediaType: string;
+  byteSize: number;
+  sha256: string;
+  hasOriginal: boolean;
+  textChars: number;
+  textNote: string | null;
+  changeNote: string | null;
+  uploadedBy: PersonRef;
+  uploadedAt: string;
+}
+
+export interface RequirementAuditEntry {
+  auditId: number;
+  ts: string;
+  action: string;
+  actor: string;
+  actorKind: string;
+  prevState: string | null;
+  newState: string | null;
+  detail: string | null;
+  reason: string | null;
+}
+
+export interface RequirementDetail extends RequirementSummary {
+  versions: RequirementVersionInfo[];
+  stages: LifecycleStage[];
+  activity: RequirementAuditEntry[];
+}
+
+export interface RequirementVersionText {
+  reqId: string;
+  version: number;
+  docName: string;
+  text: string;
+  textNote: string | null;
+}
+
+// --- v2 Phase 2: analysis, test plan, test cases, timeline ------------------------------------------------------------------
+export type ReviewDecisionKind = 'approve' | 'reject' | 'request_changes' | 'comment';
+
+export interface ReviewDecisionInfo {
+  decisionId: number;
+  kind: 'analysis' | 'plan' | 'case';
+  artifactId: string;
+  version: number;
+  contentHash: string | null;
+  decision: ReviewDecisionKind;
+  comment: string | null;
+  at: string;
+  by: string;
+  byRole: string;
+}
+
+export interface LinkedAgentRun {
+  workflowId: string;
+  command: string;
+  status: string;
+  statusReason: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  executions: {
+    executionId: string;
+    agentName: string;
+    status: string;
+    toolCalls: number;
+    toolFailures: number;
+    startedAt: string | null;
+    endedAt: string | null;
+  }[];
+  files: { path: string; kind: string | null }[];
+}
+
+export interface PlanView {
+  reqId: string;
+  file: string;
+  exists: boolean;
+  command: string;
+  status: string | null;
+  approved: string | null;
+  version: number | null;
+  contentHash: string | null;
+  text: string | null;
+  sections: { name: string; present: boolean; items: number }[];
+  scenarios: number;
+  reviewHistory: string[];
+  approvedHash: string | null;
+  approvedVersion: number | null;
+  changedAfterApproval: boolean;
+  versions: { version: number; contentHash: string; firstSeenAt: string; decisions: string[] }[];
+  runs: LinkedAgentRun[];
+  decisions: ReviewDecisionInfo[];
+}
+
+export interface PlanVersionText {
+  version: number;
+  contentHash: string;
+  content: string;
+  firstSeenAt: string;
+}
+
+export interface CaseReview {
+  id: string;
+  title: string;
+  status: string | null;
+  priority: string | null;
+  criticality: string | null;
+  file: string;
+  version: number;
+  contentHash: string;
+  approvedHash: string | null;
+  changedAfterApproval: boolean;
+  settled: boolean;
+  content: string;
+  lastDecision: { decision: string; at: string; by: string; comment: string | null } | null;
+}
+
+export interface CasesView {
+  reqId: string;
+  command: string;
+  stageStatus: StageStatus;
+  cases: CaseReview[];
+  counts: { total: number; approved: number; rejected: number; open: number; changedAfterApproval: number };
+  runs: LinkedAgentRun[];
+  decisions: ReviewDecisionInfo[];
+}
+
+export interface CaseVersionText {
+  caseId: string;
+  version: number;
+  contentHash: string;
+  content: string;
+  firstSeenAt: string;
+}
+
+export interface AnalysisView {
+  reqId: string;
+  version: number;
+  stageStatus: StageStatus;
+  snapshotFile: string;
+  snapshotExists: boolean;
+  decisions: ReviewDecisionInfo[];
+}
+
+export interface TimelineStage extends LifecycleStage {
+  runs: LinkedAgentRun[];
+  decisions: ReviewDecisionInfo[];
+  artifacts: string[];
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// v2 Phase 3: governance (permissions, change requests, approval audit)
+// ---------------------------------------------------------------------------------------------------------------------
+
+export interface PermissionCell {
+  granted: boolean;
+  byDefault: boolean;
+  /** A Test Lead may switch it (never for Test Lead; only within the roles the permission may go to). */
+  changeable: boolean;
+  changed: { at: string; reason: string } | null;
+}
+
+export interface PermissionMatrix {
+  roles: { role: UserRole; label: string; rank: number }[];
+  permissions: { key: string; label: string; group: string; roles: Record<UserRole, PermissionCell> }[];
+  history: {
+    changeId: number;
+    role: UserRole;
+    permission: string;
+    label: string;
+    granted: boolean;
+    at: string;
+    by: string;
+    reason: string;
+  }[];
+  people: (PersonRef & { username: string })[] | null;
+}
+
+export type ChangeRequestStatus = 'open' | 'approved' | 'rejected' | 'withdrawn';
+
+export interface ChangeRequestInfo {
+  crId: number;
+  reqId: string;
+  kind: 'plan' | 'case';
+  artifactId: string;
+  baseVersion: number;
+  baseHash: string;
+  /** The text the requester looked at (from the stored version). */
+  baseContent: string | null;
+  reason: string;
+  proposedContent: string | null;
+  status: ChangeRequestStatus;
+  requestedBy: string;
+  requestedByUserId: number;
+  requestedByRole: UserRole;
+  requestedAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionComment: string | null;
+  resultVersion: number | null;
+  /** For an open request: the artifact changed since it was raised, so it can only be rejected or withdrawn. */
+  outdated: boolean;
+}
+
+export interface ChangeRequestsView {
+  reqId: string;
+  requests: ChangeRequestInfo[];
+  counts: Record<ChangeRequestStatus, number>;
+}
+
+export interface GovernanceDecision {
+  kind: 'review' | 'change_request' | 'permission';
+  at: string;
+  by: string;
+  byRole: UserRole | null;
+  action: string;
+  subject: string;
+  reqId: string | null;
+  version: number | null;
+  comment: string | null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// v2 Phase 4: automation, code review, quality checks, healer
+// ---------------------------------------------------------------------------------------------------------------------
+
+export type CodeReviewStatus =
+  'committed' | 'pending' | 'approved' | 'changes_requested' | 'rejected' | 'changed_after_approval';
+
+export interface CodeChangeFile {
+  path: string;
+  changeType: 'added' | 'modified' | 'deleted' | 'unchanged';
+  contentHash: string;
+  staged: boolean;
+  area: string;
+  feature: string | null;
+  caseIds: string[];
+  reqIds: string[];
+  agent: string | null;
+  workflowId: string | null;
+  command: string | null;
+  writtenAt: string | null;
+  review: CodeReviewStatus;
+  lastDecision: { decision: string; by: string; at: string; comment: string | null } | null;
+  qualityRun: number | null;
+  /** The requirement's Test Lead, when the file belongs to one requirement. */
+  reviewer: string | null;
+}
+
+export type QualityCheckStatus = 'pending' | 'running' | 'passed' | 'failed' | 'warning' | 'error' | 'skipped';
+
+export interface QualityRunInfo {
+  runId: number;
+  reqId: string | null;
+  status: 'running' | 'passed' | 'failed' | 'error';
+  note: string | null;
+  headSha: string | null;
+  startedBy: string | null;
+  startedAt: string;
+  endedAt: string | null;
+  checks: {
+    key: string;
+    label: string;
+    status: QualityCheckStatus;
+    summary: string | null;
+    output: string | null;
+    findings: { file: string; line: number | null; message: string }[];
+    durationMs: number | null;
+  }[];
+  files: { path: string; contentHash: string }[];
+}
+
+export interface CodeChangesView {
+  reqId: string | null;
+  files: CodeChangeFile[];
+  counts: { added: number; modified: number; deleted: number; unchanged: number; toReview: number; approved: number };
+  latestQuality: QualityRunInfo | null;
+  qualityRunning: number | null;
+}
+
+export interface CodeFileDetail {
+  file: CodeChangeFile;
+  /** Last commit's version, the staged (last approved) version and the working version; null when there is none. */
+  head: string | null;
+  index: string | null;
+  working: string | null;
+  tooLarge: boolean;
+  commits: { sha: string; at: string; author: string; subject: string }[];
+  reviews: {
+    reviewId: number;
+    reqId: string | null;
+    changeType: string;
+    contentHash: string;
+    decision: string;
+    comment: string | null;
+    qualityRun: number | null;
+    at: string;
+    by: string;
+    byRole: string;
+  }[];
+  agentWrites: {
+    workflowId: string | null;
+    command: string | null;
+    agent: string | null;
+    reqId: string | null;
+    at: string;
+  }[];
+}
+
+export interface AutomationFailure {
+  caseId: string | null;
+  title: string;
+  specFile: string | null;
+  project: string;
+  status: string;
+  error: string | null;
+  category: FailureCategory | null;
+  rule: string | null;
+  runId: string;
+  runAt: string | null;
+}
+
+export interface AutomationView {
+  reqId: string;
+  command: string;
+  healCommand: string;
+  cases: {
+    id: string;
+    title: string;
+    status: string | null;
+    criticality: string | null;
+    tests: { file: string; title: string; projects: string[] }[];
+  }[];
+  testsError: string | null;
+  runs: LinkedAgentRun[];
+  healRuns: LinkedAgentRun[];
+  failures: AutomationFailure[];
+  failuresFromRun: { runId: string; at: string | null; source: string } | null;
+}
+
+// --- v2 Phase 5: builds, executions, suites ---------------------------------------------------------------------------
+export type TriggerKind = 'scheduled' | 'manual' | 'pull_request' | 'push' | 'other' | 'dashboard' | 'local';
+
+/** One execution (a recorded test run) with what started it. */
+export interface BuildExecution {
+  runId: string;
+  source: 'local' | 'github-actions';
+  triggerKind: TriggerKind;
+  triggerLabel: string;
+  workflowName: string | null;
+  workflowPath: string | null;
+  ciRunUrl: string | null;
+  /** The signed-in person who started a dashboard run. */
+  requestedBy: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  durationMs: number | null;
+  branch: string | null;
+  environment: string | null;
+  baseUrl: string | null;
+  projects: string[];
+  total: number;
+  passed: number;
+  failed: number;
+  broken: number;
+  skipped: number;
+  flaky: number;
+  passRate: number | null;
+  buildId: string | null;
+}
+
+export interface BuildInfo {
+  buildId: string;
+  /** Assigned by the dashboard in the order builds were first seen; not a CI number. */
+  buildNo: number;
+  commitSha: string;
+  codeState: 'committed' | 'uncommitted';
+  changedFiles: string[];
+  branch: string | null;
+  commitSubject: string | null;
+  commitAuthor: string | null;
+  committedAt: string | null;
+  /** The application release, once runs record it (Phase 7); null until then. */
+  appVersion: string | null;
+  firstSeenAt: string;
+  lastExecutedAt: string | null;
+  browsers: string[];
+  executions: BuildExecution[];
+}
+
+export interface BuildsView {
+  builds: BuildInfo[];
+  /** Recorded runs without a commit: their build cannot be identified. */
+  unidentifiedRuns: number;
+}
+
+export interface SuiteCaseResult {
+  project: string;
+  status: string;
+  resultId: number;
+  runId: string;
+  at: string | null;
+  buildId: string | null;
+  buildNo: number | null;
+}
+
+export interface SuiteCase {
+  id: string;
+  title: string;
+  requirement: string | null;
+  status: string | null;
+  priority: string | null;
+  criticality: string | null;
+  dataImpact: string | null;
+  /** The case file's "Automation:" field, verbatim (e.g. "Manual only — …"). */
+  automationNote: string | null;
+  manualOnly: boolean;
+  automationState: AutomationState;
+  specFiles: string[];
+  approvedBy: string | null;
+  /** Requirement Studio version of the case, when it belongs to a Studio requirement. */
+  version: number | null;
+  owner: string | null;
+  /** Approved or Automated, with at least one test: the dashboard may run it. */
+  runnable: boolean;
+  changesData: boolean;
+  /** Latest result per browser project, from the latest run that ran this case. */
+  latest: SuiteCaseResult[];
+  /** The automation result is hidden from you: you are validating this case by hand. */
+  latestHidden?: boolean;
+}
+
+export interface SuiteSummary {
+  suiteId: string; // <area>/<file>, as in test-cases/<area>/<file>.md
+  name: string;
+  feature: string;
+  file: string;
+  description: string | null;
+  totals: {
+    cases: number;
+    approved: number;
+    automated: number;
+    manualOnly: number;
+    critical: number;
+    draft: number;
+    needsUpdate: number;
+    deprecated: number;
+    runnable: number;
+  };
+  priority: string | null;
+  approvalState: 'awaiting_approval' | 'approved' | 'empty';
+  executionState: 'not_run' | 'passing' | 'failing' | 'partial';
+  owners: string[];
+  approvers: string[];
+  requirements: string[];
+  lastExecution: {
+    runId: string;
+    at: string | null;
+    triggerLabel: string;
+    buildId: string | null;
+    buildNo: number | null;
+  } | null;
+  /** Results of this suite's tests in its last execution. */
+  counts: { passed: number; failed: number; skipped: number; total: number } | null;
+}
+
+export interface SuitesView {
+  project: string;
+  features: { feature: string; suites: SuiteSummary[] }[];
+  testsError: string | null;
+}
+
+export interface SuiteDetail extends SuiteSummary {
+  cases: SuiteCase[];
+  /** Executions that ran any of this suite's cases, with this suite's counts. */
+  history: (BuildExecution & {
+    buildNo: number | null;
+    suiteCounts: { passed: number; failed: number; skipped: number; total: number };
+  })[];
+  fileAuthors: {
+    createdBy: string | null;
+    createdAt: string | null;
+    modifiedBy: string | null;
+    modifiedAt: string | null;
+  };
+  uncommitted: boolean;
+  testsError: string | null;
+  /** v2 Phase 6: the suite's manual-validation sample and its release readiness (final release approval: Phase 8). */
+  manualValidation: ManualScopeSummary;
+  releaseReadiness: ReleaseReadiness;
+  executionGate: ExecutionGate;
+}
+
+/** Code-review gate for dashboard runs: code under tests/ and src/ must be reviewed before it runs. */
+export interface ExecutionGate {
+  enforced: boolean;
+  unreviewed: { path: string; review: string }[];
+}
+
+// --- v2 Phase 6: manual validation ---------------------------------------------------------------------------------
+export type ManualScopeKind = 'requirement' | 'suite';
+export type ManualStatus = 'pending' | 'assigned' | 'in_progress' | 'passed' | 'failed' | 'blocked' | 'mismatch';
+export type ManualEligibility = 'critical' | 'critical_or_high';
+export type EvidenceRule = 'never' | 'failed' | 'always';
+
+export interface ManualPolicy {
+  /** null: the built-in default, no Test Lead has set one yet. */
+  policyId: number | null;
+  percent: number;
+  eligibility: ManualEligibility;
+  perFeature: boolean;
+  includeFailing: boolean;
+  includeChanged: boolean;
+  dueDays: number;
+  evidenceRequired: EvidenceRule;
+  setBy: string | null;
+  setAt: string | null;
+  reason: string | null;
+}
+
+export interface ManualPolicyView {
+  current: ManualPolicy;
+  history: ManualPolicy[];
+}
+
+/** The automation side of a reconciliation: the latest result per browser project. */
+export interface AutomationOutcome {
+  /** failed if any project failed, passed if all that ran passed, null if it never ran (or the case is manual only). */
+  status: 'passed' | 'failed' | null;
+  projects: { project: string; status: string; runId: string; at: string | null; buildNo: number | null }[];
+}
+
+export interface ManualResultInfo {
+  resultId: number;
+  outcome: 'passed' | 'failed' | 'blocked';
+  actualResult: string;
+  notes: string | null;
+  environment: string | null;
+  defectRef: string | null;
+  tester: string;
+  submittedAt: string;
+  /** The case's steps changed between sampling and this result. */
+  caseChanged: boolean;
+  /** The automation result when this was submitted (shown once a result exists). */
+  automationAtSubmit: AutomationOutcome | null;
+}
+
+export interface ManualResolutionInfo {
+  resolutionId: number;
+  resultId: number;
+  kind: 'confirm_failure' | 'retest';
+  reason: string;
+  defectRef: string | null;
+  by: string;
+  at: string;
+}
+
+export interface ReleaseExceptionInfo {
+  exceptionId: number;
+  taskId: number;
+  caseId: string;
+  resultId: number;
+  blocker: 'failed' | 'mismatch' | 'blocked';
+  reason: string;
+  by: string;
+  at: string;
+}
+
+export interface ManualEvidenceInfo {
+  evidenceId: number;
+  fileName: string;
+  mediaType: string;
+  byteSize: number;
+  sha256: string;
+  uploadedBy: string;
+  uploadedAt: string;
+}
+
+export interface ManualTaskInfo {
+  taskId: number;
+  sampleId: number;
+  scopeKind: ManualScopeKind;
+  scopeId: string;
+  caseId: string;
+  caseTitle: string;
+  feature: string;
+  priority: string | null;
+  reasons: string[];
+  assignee: { userId: number; name: string } | null;
+  assignedBy: string | null;
+  assignedAt: string | null;
+  dueAt: string | null;
+  overdue: boolean;
+  startedAt: string | null;
+  status: ManualStatus;
+  latestResult: ManualResultInfo | null;
+  resultCount: number;
+  /** null while hidden from the person who must validate it independently. */
+  automation: AutomationOutcome | null;
+  automationHidden: boolean;
+  /** The latest decision on the latest result, if any. */
+  resolution: ManualResolutionInfo | null;
+  /** An authorized exception for the latest result, if any. */
+  exception: ReleaseExceptionInfo | null;
+  evidenceCount: number;
+  /** The case file's steps differ from what was sampled. */
+  caseChanged: boolean;
+}
+
+export interface ManualTaskDetail extends ManualTaskInfo {
+  case: {
+    file: string | null;
+    status: string | null;
+    dataImpact: string | null;
+    startingPoint: string | null;
+    steps: string[];
+    expected: string[];
+    notes: string | null;
+    /** The case is no longer in the case files. */
+    missing: boolean;
+  };
+  results: ManualResultInfo[];
+  resolutions: ManualResolutionInfo[];
+  evidence: ManualEvidenceInfo[];
+  exceptions: ReleaseExceptionInfo[];
+  /** What the signed-in viewer may do with this task. */
+  can: { start: boolean; submit: boolean; attach: boolean; resolve: boolean; except: boolean; assign: boolean };
+  evidenceRule: EvidenceRule;
+}
+
+export interface ManualProgress {
+  selected: number;
+  withResult: number;
+  passed: number;
+  failed: number;
+  blocked: number;
+  mismatch: number;
+  open: number; // pending, assigned or in progress
+  overdue: number;
+}
+
+export interface ManualSampleInfo {
+  sampleId: number;
+  scopeKind: ManualScopeKind;
+  scopeId: string;
+  status: 'open' | 'superseded';
+  policy: Omit<ManualPolicy, 'setBy' | 'setAt' | 'reason'>;
+  eligibleCount: number;
+  requiredCount: number;
+  population: { id: string; priority: string | null; criticality: string | null }[];
+  buildId: string | null;
+  buildNo: number | null;
+  createdBy: string;
+  createdAt: string;
+  lockedAt: string | null;
+  supersededAt: string | null;
+  supersededBy: string | null;
+  supersedeReason: string | null;
+  tasks: ManualTaskInfo[];
+  progress: ManualProgress;
+}
+
+/** A candidate selection, before a sample exists (what "Calculate sample" would choose now). */
+export interface ManualSelectionPreview {
+  eligible: { id: string; title: string; feature: string; priority: string | null; criticality: string | null }[];
+  requiredCount: number;
+  selected: { id: string; reasons: string[] }[];
+  /** What the selection could not see (e.g. change impact unavailable). */
+  notes: string[];
+}
+
+export type ReleaseStatus =
+  | 'ready'
+  | 'blocked_approval'
+  | 'blocked_automation_pending'
+  | 'blocked_automation_failed'
+  | 'blocked_manual_pending'
+  | 'blocked_manual_failed'
+  | 'blocked_mismatch';
+
+export interface ReleaseReadiness {
+  status: ReleaseStatus;
+  /** "READY FOR RELEASE", "BLOCKED – MANUAL VALIDATION PENDING", ... */
+  label: string;
+  blockers: { status: ReleaseStatus; label: string; detail: string }[];
+  exceptions: ReleaseExceptionInfo[];
+  /** What this assessment does not cover yet. */
+  notes: string[];
+}
+
+/** One scope's manual validation, short: for suite pages, requirement pages and the overview list. */
+export interface ManualScopeSummary {
+  scopeKind: ManualScopeKind;
+  scopeId: string;
+  eligibleNow: number;
+  requiredNow: number;
+  sample: Omit<ManualSampleInfo, 'tasks' | 'population'> | null;
+  /** The eligible population changed since the sample was calculated (cases added, removed or re-classified). */
+  populationChanged: boolean;
+}
+
+export interface ManualScopeView {
+  scopeKind: ManualScopeKind;
+  scopeId: string;
+  title: string;
+  policy: ManualPolicy;
+  preview: ManualSelectionPreview;
+  sample: ManualSampleInfo | null;
+  previousSamples: Omit<ManualSampleInfo, 'tasks' | 'population'>[];
+  readiness: ReleaseReadiness;
+  populationChanged: boolean;
+  /** Why a sample cannot be calculated now (e.g. CI has not completed for a requirement), or null. */
+  cannotSample: string | null;
+  assignees: { userId: number; name: string; role: string }[];
+  can: { sample: boolean; assign: boolean; resolve: boolean; except: boolean };
+}
+
+export interface ManualOverview {
+  policy: ManualPolicy;
+  scopes: (ManualScopeSummary & { title: string; readiness: ReleaseReadiness })[];
+  myTasks: ManualTaskInfo[];
+  /** Every open task (for leads), newest samples first. */
+  openTasks: ManualTaskInfo[];
+  signedIn: boolean;
+}
+
+// --- v2 Phase 7: build and CI intelligence --------------------------------------------------------------------------
+/** What one browser project of a run really executed on; null fields were not recorded ("Unknown"). */
+export interface RunRuntime {
+  project: string;
+  browserName: string | null;
+  browserVersion: string | null;
+  channel: string | null;
+  playwrightVersion: string | null;
+  nodeVersion: string | null;
+  os: string | null;
+  viewport: string | null;
+  isMobile: boolean | null;
+  environment: string | null;
+  baseUrl: string | null;
+  appVersion: string | null;
+  capturedAt: string | null;
+}
+
+export interface BuildTotals {
+  /** Distinct tests (title × browser project) with a result in the build: the latest result of each counts. */
+  total: number;
+  passed: number;
+  failed: number;
+  skipped: number;
+  passPct: number | null;
+  failPct: number | null;
+  /** Sum of the build's executions' durations. */
+  durationMs: number | null;
+  executions: number;
+  projects: string[];
+  appVersions: string[];
+}
+
+export type TestChange = 'fixed' | 'regressed' | 'new_failure' | 'added' | 'removed' | 'unchanged' | 'changed';
+
+export interface TestComparison {
+  title: string;
+  project: string;
+  caseId: string | null;
+  feature: string;
+  a: string | null; // passed | failed | skipped, null = not in that build
+  b: string | null;
+  change: TestChange;
+}
+
+export interface FeatureComparison {
+  feature: string;
+  a: { total: number; passed: number; failed: number } | null;
+  b: { total: number; passed: number; failed: number } | null;
+  verdict: 'improved' | 'regressed' | 'unchanged' | 'new' | 'removed';
+}
+
+export interface BuildRef {
+  buildId: string;
+  buildNo: number;
+  commitSha: string;
+  codeState: 'committed' | 'uncommitted';
+  branch: string | null;
+  commitSubject: string | null;
+  lastExecutedAt: string | null;
+}
+
+export interface BuildComparison {
+  a: BuildRef & { totals: BuildTotals };
+  b: BuildRef & { totals: BuildTotals };
+  /** Overall: regressed when anything newly fails, improved when something was fixed or the pass rate rose. */
+  verdict: 'improved' | 'regressed' | 'unchanged';
+  counts: Record<TestChange, number> & { newlyFailing: number };
+  /** False when the two builds share no browser project or no test: the numbers are not comparable. */
+  compatible: boolean;
+  warnings: string[];
+  tests: TestComparison[];
+  features: FeatureComparison[];
+}
+
+export interface BuildTrendPoint extends BuildRef {
+  totals: BuildTotals;
+  /** Failed tests per browser project in this build. */
+  failedByProject: Record<string, number>;
+  incomplete: boolean;
+}
+
+export interface BuildTrends {
+  builds: BuildTrendPoint[]; // newest first, at most 10
+  projects: string[];
+}
+
+export interface CiRunCard {
+  ciRunId: number;
+  attempt: number;
+  workflowName: string | null;
+  workflowPath: string | null;
+  event: string | null;
+  triggerLabel: string;
+  status: string | null;
+  conclusion: string | null;
+  branch: string | null;
+  commitSha: string | null;
+  actor: string | null;
+  url: string | null;
+  startedAt: string | null;
+  /** GitHub's last update of a completed run; null while it runs. */
+  completedAt: string | null;
+  durationMs: number | null;
+  /** The imported results, when this run was imported; null = not imported (yet). */
+  imported: {
+    runId: string;
+    buildNo: number | null;
+    environment: string | null;
+    total: number;
+    passed: number;
+    failed: number;
+    skipped: number;
+  } | null;
+  importState: string | null; // the CI import's outcome for this run, if it looked at it
+  artifacts: { name: string; expired: boolean; expiresAt: string | null }[];
+}
+
+export interface CronSchedule {
+  workflowPath: string;
+  workflowName: string | null;
+  cron: string;
+  description: string;
+  /** When the schedule last should have fired (UTC), from the cron expression; null if it could not be read. */
+  lastExpectedAt: string | null;
+  nextExpectedAt: string | null;
+  lastRun: CiRunCard | null;
+  state: 'on_time' | 'late' | 'missed' | 'no_data' | 'unknown';
+  note: string;
+}
+
+export interface CiOverview {
+  /** The newest workflow run of any kind, by start time: never an older successful one in its place. */
+  latest: CiRunCard | null;
+  latestScheduled: CiRunCard | null;
+  latestManual: CiRunCard | null;
+  latestPush: CiRunCard | null;
+  latestPullRequest: CiRunCard | null;
+  /** The newest execution recorded by the dashboard from anywhere (local, dashboard, CI). */
+  latestExecution: BuildExecution | null;
+  schedules: CronSchedule[];
+  /** When GitHub was last refreshed; CI data is only as fresh as that. */
+  syncedAt: string | null;
+  notes: string[];
+}
+
+export interface EnvironmentRow {
+  runId: string;
+  startedAt: string | null;
+  triggerLabel: string;
+  buildNo: number | null;
+  project: string;
+  runtime: RunRuntime | null;
+  environment: string | null;
+  status: 'passed' | 'failed' | 'no_tests';
+  passed: number;
+  failed: number;
+  skipped: number;
+}
+
+export interface EnvironmentsView {
+  rows: EnvironmentRow[];
+  /** Per browser project: failures per build, newest build first (the last 10 builds). */
+  failureTrend: { project: string; points: { buildNo: number; failed: number; total: number }[] }[];
+}
+
+// --- v2 Phase 8: final release approval and the executive overview ----------------------------------------------------
+export type ReleaseApprovalState = 'not_ready' | 'pending' | 'approved' | 'rejected' | 'outdated';
+
+export interface ReleaseDecisionInfo {
+  decisionId: number;
+  scopeKind: ManualScopeKind;
+  scopeId: string;
+  decision: 'approved' | 'rejected';
+  /** The build (suite) or build commit (requirement) the decision was taken on. */
+  buildRef: string | null;
+  buildNo: number | null;
+  /** The technical readiness when the decision was taken. */
+  readinessStatus: ReleaseStatus;
+  readinessLabel: string;
+  blockers: { status: ReleaseStatus; label: string; detail: string }[];
+  exceptionCount: number;
+  reason: string | null;
+  decidedBy: string;
+  decidedAt: string;
+}
+
+export interface ReleaseApprovalInfo {
+  scopeKind: ManualScopeKind;
+  scopeId: string;
+  state: ReleaseApprovalState;
+  /** "RELEASE APPROVED", "RELEASE APPROVAL PENDING", ... */
+  label: string;
+  detail: string;
+  /** Technical readiness, computed now. Kept apart from the decision. */
+  readiness: ReleaseReadiness;
+  build: { ref: string; no: number | null } | null;
+  current: ReleaseDecisionInfo | null;
+  /** Newest first. */
+  history: ReleaseDecisionInfo[];
+  can: { approve: boolean; reject: boolean };
+  /** Why this person cannot decide now, or null. */
+  lockedReason: string | null;
+}
+
+export interface FeatureHealth {
+  feature: string;
+  /** The first suite of the feature, for drill-down. */
+  suiteIds: string[];
+  /** Active (not deprecated) cases. */
+  total: number;
+  approved: number;
+  /** Cases with status Automated, or approved with a Playwright test linked. */
+  automated: number;
+  /** Latest result per case and browser project. */
+  passed: number;
+  failed: number;
+  skipped: number;
+  passPct: number | null;
+  /** Automated ÷ approved, in percent. */
+  automationCoverage: number | null;
+  /** Tests of this feature that both passed and failed in the recent runs. */
+  flaky: number;
+  lastCi: {
+    runId: string;
+    at: string | null;
+    triggerLabel: string;
+    passed: number;
+    failed: number;
+    skipped: number;
+  } | null;
+  lastExecution: { runId: string; at: string | null; triggerLabel: string } | null;
+  manual: {
+    required: number;
+    selected: number;
+    done: number;
+    failed: number;
+    mismatch: number;
+    blocked: number;
+  } | null;
+  readiness: { status: ReleaseStatus; label: string; readySuites: number; suites: number };
+  approvedSuites: number;
+  /** Pass when every latest result passed, Fail when any failed, Not run, or Partial (some skipped or not run). */
+  status: 'pass' | 'fail' | 'not_run' | 'partial';
+}
+
+export interface ExecutiveOverview {
+  generatedAt: string;
+  kpis: {
+    features: number;
+    suites: number;
+    cases: number;
+    approved: number;
+    automated: number;
+    passed: number;
+    failed: number;
+    /** Latest result skipped (not executed) plus manual checks recorded as Blocked. */
+    blocked: number;
+    manual: { required: number; selected: number; done: number; failed: number; mismatch: number; blocked: number };
+    readySuites: number;
+    approvedSuites: number;
+  };
+  /** The overall release status: technical readiness across all suites, and the recorded approvals, side by side. */
+  release: {
+    status: ReleaseStatus;
+    label: string;
+    readySuites: number;
+    approvedSuites: number;
+    suites: number;
+    blockers: { status: ReleaseStatus; label: string; suites: string[] }[];
+    approvals: {
+      scopeKind: ManualScopeKind;
+      scopeId: string;
+      state: ReleaseApprovalState;
+      label: string;
+      decidedBy: string | null;
+      decidedAt: string | null;
+    }[];
+    note: string;
+  };
+  features: FeatureHealth[];
+  latestCi: CiRunCard | null;
+  latestScheduled: CiRunCard | null;
+  ciSyncedAt: string | null;
+  trends: BuildTrendPoint[];
+  quality: {
+    automationCoverage: number | null;
+    flakyTests: number;
+    /** Failure groups seen in the recent runs, by category. */
+    failureCategories: { category: FailureCategory; occurrences: number; groups: number }[];
+    runsConsidered: number;
+    /** Approved cases without any linked test. */
+    unautomated: number;
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// v2 Phase 9: defects, notifications, release history
+
+export interface DefectLinkTarget {
+  kind: 'signature' | 'case';
+  signatureId: number | null;
+  caseId: string | null;
+}
+
+export interface DefectSource {
+  /** Where the reference was recorded. */
+  kind: 'failure' | 'case' | 'manual-result' | 'manual-resolution';
+  caseId: string | null;
+  failure: { signatureId: number; category: FailureCategory; message: string | null; caseIds: string[] } | null;
+  by: string;
+  at: string;
+  note: string | null;
+}
+
+export interface DefectInfo {
+  ref: string;
+  kind: 'jira' | 'url';
+  url: string | null;
+  /** From the cached Jira issue (last Jira Refresh), when there is one. */
+  jira: {
+    summary: string | null;
+    status: string | null;
+    type: string | null;
+    priority: string | null;
+    assignee: string | null;
+    syncedAt: string;
+  } | null;
+  sources: DefectSource[];
+  cases: string[];
+  requirements: string[];
+  features: string[];
+  /** Latest recorded execution of each linked case, per browser, with its build. */
+  latest: {
+    caseId: string;
+    project: string;
+    status: string;
+    runId: string;
+    at: string | null;
+    buildNo: number | null;
+  }[];
+  firstAt: string | null;
+  lastAt: string | null;
+}
+
+export interface DefectsView {
+  generatedAt: string;
+  jiraConnected: boolean;
+  defects: DefectInfo[];
+  gaps: {
+    /** Failure groups still failing with no defect linked (to the failure or one of its cases). */
+    failuresWithoutDefect: {
+      signatureId: number;
+      category: FailureCategory;
+      message: string | null;
+      lastSeen: string;
+      occurrences: number;
+      tests: number;
+      caseIds: string[];
+    }[];
+    casesWithoutRequirement: { caseId: string; title: string; status: string | null; feature: string }[];
+    requirementsWithoutCoverage: {
+      id: string;
+      title: string | null;
+      source: 'document' | 'studio';
+      cases: number;
+      eligible: number;
+    }[];
+  };
+  notes: string[];
+}
+
+export type NotificationChannel = 'dashboard' | 'email' | 'teams';
+export type NotificationEvent =
+  | 'requirement_submitted'
+  | 'planner_completed'
+  | 'plan_approval_pending'
+  | 'case_approval_pending'
+  | 'automation_completed'
+  | 'code_review_pending'
+  | 'ci_failed'
+  | 'critical_test_failed'
+  | 'manual_assigned'
+  | 'manual_overdue'
+  | 'release_blocked'
+  | 'release_approval_pending';
+
+export interface NotificationItem {
+  id: number;
+  event: NotificationEvent;
+  label: string;
+  severity: 'info' | 'warning' | 'critical';
+  title: string;
+  body: string | null;
+  link: string | null;
+  subject: string | null;
+  occurredAt: string;
+  createdAt: string;
+  deliveries: {
+    channel: 'email' | 'teams';
+    status: 'sent' | 'failed' | 'skipped';
+    detail: string | null;
+    at: string;
+  }[];
+}
+
+export interface NotificationRuleInfo {
+  event: NotificationEvent;
+  label: string;
+  severity: NotificationItem['severity'];
+  enabled: boolean;
+  channels: NotificationChannel[];
+  isDefault: boolean;
+  changedBy: string | null;
+  changedAt: string | null;
+  /** Channels chosen for this event that are not configured (nothing is sent on them). */
+  unavailable: NotificationChannel[];
+}
+
+export interface NotificationsView {
+  /** Events before this time are history and are not notified; null until the first scan. */
+  since: string | null;
+  total: number;
+  channels: Record<NotificationChannel, boolean>;
+  items: NotificationItem[];
+  rules: NotificationRuleInfo[];
+}
+
+export interface ReleaseHistory {
+  generatedAt: string;
+  totals: {
+    decisions: number;
+    approved: number;
+    rejected: number;
+    /** Decisions followed by a later decision for the same scope. */
+    superseded: number;
+    scopes: number;
+    currentlyApproved: number;
+    currentlyRejected: number;
+    medianLeadTimeHours: number | null;
+  };
+  months: { month: string; approved: number; rejected: number }[];
+  decisions: {
+    id: number;
+    scopeKind: 'requirement' | 'suite';
+    scopeId: string;
+    decision: 'approved' | 'rejected';
+    buildRef: string | null;
+    buildNo: number | null;
+    readinessLabel: string;
+    reason: string | null;
+    by: string;
+    at: string;
+    /** Hours from the build first being seen to this approval; null for rejections or unknown builds. */
+    leadTimeHours: number | null;
+    superseded: boolean;
+  }[];
+  note: string;
 }

@@ -162,6 +162,14 @@ const chromium = zip({
     'Error: page.goto: net::ERR_CONNECTION_RESET at https://app.example.test/login',
   ),
   'allure-results/environment.properties': 'Environment=qa\nBase URL=https://app.example.test\n',
+  'allure-results/qa-runtime.chromium.0.json': JSON.stringify({
+    kind: 'qa-runtime',
+    project: 'chromium',
+    browserName: 'chromium',
+    browserVersion: '131.0.6778.33',
+    playwrightVersion: '1.57.0',
+    capturedAt: '2026-12-16T08:41:30.000Z',
+  }),
   'allure-results/u1-a.png': 'png',
   'playwright-report/index.html': '<html>',
 });
@@ -211,6 +219,10 @@ describe('importCiRuns', () => {
     expect(run.contextNote).toMatch(/Daily regression.*schedule.*by octo/);
     // Evidence is not copied: no artifact references to files the dashboard does not have.
     expect(db.prepare('SELECT COUNT(*) AS n FROM report_artifact').get()).toEqual({ n: 0 });
+    // The browser runtime the framework recorded on the runner comes with the results.
+    expect(db.prepare('SELECT project, browser_version, playwright_version FROM run_runtime').all()).toEqual([
+      { project: 'chromium', browser_version: '131.0.6778.33', playwright_version: '1.57.0' },
+    ]);
     // Failures from CI are classified like local ones.
     expect(failureIntelligence(db).groups.map((g) => g.category)).toEqual(['network']);
   });

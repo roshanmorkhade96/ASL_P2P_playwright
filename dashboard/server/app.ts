@@ -5,7 +5,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import type { Overview, TestCaseDetail, TestCaseSummary } from '../shared/types.ts';
 import { isLoopback, type DashboardConfig } from './config.ts';
 import type { Db } from './db/index.ts';
-import { checkIntegration, listIntegrations, redact, type IntegrationContext } from './integrations.ts';
+import { checkIntegration, integrationRow, listIntegrations, redact, type IntegrationContext } from './integrations.ts';
 import { caseMetrics } from './metrics/cases.ts';
 import { CASE_ID, loadCases, type LoadedCases } from './repo/cases.ts';
 import { lastCommitPerFile, recentCommits, repoState, type RepoState } from './repo/git.ts';
@@ -21,6 +21,21 @@ import { TestRunner, type RunnerDeps } from './runs/runner.ts';
 import { runRoutes } from './routes/runs.ts';
 import { changeRoutes } from './routes/changes.ts';
 import { insightRoutes } from './routes/insights.ts';
+import { requirementRoutes } from './routes/requirements.ts';
+import { attachUser, currentUser, guardAction, SignIn } from './auth/users.ts';
+import { governanceRoutes } from './routes/governance.ts';
+import { fetchIssueText, jiraConfigured } from './external/jira.ts';
+import { syncAll } from './lifecycle/sync.ts';
+import { automationRoutes } from './routes/automation.ts';
+import { suiteRoutes } from './routes/suites.ts';
+import { manualRoutes } from './routes/manual.ts';
+import { releaseRoutes } from './routes/release.ts';
+import { intelRoutes } from './routes/intel.ts';
+import { impactReport } from './impact/report.ts';
+import { assignBuilds } from './builds/builds.ts';
+import { QualityRunner, type QualityDeps } from './automation/quality.ts';
+import { intelligenceRoutes } from './routes/intelligence.ts';
+import { defaultSenders, scanNotifications, type NotificationSenders } from './notifications/notifications.ts';
 
 export interface AppDeps {
   config: DashboardConfig;
@@ -33,8 +48,14 @@ export interface AppDeps {
   ingestor: RunIngestor;
   /** Tests only: replace the Playwright command and spawn. */
   runnerCommand?: RunnerDeps['command'];
+  /** Tests only: replace the commands the quality checks run. */
+  qualityExec?: QualityDeps['exec'];
   env?: NodeJS.ProcessEnv;
   fetchImpl?: typeof fetch;
+  /** Notification channel senders; default: from SMTP_* and TEAMS_WEBHOOK_URL. Tests pass fakes. */
+  notificationSenders?: NotificationSenders;
+  /** Scan for notifications on live events and every few minutes (the server does; tests call scans directly). */
+  notificationScan?: boolean;
   /** Built web app to serve; omitted in tests and in dev (Vite serves it). */
   webDist?: string | null;
 }
@@ -49,16 +70,37 @@ export function createApp(deps: AppDeps) {
   app.use(securityHeaders);
   app.use(hostGuard(config.host));
   app.use(tokenGuard(config.token));
+  // Requirement uploads carry the document (up to 10 MB, base64); every other request stays small.
+  app.use('/api/requirements', express.json({ limit: '15mb' }));
+  // Manual-validation evidence (up to 10 MB, base64).
+  app.use(/^\/api\/manual\/tasks\/\d+\/evidence$/, express.json({ limit: '15mb' }));
   app.use(express.json({ limit: '64kb' }));
   app.use(writeGuard);
+  const signIn = new SignIn(db);
+  app.use(attachUser(signIn, db));
 
-  const audit = (action: string, subject: string | null, newState: string | null, detail: string | null) =>
-    db
-      .prepare(
-        `INSERT INTO audit_event (ts, action, actor, actor_kind, source, subject, new_state, detail)
-         VALUES (?, ?, 'dashboard-user', 'human', 'dashboard', ?, ?, ?)`,
-      )
-      .run(new Date().toISOString(), action, subject, newState, detail);
+  // v1 actions: once accounts exist they need a signed-in person with the permission (server/auth/permissions.ts).
+  app.post('/api/runner/start', guardAction(db, 'runs.start'));
+  app.post('/api/runner/cancel', guardAction(db, 'runs.start'));
+  app.post('/api/ci/import', guardAction(db, 'ci.import'));
+  app.post(['/api/github/sync', '/api/jira/sync', '/api/integrations/:id/check'], guardAction(db, 'integrations.sync'));
+
+  /** v1 audit records: the signed-in person when there is one, otherwise "dashboard-user" as before accounts existed. */
+  const audit = (action: string, subject: string | null, newState: string | null, detail: string | null) => {
+    const user = currentUser.getStore() ?? null;
+    db.prepare(
+      `INSERT INTO audit_event (ts, action, actor, actor_kind, source, subject, new_state, detail, actor_user_id)
+       VALUES (?, ?, ?, 'human', 'dashboard', ?, ?, ?, ?)`,
+    ).run(
+      new Date().toISOString(),
+      action,
+      user?.displayName ?? 'dashboard-user',
+      subject,
+      newState,
+      detail,
+      user?.userId ?? null,
+    );
+  };
 
   const collectorStatusNow = () =>
     collectorStatus(db, root, deps.collector.spoolDir, deps.collector.lastIngestAt, deps.collector.lastError);
@@ -123,8 +165,32 @@ export function createApp(deps: AppDeps) {
     command: deps.runnerCommand,
   });
   /** Live "runs" events: a run was recorded, or a dashboard run changed state. */
-  const runEvents = new EventEmitter<{ runs: [{ kind: string; at: string; id: string }] }>();
-  deps.ingestor.on('update', (u) => runEvents.emit('runs', { kind: 'run-recorded', at: u.at, id: u.runId }));
+  const runEvents = new EventEmitter<{
+    runs: [{ kind: string; at: string; id: string }];
+    lifecycle: [{ kind: string; at: string; reqId: string }];
+    manual: [{ kind: string; at: string }];
+    notifications: [{ kind: string; at: string; created: number }];
+  }>();
+  // New agent events can move a requirement's lifecycle (a plan or cases written, a run finished).
+  deps.collector.on('update', () => {
+    const at = new Date().toISOString();
+    for (const reqId of syncAll(db, root)) runEvents.emit('lifecycle', { kind: 'synced', at, reqId });
+  });
+  // Attach recorded runs to their builds (Phase 5): at start, and whenever a run is recorded.
+  try {
+    assignBuilds(db, root);
+  } catch {
+    // not a git repository, or a locked database: the next read retries
+  }
+  deps.ingestor.on('update', (u) => {
+    try {
+      assignBuilds(db, root);
+    } catch {
+      // retried on the next read
+    }
+    for (const reqId of syncAll(db, root)) runEvents.emit('lifecycle', { kind: 'run-recorded', at: u.at, reqId });
+    runEvents.emit('runs', { kind: 'run-recorded', at: u.at, id: u.runId });
+  });
   runner.on('update', (u) =>
     runEvents.emit('runs', { kind: `dashboard-run-${u.status}`, at: u.at, id: u.dashboardRunId }),
   );
@@ -172,6 +238,153 @@ export function createApp(deps: AppDeps) {
         testsError: loaded.inventory.testsError,
         orphanTests: loaded.inventory.orphanTests,
       };
+    },
+  });
+
+  requirementRoutes(app, {
+    db,
+    root,
+    signIn,
+    jiraText: (key) => fetchIssueText({ env, fetch: deps.fetchImpl ?? fetch }, key),
+    notify: (reqId, kind) => runEvents.emit('lifecycle', { kind, at: new Date().toISOString(), reqId }),
+  });
+
+  governanceRoutes(app, {
+    db,
+    root,
+    notify: (reqId, kind) => runEvents.emit('lifecycle', { kind, at: new Date().toISOString(), reqId }),
+  });
+
+  // Phase 4: quality checks run one at a time in the background; a finished run can complete a lifecycle stage.
+  const quality = new QualityRunner({ db, root, env, listTests: () => deps.lister.get(), exec: deps.qualityExec });
+  quality.on('update', (u) => {
+    runEvents.emit('runs', { kind: `quality-${u.status}`, at: u.at, id: String(u.runId) });
+    if (u.status !== 'running')
+      for (const reqId of syncAll(db, root)) runEvents.emit('lifecycle', { kind: 'quality', at: u.at, reqId });
+  });
+  automationRoutes(app, {
+    db,
+    root,
+    quality,
+    listTests: () => deps.lister.get(),
+    headSha: async () => (await repoState(root)).headSha,
+    notify: (reqId, kind) => runEvents.emit('lifecycle', { kind, at: new Date().toISOString(), reqId }),
+  });
+
+  intelRoutes(app, { db, root, cases: testsAndCases });
+  suiteRoutes(app, { db, root, cases: testsAndCases });
+
+  // Phase 6: manual validation. "Affected by changed files" uses the change-impact analysis of uncommitted changes and
+  // of this branch's commits since it left the default branch; framework-wide reach is not counted (it touches all).
+  manualRoutes(app, {
+    db,
+    root,
+    cases: testsAndCases,
+    changedCases: async () => {
+      const loaded = await testsAndCases();
+      let tests: Awaited<ReturnType<TestLister['get']>>['tests'] | null = null;
+      try {
+        tests = (await deps.lister.get()).tests;
+      } catch {
+        tests = null;
+      }
+      const impactDeps = {
+        root,
+        db,
+        remoteUrl: null,
+        casesAndTests: async () => ({ cases: loaded.inventory.cases, tests, testsError: loaded.inventory.testsError }),
+      };
+      const out = new Set<string>();
+      const failed: string[] = [];
+      for (const source of ['working', 'branch'] as const) {
+        try {
+          for (const c of (await impactReport(impactDeps, source)).cases)
+            if (c.level !== 'framework-wide') out.add(c.id);
+        } catch (err) {
+          failed.push(
+            `${source === 'working' ? 'uncommitted changes' : 'branch changes'} (${(err as Error).message.split('\n')[0].slice(0, 120)})`,
+          );
+        }
+      }
+      return {
+        cases: failed.length === 2 ? null : out,
+        note: failed.length ? `Change impact could not read ${failed.join(' and ')}.` : null,
+      };
+    },
+    notify: (kind, reqId) => {
+      const at = new Date().toISOString();
+      runEvents.emit('manual', { kind, at });
+      if (reqId) runEvents.emit('lifecycle', { kind, at, reqId });
+    },
+  });
+
+  releaseRoutes(app, {
+    db,
+    root,
+    cases: testsAndCases,
+    notify: (kind, reqId) => {
+      const at = new Date().toISOString();
+      runEvents.emit('manual', { kind, at });
+      if (reqId) runEvents.emit('lifecycle', { kind, at, reqId });
+    },
+  });
+
+  // Notifications (Phase 9): scanned after anything changes (debounced) and every 5 minutes (overdue manual tasks).
+  const senders =
+    deps.notificationSenders ??
+    defaultSenders(root, env, `http://${config.host === '::1' ? '[::1]' : config.host}:${config.port}`);
+  let scanning = false;
+  let scanAgain = false;
+  let scanTimer: ReturnType<typeof setTimeout> | null = null;
+  const scanNow = async () => {
+    if (scanning) {
+      scanAgain = true;
+      return;
+    }
+    scanning = true;
+    try {
+      const loaded = await testsAndCases();
+      const critical = new Set(
+        loaded.inventory.cases
+          .filter((c) => /^critical/i.test(loaded.details.get(c.id)?.fields.Criticality?.trim() ?? ''))
+          .map((c) => c.id),
+      );
+      const r = await scanNotifications(db, critical, senders, env);
+      if (r.created)
+        runEvents.emit('notifications', { kind: 'created', at: new Date().toISOString(), created: r.created });
+    } catch (err) {
+      console.warn(`[dashboard] notification scan: ${redact((err as Error).message.split('\n')[0], env)}`);
+    } finally {
+      scanning = false;
+      if (scanAgain) {
+        scanAgain = false;
+        scheduleScan();
+      }
+    }
+  };
+  const scheduleScan = () => {
+    if (!deps.notificationScan) return;
+    if (scanTimer) clearTimeout(scanTimer);
+    scanTimer = setTimeout(() => void scanNow(), 1500);
+    scanTimer.unref();
+  };
+  if (deps.notificationScan) {
+    runEvents.on('lifecycle', scheduleScan);
+    runEvents.on('runs', scheduleScan);
+    runEvents.on('manual', scheduleScan);
+    setInterval(scheduleScan, 5 * 60_000).unref();
+    scheduleScan();
+  }
+
+  intelligenceRoutes(app, {
+    db,
+    root,
+    cases: testsAndCases,
+    senders,
+    jiraConnected: () => jiraConfigured(env).configured && integrationRow(db, 'jira').lastResult === 'ok',
+    notify: (kind) => {
+      const at = new Date().toISOString();
+      runEvents.emit('manual', { kind, at });
     },
   });
 
@@ -329,6 +542,12 @@ export function createApp(deps: AppDeps) {
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+    // Body-parser errors (too large, bad JSON) carry their own 4xx status and a safe message.
+    const parser = err as { status?: unknown; expose?: unknown; type?: unknown };
+    if (parser.expose === true && typeof parser.status === 'number' && parser.status >= 400 && parser.status < 500)
+      return res.status(parser.status).json({
+        error: parser.type === 'entity.too.large' ? 'The request is too large.' : 'The request body is not valid JSON.',
+      });
     const message = redact(err instanceof Error ? err.message.split('\n')[0] : String(err), env);
     console.error(`[dashboard] ${message}`);
     res.status(500).json({ error: 'Internal error', detail: message.slice(0, 300) });

@@ -12,6 +12,18 @@ interface LiveContext {
   subscribe: (fn: (u: LiveUpdate) => void) => () => void;
   /** Run-history events: a run was recorded, or a run started from the dashboard changed state. */
   subscribeRuns: (fn: (e: RunsEvent) => void) => () => void;
+  /** Requirement Studio events: a requirement was created, versioned, edited, paused, resumed or cancelled. */
+  subscribeLifecycle: (fn: (e: LifecycleEvent) => void) => () => void;
+  /** Manual-validation events: a sample, an assignment, a result, evidence, a decision or a policy change. */
+  subscribeManual: (fn: (e: { kind: string; at: string }) => void) => () => void;
+  /** New notifications were recorded. */
+  subscribeNotifications: (fn: (e: { kind: string; at: string; created: number }) => void) => () => void;
+}
+
+export interface LifecycleEvent {
+  kind: string;
+  at: string;
+  reqId: string;
 }
 
 export interface RunsEvent {
@@ -26,6 +38,9 @@ const Ctx = createContext<LiveContext>({
   lastUpdateAt: null,
   subscribe: () => () => undefined,
   subscribeRuns: () => () => undefined,
+  subscribeLifecycle: () => () => undefined,
+  subscribeManual: () => () => undefined,
+  subscribeNotifications: () => () => undefined,
 });
 
 export function LiveProvider({ children }: { children: ReactNode }) {
@@ -34,6 +49,9 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const [lastUpdateAt, setLastUpdateAt] = useState<string | null>(null);
   const listeners = useRef(new Set<(u: LiveUpdate) => void>());
   const runListeners = useRef(new Set<(e: RunsEvent) => void>());
+  const lifecycleListeners = useRef(new Set<(e: LifecycleEvent) => void>());
+  const manualListeners = useRef(new Set<(e: { kind: string; at: string }) => void>());
+  const notificationListeners = useRef(new Set<(e: { kind: string; at: string; created: number }) => void>());
   const seen = useRef(0);
 
   useEffect(() => {
@@ -59,6 +77,18 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       const ev = JSON.parse((e as MessageEvent<string>).data) as RunsEvent;
       for (const fn of runListeners.current) fn(ev);
     });
+    es.addEventListener('lifecycle', (e) => {
+      const ev = JSON.parse((e as MessageEvent<string>).data) as LifecycleEvent;
+      for (const fn of lifecycleListeners.current) fn(ev);
+    });
+    es.addEventListener('manual', (e) => {
+      const ev = JSON.parse((e as MessageEvent<string>).data) as { kind: string; at: string };
+      for (const fn of manualListeners.current) fn(ev);
+    });
+    es.addEventListener('notifications', (e) => {
+      const ev = JSON.parse((e as MessageEvent<string>).data) as { kind: string; at: string; created: number };
+      for (const fn of notificationListeners.current) fn(ev);
+    });
     return () => es.close();
   }, []);
 
@@ -75,9 +105,45 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       runListeners.current.delete(fn);
     };
   }, []);
+  const subscribeLifecycle = useCallback((fn: (e: LifecycleEvent) => void) => {
+    lifecycleListeners.current.add(fn);
+    return () => {
+      lifecycleListeners.current.delete(fn);
+    };
+  }, []);
+  const subscribeManual = useCallback((fn: (e: { kind: string; at: string }) => void) => {
+    manualListeners.current.add(fn);
+    return () => {
+      manualListeners.current.delete(fn);
+    };
+  }, []);
+  const subscribeNotifications = useCallback((fn: (e: { kind: string; at: string; created: number }) => void) => {
+    notificationListeners.current.add(fn);
+    return () => {
+      notificationListeners.current.delete(fn);
+    };
+  }, []);
   const value = useMemo(
-    () => ({ state, lastSeq, lastUpdateAt, subscribe, subscribeRuns }),
-    [state, lastSeq, lastUpdateAt, subscribe, subscribeRuns],
+    () => ({
+      state,
+      lastSeq,
+      lastUpdateAt,
+      subscribe,
+      subscribeRuns,
+      subscribeLifecycle,
+      subscribeManual,
+      subscribeNotifications,
+    }),
+    [
+      state,
+      lastSeq,
+      lastUpdateAt,
+      subscribe,
+      subscribeRuns,
+      subscribeLifecycle,
+      subscribeManual,
+      subscribeNotifications,
+    ],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -138,4 +204,65 @@ export function useRunsReload(reload: () => void, delayMs = 300) {
     },
     [],
   );
+}
+
+/** Call `reload` (debounced) when a requirement changes (any requirement, or only `reqId`). */
+export function useLifecycleReload(reload: () => void, reqId?: string | null, delayMs = 250) {
+  const { subscribeLifecycle } = useLive();
+  const latest = useRef(reload);
+  useEffect(() => {
+    latest.current = reload;
+  });
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const off = subscribeLifecycle((e) => {
+      if (reqId && e.reqId !== reqId) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => latest.current(), delayMs);
+    });
+    return () => {
+      off();
+      if (timer) clearTimeout(timer);
+    };
+  }, [subscribeLifecycle, reqId, delayMs]);
+}
+
+/** Call `reload` (debounced) when anything in manual validation changes. */
+export function useManualReload(reload: () => void, delayMs = 250) {
+  const { subscribeManual } = useLive();
+  const latest = useRef(reload);
+  useEffect(() => {
+    latest.current = reload;
+  });
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const off = subscribeManual(() => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => latest.current(), delayMs);
+    });
+    return () => {
+      off();
+      if (timer) clearTimeout(timer);
+    };
+  }, [subscribeManual, delayMs]);
+}
+
+/** Call `reload` (debounced) when new notifications are recorded. */
+export function useNotificationsReload(reload: () => void, delayMs = 250) {
+  const { subscribeNotifications } = useLive();
+  const latest = useRef(reload);
+  useEffect(() => {
+    latest.current = reload;
+  });
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const off = subscribeNotifications(() => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => latest.current(), delayMs);
+    });
+    return () => {
+      off();
+      if (timer) clearTimeout(timer);
+    };
+  }, [subscribeNotifications, delayMs]);
 }

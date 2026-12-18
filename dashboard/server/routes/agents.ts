@@ -25,7 +25,12 @@ export interface AgentRouteDeps {
   collector: EventCollector;
   collectorStatus: () => CollectorStatus;
   /** Run-history events (Phase 4), sent on the same stream as event "runs". */
-  runEvents?: EventEmitter<{ runs: [{ kind: string; at: string; id: string }] }>;
+  runEvents?: EventEmitter<{
+    runs: [{ kind: string; at: string; id: string }];
+    lifecycle: [{ kind: string; at: string; reqId: string }];
+    manual: [{ kind: string; at: string }];
+    notifications: [{ kind: string; at: string; created: number }];
+  }>;
 }
 
 export function agentRoutes(app: Express, deps: AgentRouteDeps) {
@@ -143,11 +148,20 @@ export function agentRoutes(app: Express, deps: AgentRouteDeps) {
     deps.collector.on('update', onUpdate);
     const onRuns = (r: { kind: string; at: string; id: string }) => send('runs', r);
     deps.runEvents?.on('runs', onRuns);
+    const onLifecycle = (l: { kind: string; at: string; reqId: string }) => send('lifecycle', l);
+    deps.runEvents?.on('lifecycle', onLifecycle);
+    const onManual = (m: { kind: string; at: string }) => send('manual', m);
+    deps.runEvents?.on('manual', onManual);
+    const onNotifications = (n: { kind: string; at: string; created: number }) => send('notifications', n);
+    deps.runEvents?.on('notifications', onNotifications);
     const beat = setInterval(() => res.write(`: heartbeat ${new Date().toISOString()}\n\n`), HEARTBEAT_MS);
     req.on('close', () => {
       clearInterval(beat);
       deps.collector.off('update', onUpdate);
       deps.runEvents?.off('runs', onRuns);
+      deps.runEvents?.off('lifecycle', onLifecycle);
+      deps.runEvents?.off('manual', onManual);
+      deps.runEvents?.off('notifications', onNotifications);
     });
   });
 }

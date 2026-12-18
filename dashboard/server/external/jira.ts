@@ -72,6 +72,40 @@ async function search(deps: JiraDeps, jql: string, max: number): Promise<JiraApi
   return ((await res.json()) as { issues?: JiraApiIssue[] }).issues ?? [];
 }
 
+/**
+ * One issue's summary and description as plain text, for Requirement Studio (GET only). Throws a message that is safe
+ * to show: never the URL with credentials or the response body.
+ */
+export async function fetchIssueText(
+  deps: Pick<JiraDeps, 'env' | 'fetch'>,
+  key: string,
+): Promise<{ key: string; summary: string; text: string; url: string }> {
+  const cfg = jiraConfigured(deps.env);
+  if (!cfg.configured) throw new Error(cfg.reason ?? 'Jira is not set up');
+  if (!JIRA_KEY.test(key)) throw new Error('invalid Jira key');
+  const base = jiraBase(deps.env);
+  const auth = Buffer.from(`${deps.env.JIRA_EMAIL?.trim()}:${deps.env.JIRA_API_TOKEN?.trim()}`).toString('base64');
+  const res = await deps.fetch(`${base}/rest/api/2/issue/${encodeURIComponent(key)}?fields=summary,description`, {
+    headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok)
+    throw new Error(
+      `Jira answered HTTP ${res.status} for ${key}${res.status === 404 ? ': no such issue, or no access' : res.status === 401 ? ': the email or API token was refused' : ''}`,
+    );
+  const body = (await res.json()) as { key?: string; fields?: { summary?: string; description?: unknown } };
+  const summary = body.fields?.summary ?? '';
+  const d = body.fields?.description;
+  // API v2 returns description as wiki text (a string); anything else is not guessed at.
+  const description = typeof d === 'string' ? d : '';
+  return {
+    key: body.key ?? key,
+    summary,
+    text: [summary, description].filter(Boolean).join('\n\n'),
+    url: `${base}/browse/${body.key ?? key}`,
+  };
+}
+
 const toInfo = (base: string, i: JiraApiIssue, foundBy: JiraIssueInfo['foundBy'], now: string): JiraIssueInfo => ({
   key: i.key,
   summary: i.fields.summary ?? null,

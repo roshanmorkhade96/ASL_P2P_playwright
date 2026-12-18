@@ -368,15 +368,20 @@ function Report({ r }: { r: ImpactReport }) {
 }
 
 export function ImpactPage({ params }: { params: URLSearchParams }) {
-  const source = (params.get('source') ?? 'working') as (typeof SOURCES)[number]['id'];
+  const source = (params.get('source') ?? 'working') as (typeof SOURCES)[number]['id'] | 'range';
   const sha = params.get('sha') ?? '';
+  const to = params.get('to') ?? '';
   const activity = useApi<RepoActivity>(source === 'commit' ? '/api/repo/activity?limit=60' : null);
   const path =
-    source === 'commit'
-      ? sha
-        ? `/api/impact?source=commit&sha=${encodeURIComponent(sha)}`
+    source === 'range'
+      ? sha && to
+        ? `/api/impact?source=range&sha=${encodeURIComponent(sha)}&to=${encodeURIComponent(to)}`
         : null
-      : `/api/impact?source=${source}`;
+      : source === 'commit'
+        ? sha
+          ? `/api/impact?source=commit&sha=${encodeURIComponent(sha)}`
+          : null
+        : `/api/impact?source=${source}`;
   const report = useApi<ImpactReport>(path);
 
   return (
@@ -425,6 +430,13 @@ export function ImpactPage({ params }: { params: URLSearchParams }) {
               <option value={sha}>{sha}</option>
             )}
           </Select>
+        )}
+        {source === 'range' && (
+          <span className="text-sm text-ink-2">
+            Between commits <span className="font-mono">{sha.slice(0, 7)}</span> and{' '}
+            <span className="font-mono">{to.slice(0, 7)}</span>
+            {params.get('label') ? ` (${params.get('label')})` : ''}
+          </span>
         )}
         <div className="ml-auto">
           <Freshness state={report} />

@@ -38,6 +38,13 @@ export const RULES: Rule[] = [
     because: '"$1" in the error: a code error in the test or page object, before any check on the app',
   },
   {
+    // This repo's helpers say so when the shared demo data lacks what a test needs (src/pages, src/utils).
+    category: 'test-data',
+    test: /(No record link found|No money amount|[Nn]o (?:matching|suitable|available) (?:record|requisition|purchase order|invoice|supplier)s?\b|duplicate key)/,
+    because:
+      '"$1" in the error: the data the test relied on was missing or not in the expected state (shared demo data)',
+  },
+  {
     category: 'assertion',
     test: /(expect\((?:received|locator|page)\)\.[A-Za-z]+|toBe[A-Za-z]*\(|toHave[A-Za-z]*\(|toEqual\(|toContain\()/,
     because: '"$1" in the error: a check in the test did not get the expected value',

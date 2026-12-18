@@ -46,6 +46,65 @@ export interface AllureDir {
   newestMtimeMs: number; // newest result-file modification (0 when none)
   environment: Record<string, string> | null;
   environmentMtimeMs: number | null;
+  /** qa-runtime.<project>.<worker>.json files: what each browser project really ran on (v2 Phase 7). */
+  runtime: RuntimeInfo[];
+}
+
+/** One browser project's runtime, as the framework's runtime fixture records it. Unreadable values stay null. */
+export interface RuntimeInfo {
+  project: string;
+  browserName: string | null;
+  browserVersion: string | null;
+  channel: string | null;
+  playwrightVersion: string | null;
+  nodeVersion: string | null;
+  os: string | null;
+  viewport: string | null;
+  isMobile: boolean | null;
+  deviceScaleFactor: number | null;
+  environment: string | null;
+  baseUrl: string | null;
+  appVersion: string | null;
+  capturedAt: string | null;
+}
+
+export const RUNTIME_FILE = /^qa-runtime\.[\w.-]+\.json$/;
+
+const short = (v: unknown, max = 200) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+
+/** A qa-runtime file's content, or null when it is not one. */
+export function parseRuntime(raw: unknown): RuntimeInfo | null {
+  const o = raw as Record<string, unknown> | null;
+  if (!o || typeof o !== 'object' || o.kind !== 'qa-runtime') return null;
+  const project = short(o.project, 100);
+  if (!project) return null;
+  const at = short(o.capturedAt, 40);
+  return {
+    project,
+    browserName: short(o.browserName, 40),
+    browserVersion: short(o.browserVersion, 60),
+    channel: short(o.channel, 60),
+    playwrightVersion: short(o.playwrightVersion, 40),
+    nodeVersion: short(o.nodeVersion, 40),
+    os: short(o.os, 120),
+    viewport: short(o.viewport, 30),
+    isMobile: typeof o.isMobile === 'boolean' ? o.isMobile : null,
+    deviceScaleFactor: typeof o.deviceScaleFactor === 'number' ? o.deviceScaleFactor : null,
+    environment: short(o.environment, 60),
+    baseUrl: short(o.baseUrl, 300),
+    appVersion: short(o.appVersion, 60),
+    capturedAt: at && !Number.isNaN(Date.parse(at)) ? new Date(at).toISOString() : null,
+  };
+}
+
+/** One entry per project: several workers write the same values; the latest capture wins. */
+export function mergeRuntime(list: RuntimeInfo[]): RuntimeInfo[] {
+  const m = new Map<string, RuntimeInfo>();
+  for (const r of list) {
+    const prev = m.get(r.project);
+    if (!prev || (r.capturedAt ?? '') > (prev.capturedAt ?? '')) m.set(r.project, r);
+  }
+  return [...m.values()].sort((a, b) => a.project.localeCompare(b.project));
 }
 
 const STATUSES = new Set<ResultStatus>(['passed', 'failed', 'broken', 'skipped']);
@@ -118,6 +177,7 @@ export function readAllureDir(dir: string): AllureDir {
     newestMtimeMs: 0,
     environment: null,
     environmentMtimeMs: null,
+    runtime: [],
   };
   if (!out.exists) return out;
   for (const name of fs.readdirSync(dir)) {
@@ -125,6 +185,15 @@ export function readAllureDir(dir: string): AllureDir {
     if (name === 'environment.properties') {
       out.environmentMtimeMs = fs.statSync(full).mtimeMs;
       out.environment = parseProperties(fs.readFileSync(full, 'utf8'));
+      continue;
+    }
+    if (RUNTIME_FILE.test(name)) {
+      try {
+        const r = parseRuntime(JSON.parse(fs.readFileSync(full, 'utf8')));
+        if (r) out.runtime.push(r);
+      } catch {
+        // still being written, or not ours: left out
+      }
       continue;
     }
     if (!name.endsWith('-result.json')) continue;

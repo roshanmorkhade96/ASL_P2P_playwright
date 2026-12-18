@@ -22,7 +22,16 @@ const SPOOL = process.env.QA_DASHBOARD_SPOOL || path.join(ROOT, '.dashboard', 'e
 const MAX_STDIN = 32 * 1024 * 1024;
 
 /** The gated workflows (.claude/commands/*.md). Other prompts are not recorded at all. */
-const WORKFLOW_COMMANDS = new Set(['new-requirement', 'agentic-test', 'heal-tests']);
+const WORKFLOW_COMMANDS = new Set([
+  'new-requirement',
+  'agentic-test',
+  'heal-tests',
+  'plan-requirement',
+  'write-cases',
+  'automate-requirement',
+]);
+/** A dashboard requirement / workflow ID (Requirement Studio): an ID, never prompt text. */
+const REQ_ID = /^REQ-\d{4}-\d{3,6}$/;
 const FILE_WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const FILE_READ_TOOLS = new Set(['Read', 'Glob', 'Grep']);
 const AGENT_TOOLS = new Set(['Agent', 'Task']);
@@ -103,6 +112,7 @@ export function parseCommand(name, args) {
       .trim()
       .split(/\s+/)[0] ?? '';
   const out = { command, jiraKey: null, target: null };
+  if (REQ_ID.test(first)) out.reqId = first;
   if (name === 'new-requirement' && KEY.test(first)) out.jiraKey = first;
   else if (/^(requirements|tests|test-cases)\/[\w./-]+$/.test(first)) out.target = first;
   else if (name === 'heal-tests' && KEY.test(first))

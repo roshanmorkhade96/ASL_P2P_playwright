@@ -44,6 +44,9 @@ Copy this block. The scripts parse the heading and the `Status` line, so keep th
 - **ID:** feature prefix + two digits (`AUTH-01`, `WS-02`). IDs are never reused. A new feature picks a new
   prefix. Do not use `PR`, `PO` or `INV` as prefixes: the app numbers its own records that way (`PR-2026-1088`).
 - **Priority:** High / Medium / Low.
+- **Criticality** (optional, after Priority): `Critical` for a critical business flow, otherwise `Normal`. Cases
+  written by `/write-cases <REQ-ID>` always have it; critical cases feed the mandatory manual-validation sample in the
+  QA Command Center. A case without the line counts as `Normal`.
 - **Requirement:** the requirement or Jira key the case came from (`REQ-12`, `P2P-12`), or `—`.
 - **Automated in:** spec file path once automated, otherwise `—`.
 - **Approved:** `<name>, <YYYY-MM-DD>` once approved.

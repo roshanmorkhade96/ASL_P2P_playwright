@@ -15,9 +15,11 @@ import {
   groupAttempts,
   isPhantom,
   looksLikeListing,
+  mergeRuntime,
   readAllureDir,
   type Attempt,
   type GroupedResult,
+  type RuntimeInfo,
 } from './allure.ts';
 
 export interface DashboardRunContext {
@@ -68,6 +70,8 @@ export interface RunWrite {
   /** Where an attachment can be found, as a repo-relative path; null = not kept (e.g. inside a CI artifact). */
   evidence: (source: string) => string | null;
   ingestedAt: string;
+  /** What each browser project ran on (v2 Phase 7); empty when the run did not record it. */
+  runtime?: RuntimeInfo[];
 }
 
 /** Replaces a run's record in one transaction: the run row, its results, attempts and evidence references. */
@@ -85,7 +89,7 @@ export function writeRun(db: Db, env: NodeJS.ProcessEnv, w: RunWrite): void {
   const projects = [...new Set(results.map((r) => r.project))].sort();
   db.exec('BEGIN');
   try {
-    for (const t of ['report_artifact', 'test_attempt', 'test_result'])
+    for (const t of ['report_artifact', 'test_attempt', 'test_result', 'run_runtime'])
       db.prepare(`DELETE FROM ${t} WHERE run_id = ?`).run(runId);
     db.prepare(
       `INSERT INTO test_run (run_id, source, started_at, ended_at, duration_ms, environment, base_url, branch, commit_sha, trigger,
@@ -173,6 +177,29 @@ export function writeRun(db: Db, env: NodeJS.ProcessEnv, w: RunWrite): void {
         }
       }
     }
+    const insRuntime = db.prepare(
+      `INSERT OR REPLACE INTO run_runtime (run_id, project, browser_name, browser_version, channel, playwright_version, node_version,
+         os, viewport, is_mobile, device_scale_factor, environment, base_url, app_version, captured_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    for (const r of mergeRuntime(w.runtime ?? []))
+      insRuntime.run(
+        runId,
+        r.project,
+        r.browserName,
+        r.browserVersion,
+        r.channel,
+        r.playwrightVersion,
+        r.nodeVersion,
+        r.os,
+        r.viewport,
+        r.isMobile === null ? null : r.isMobile ? 1 : 0,
+        r.deviceScaleFactor,
+        r.environment,
+        clean(r.baseUrl, 300, env),
+        r.appVersion,
+        r.capturedAt,
+      );
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');
@@ -289,6 +316,14 @@ export class RunIngestor extends EventEmitter<{ update: [{ runId: string; at: st
       dir.environmentMtimeMs >= startedMs - 60_000 &&
       dir.environmentMtimeMs <= endedMs + 10 * 60_000;
     const environment = envFresh ? (dir.environment?.Environment ?? null) : null;
+    // Runtime files: only those written during this run (a listing never writes them, but an old run's might remain).
+    const runtime =
+      startedMs !== null && endedMs !== null
+        ? dir.runtime.filter((r) => {
+            const t = r.capturedAt ? Date.parse(r.capturedAt) : NaN;
+            return t >= startedMs - 10 * 60_000 && t <= endedMs + 60_000;
+          })
+        : [];
     const baseUrl = envFresh ? (dir.environment?.['Base URL'] ?? null) : null;
 
     // Context, from evidence only.
@@ -347,6 +382,7 @@ export class RunIngestor extends EventEmitter<{ update: [{ runId: string; at: st
       results,
       evidence: (source) => `allure-results/${source}`,
       ingestedAt: new Date(now).toISOString(),
+      runtime,
     });
     return { state: 'recorded', runId, created: !existing, results: results.length };
   }

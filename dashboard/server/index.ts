@@ -34,6 +34,7 @@ const app = createApp({
   lister,
   collector,
   ingestor,
+  notificationScan: process.env.DASHBOARD_NOTIFICATIONS !== 'off',
   webDist: process.env.DASHBOARD_NO_STATIC ? null : path.resolve(import.meta.dirname, '..', 'dist'),
 });
 

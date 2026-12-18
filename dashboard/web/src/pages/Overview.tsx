@@ -7,6 +7,7 @@ import { HBarChart } from '../components/HBarChart';
 import { AsyncView, Freshness, NotAvailable } from '../components/states';
 import { Card, CardBody, CardHeader, Table, Td, Th } from '../components/ui/primitives';
 import { useApi } from '../lib/api';
+import { ExecutiveSection } from './Executive';
 import { href, navigate } from '../lib/router';
 import { formatDateTime, formatDuration, formatPercent, timeAgo } from '../lib/utils';
 
@@ -472,10 +473,21 @@ export function OverviewPage() {
   return (
     <div className="mx-auto max-w-[1400px] space-y-3 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-ink-2">Project health from the repository as it is now.</p>
-        <Freshness state={state} />
+        <p className="text-sm text-ink-2">
+          Release status and quality from the recorded runs, manual validation and release decisions; the repository
+          details follow below.
+        </p>
       </div>
-      <AsyncView state={state}>{(o) => <OverviewBody o={o} />}</AsyncView>
+      <ExecutiveSection />
+      <section aria-labelledby="repo-h" className="space-y-3 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="repo-h" className="text-base font-semibold">
+            Cases, repository and integrations
+          </h2>
+          <Freshness state={state} />
+        </div>
+        <AsyncView state={state}>{(o) => <OverviewBody o={o} />}</AsyncView>
+      </section>
     </div>
   );
 }

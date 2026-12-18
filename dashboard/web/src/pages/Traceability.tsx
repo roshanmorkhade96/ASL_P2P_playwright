@@ -9,6 +9,7 @@ import { apiPost, useApi, type ApiError } from '../lib/api';
 import { useRunsReload } from '../lib/live';
 import { href, navigate } from '../lib/router';
 import { formatDateTime, timeAgo } from '../lib/utils';
+import { DefectsSection } from './Defects';
 import { LatestResults } from './Impact';
 
 const IN_SCOPE = ['Approved', 'Automated', 'Needs-update'];
@@ -510,6 +511,7 @@ export function TraceabilityPage({ params }: { params: URLSearchParams }) {
           </>
         )}
       </AsyncView>
+      <DefectsSection />
       <JiraSection />
       {view && <FileViewer path={view.path} line={view.line} onClose={() => setView(null)} />}
     </div>

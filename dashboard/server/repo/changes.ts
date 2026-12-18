@@ -235,6 +235,12 @@ export async function branchDiff(root: string, base: string): Promise<DiffFile[]
   return parseUnifiedDiff(out);
 }
 
+/** What changed from commit `from` to commit `to` (two-dot). Both must come from resolveCommit. */
+export async function rangeDiff(root: string, from: string, to: string): Promise<DiffFile[]> {
+  const out = await git(root, ['diff', ...DIFF_FLAGS, from, to, '--'], 64 * 1024 * 1024);
+  return parseUnifiedDiff(out);
+}
+
 /** Full SHA of a commit, or null when `sha` is not a commit in this repository. Only hex input is accepted. */
 export async function resolveCommit(root: string, sha: string): Promise<string | null> {
   if (!SHA.test(sha)) return null;

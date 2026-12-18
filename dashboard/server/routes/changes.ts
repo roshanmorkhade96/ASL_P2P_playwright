@@ -2,7 +2,7 @@
 // GETs are read-only. The two POSTs only read from GitHub / Jira (GET requests) and store what they read in the
 // dashboard's own database; each is audited. No route writes to the repository.
 import type { Express } from 'express';
-import type { JiraReference, LinkedTest, RepoActivity, TestCaseSummary } from '../../shared/types.ts';
+import type { ImpactSource, JiraReference, LinkedTest, RepoActivity, TestCaseSummary } from '../../shared/types.ts';
 import type { Db } from '../db/index.ts';
 import { ciImportStatus, importCiRuns } from '../ci/import.ts';
 import { githubStatus, syncGitHub, githubView } from '../external/github.ts';
@@ -81,11 +81,13 @@ export function changeRoutes(app: Express, deps: ChangeRouteDeps) {
   app.get(
     '/api/impact',
     asyncRoute(async (req, res) => {
-      const source = (qEnum(req, 'source', ['working', 'branch', 'commit']) ?? 'working') as
-        'working' | 'branch' | 'commit';
+      const source = (qEnum(req, 'source', ['working', 'branch', 'commit', 'range']) ?? 'working') as ImpactSource;
       const sha = q(req, 'sha', 40);
-      if (source === 'commit' && (!sha || !SHA.test(sha)))
+      const to = q(req, 'to', 40);
+      if ((source === 'commit' || source === 'range') && (!sha || !SHA.test(sha)))
         throw new HttpError(400, 'sha must be a commit hash (7-40 hex characters)');
+      if (source === 'range' && (!to || !SHA.test(to)))
+        throw new HttpError(400, 'to must be a commit hash (7-40 hex characters)');
       const repo = await repoState(root);
       if (!repo.available) throw new HttpError(503, `git is not available: ${repo.error}`);
       res.json(
@@ -101,6 +103,7 @@ export function changeRoutes(app: Express, deps: ChangeRouteDeps) {
           },
           source,
           sha,
+          to,
         ),
       );
     }),

@@ -25,15 +25,16 @@ const token = (v: string | undefined, name: string) => {
 export function insightRoutes(app: Express, deps: InsightRouteDeps) {
   const { db, root } = deps;
 
-  app.get('/api/failures', (req, res) => {
-    res.json(
-      failureIntelligence(db, {
-        category: qEnum(req, 'category', CATEGORIES),
-        q: q(req, 'q', 200),
-        lastRuns: qInt(req, 'runs', 30, 1, 200),
-      }),
-    );
-  });
+  app.get(
+    '/api/failures',
+    asyncRoute(async (req, res) => {
+      const category = qEnum(req, 'category', CATEGORIES);
+      const text = q(req, 'q', 200);
+      const lastRuns = qInt(req, 'runs', 30, 1, 200);
+      const byId = new Map((await deps.cases()).map((c) => [c.id, c.feature.split('/')[0]]));
+      res.json(failureIntelligence(db, { category, q: text, lastRuns, featureOf: (id) => byId.get(id) ?? null }));
+    }),
+  );
 
   app.get('/api/analytics/agents', (req, res) => {
     res.json(agentAnalytics(db, { from: qDate(req, 'from'), to: qDate(req, 'to', true) }));

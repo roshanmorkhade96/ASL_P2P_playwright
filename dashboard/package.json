@@ -13,11 +13,14 @@
     "build": "vite build",
     "test": "node scripts/test.mjs run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "oxlint --type-aware --deny-warnings -c oxlint.config.json server web scripts test"
+    "lint": "oxlint --type-aware --deny-warnings -c oxlint.config.json server web scripts test",
+    "users": "node server/cli/users.ts"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "mammoth": "^1.13.1",
+    "unpdf": "^3.1.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

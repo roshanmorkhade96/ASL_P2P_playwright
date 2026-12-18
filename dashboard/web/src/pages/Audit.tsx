@@ -1,11 +1,11 @@
 import { AlertTriangle, CheckCircle2, CircleDashed, CircleSlash, Search } from 'lucide-react';
 import { useState } from 'react';
-import type { Approvals, AuditEvents, CaseApproval, GateApproval } from '@shared/types';
+import type { Approvals, AuditEvents, CaseApproval, GateApproval, GovernanceDecision } from '@shared/types';
 import { CaseStatusBadge } from '../components/badges';
 import { AsyncView, Freshness, NotAvailable } from '../components/states';
 import { Badge, Button, Card, CardHeader, Input, Select, Table, Td, Th } from '../components/ui/primitives';
 import { useApi } from '../lib/api';
-import { useLiveReload } from '../lib/live';
+import { useLifecycleReload, useLiveReload } from '../lib/live';
 import { href, navigate } from '../lib/router';
 import { formatDateTime } from '../lib/utils';
 import { Tile } from './Overview';
@@ -272,6 +272,73 @@ function Actions({ params }: { params: URLSearchParams }) {
   );
 }
 
+const ROLE_LABEL: Record<string, string> = { test_lead: 'Test Lead', senior_qa: 'Senior QA', tester: 'Tester' };
+const KIND_LABEL: Record<GovernanceDecision['kind'], string> = {
+  review: 'Review',
+  change_request: 'Change request',
+  permission: 'Permission',
+};
+
+/** v2 decisions by signed-in people: reviews, change requests and permission changes (append-only records). */
+function StudioDecisions() {
+  const state = useApi<GovernanceDecision[]>('/api/governance/approvals?limit=200');
+  useLifecycleReload(state.reload);
+  return (
+    <Card>
+      <CardHeader
+        title="Requirement Studio decisions"
+        subtitle="Approvals, rejections, change requests and permission changes by signed-in people. These records cannot be changed or deleted."
+        actions={<Freshness state={state} />}
+      />
+      <AsyncView state={state}>
+        {(rows) =>
+          rows.length ? (
+            <Table aria-label="Requirement Studio decisions">
+              <thead>
+                <tr>
+                  <Th>When</Th>
+                  <Th>Who</Th>
+                  <Th>Kind</Th>
+                  <Th>Decision</Th>
+                  <Th>Subject</Th>
+                  <Th>Comment or reason</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={`${r.kind}-${r.at}-${i}`}>
+                    <Td className="text-xs whitespace-nowrap">{formatDateTime(r.at)}</Td>
+                    <Td>
+                      {r.by}
+                      {r.byRole && <span className="block text-xs text-ink-3">{ROLE_LABEL[r.byRole]}</span>}
+                    </Td>
+                    <Td>{KIND_LABEL[r.kind]}</Td>
+                    <Td>{r.action}</Td>
+                    <Td className="text-xs">
+                      {r.reqId && (
+                        <a className="text-accent" href={href('/requirements', { id: r.reqId })}>
+                          {r.reqId}
+                        </a>
+                      )}{' '}
+                      {r.subject !== r.reqId ? r.subject : ''}
+                      {r.version ? ` · v${r.version}` : ''}
+                    </Td>
+                    <Td className="max-w-md text-xs text-ink-2">{r.comment ?? '—'}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          ) : (
+            <p className="px-4 py-3 text-sm text-ink-2">
+              No decision yet. They appear here when people approve, reject or request changes in Requirement Studio.
+            </p>
+          )
+        }
+      </AsyncView>
+    </Card>
+  );
+}
+
 export function AuditPage({ params }: { params: URLSearchParams }) {
   const state = useApi<Approvals>('/api/approvals');
   useLiveReload(state.reload);
@@ -336,6 +403,7 @@ export function AuditPage({ params }: { params: URLSearchParams }) {
           </>
         )}
       </AsyncView>
+      <StudioDecisions />
       <Actions params={params} />
     </div>
   );

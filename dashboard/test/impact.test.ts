@@ -349,6 +349,31 @@ describe('impact report from git', () => {
     ]);
   });
 
+  it('traces what changed between two commits (two builds), and refuses an unknown one (Phase 9)', async () => {
+    const r = gitRepo(FILES);
+    const from = r.g('rev-parse', 'HEAD');
+    r.write(
+      'tests/auth/login.spec.ts',
+      FILES['tests/auth/login.spec.ts'].replace('loginPage.roleSelect;', 'loginPage.roleSelect; // edited'),
+    );
+    r.commit('edit LGN-02');
+    r.write('README.md', 'docs only\n');
+    const to = r.commit('docs');
+    const { db } = openDb(':memory:');
+    const cases = loadCases(r.root, { list: TESTS, listedAt: 'now' }, null).inventory.cases;
+    const deps = {
+      root: r.root,
+      db,
+      remoteUrl: null,
+      casesAndTests: async () => ({ cases, tests: TESTS, testsError: null }),
+    };
+    const report = await impactReport(deps, 'range', from.slice(0, 8), to.slice(0, 8));
+    expect(report.label).toBe(`Changes from ${from.slice(0, 7)} to ${to.slice(0, 7)}`);
+    expect(report.files.map((f) => f.path).sort()).toEqual(['README.md', 'tests/auth/login.spec.ts']);
+    expect(report.tests.map((t) => t.title)).toEqual(['LGN-02 role list']);
+    await expect(impactReport(deps, 'range', from, 'deadbeef')).rejects.toThrow(/Both commits must exist/);
+  });
+
   it('refuses an unknown commit', async () => {
     const r = gitRepo({ 'a.txt': 'a\n' });
     const { db } = openDb(':memory:');
@@ -396,6 +421,6 @@ describe('traceability', () => {
     ]);
     expect(t.gaps.failingLatest).toEqual(['RPT-01']);
     expect(t.gaps.approvedWithoutTest).toEqual([]); // LGN-03 is Approved and has a test
-    expect(t.defectsNote).toMatch(/No defect tracker is connected/);
+    expect(t.defectsNote).toMatch(/Jira is not connected/);
   });
 });

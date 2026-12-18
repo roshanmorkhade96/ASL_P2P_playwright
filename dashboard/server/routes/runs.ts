@@ -8,6 +8,9 @@ import { CASE_ID } from '../repo/cases.ts';
 import { analytics, artifactOf, artifactUrl, caseHistory, listRuns, resultDetail, runDetail } from '../runs/queries.ts';
 import { reportFiles } from '../runs/reports.ts';
 import { planRun, runnableCases, type StartRequest, type TestRunner } from '../runs/runner.ts';
+import { assignBuilds, codeState } from '../builds/builds.ts';
+import { assertExecutable, SUITE_ID } from '../suites/suites.ts';
+import { runRuntime } from '../builds/intel.ts';
 
 export interface RunRouteDeps {
   db: Db;
@@ -43,6 +46,11 @@ export function runRoutes(app: Express, deps: RunRouteDeps) {
   const runIdParam = (v: unknown) => pathId(v, 'run ID');
 
   app.get('/api/test-runs', (req, res) => {
+    try {
+      assignBuilds(db, root); // runs imported from CI since the last read
+    } catch {
+      // not a git repository: builds keep what they have
+    }
     res.json(
       listRuns(db, {
         trigger: qEnum(req, 'trigger', TRIGGERS) as (typeof TRIGGERS)[number] | undefined,
@@ -72,7 +80,7 @@ export function runRoutes(app: Express, deps: RunRouteDeps) {
         url: f.url,
         sizeBytes: f.sizeBytes,
       }));
-    const body: RunDetail = { ...detail, reports };
+    const body: RunDetail = { ...detail, reports, runtime: runRuntime(db, runId) };
     res.json(body);
   });
 
@@ -151,7 +159,14 @@ export function runRoutes(app: Express, deps: RunRouteDeps) {
     asyncRoute(async (req, res) => {
       const ct = await deps.casesAndTests();
       if (ct.error) throw new HttpError(503, `the test list is unavailable: ${ct.error}`);
-      res.json(planRun(req.body, ct.cases, ct.projects, ct.tests));
+      const plan = planRun(req.body, ct.cases, ct.projects, ct.tests);
+      // v2 Phase 5: unreviewed code does not run once accounts exist; before that, say so in the preview.
+      const gate = assertExecutable(db, root);
+      if (gate.unreviewed.length)
+        plan.warnings.unshift(
+          `${gate.unreviewed.length} code file(s) under tests/ or src/ are not reviewed yet (Code Changes & Review). They run as they are.`,
+        );
+      res.json(plan);
     }),
   );
 
@@ -161,7 +176,23 @@ export function runRoutes(app: Express, deps: RunRouteDeps) {
       const ct = await deps.casesAndTests();
       if (ct.error) throw new HttpError(503, `the test list is unavailable: ${ct.error}`);
       const plan = planRun(req.body, ct.cases, ct.projects, ct.tests);
+      assertExecutable(db, root);
+      const suite = (req.body as { suiteId?: unknown }).suiteId;
+      const suiteId = typeof suite === 'string' && SUITE_ID.test(suite) ? suite : null;
+      const state = codeState(root);
       const info = await deps.runner.start(req.body as StartRequest, plan);
+      // Who asked, and the code the run executes (its build), recorded with the run.
+      db.prepare(
+        `UPDATE dashboard_run SET requested_by_user_id = ?, code_state = ?, code_fingerprint = ?, changed_files_json = ?, suite_id = ?
+         WHERE dashboard_run_id = ?`,
+      ).run(
+        req.user?.userId ?? null,
+        state.state,
+        state.fingerprint,
+        state.files.length ? JSON.stringify(state.files) : null,
+        suiteId,
+        info.dashboardRunId,
+      );
       res.status(202).json(info);
     }),
   );

@@ -14,6 +14,9 @@ test-id names in steps.
 - A requirement: a file under `requirements/`, a Jira issue snapshot, or a short feature description.
 - The requirement ID to record on each case (e.g. `REQ-03` or a Jira key such as `P2P-12`).
 - Optionally, reviewer notes from a previous round ("Request changes"). Apply every note.
+- From `/write-cases <REQ-ID>`: the approved test plan `test-plans/<REQ-ID>.md`. Write cases for its scenarios and
+  give every case a `- **Criticality:**` line after `Priority`: `Critical` when its scenario is marked Critical = Yes
+  (a critical business flow; these feed the mandatory manual validation sample), otherwise `Normal`.
 
 # What to do
 1. Read `test-cases/README.md` (format, IDs, statuses) and every existing file under `test-cases/`.

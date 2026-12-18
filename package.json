@@ -39,7 +39,8 @@
     "dashboard:start": "npm --prefix dashboard start",
     "dashboard:test": "npm --prefix dashboard test",
     "dashboard:typecheck": "npm --prefix dashboard run typecheck",
-    "dashboard:lint": "npm --prefix dashboard run lint"
+    "dashboard:lint": "npm --prefix dashboard run lint",
+    "dashboard:users": "npm --prefix dashboard run users --"
   },
   "keywords": [],
   "author": "",

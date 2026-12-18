@@ -30,6 +30,8 @@ interface Wf {
   command: string | null;
   via: string | null;
   jira: string | null;
+  /** Requirement Studio workflow ID (REQ-<year>-<nnn>) named by /plan-requirement or /write-cases. */
+  reqId: string | null;
   branch: string | null;
   status: string;
   reason: string | null;
@@ -157,6 +159,7 @@ export function rebuildSession(db: Db, sessionId: string): void {
       command: cmd ? (cmd.command as string) : null,
       via: cmd ? ((cmd.via as string) ?? null) : null,
       jira: cmd ? ((cmd.jiraKey as string) ?? null) : null,
+      reqId: cmd && typeof cmd.reqId === 'string' && /^REQ-\d{4}-\d{3,6}$/.test(cmd.reqId) ? cmd.reqId : null,
       branch: cmd ? ((cmd.branch as string) ?? null) : null,
       status: 'running',
       reason: null,
@@ -453,12 +456,13 @@ export function rebuildSession(db: Db, sessionId: string): void {
       run(`DELETE FROM ${t} WHERE session_id = ?`, sessionId);
     for (const w of workflows)
       run(
-        `INSERT INTO workflow (workflow_id, session_id, command, jira_issue_id, branch, status, status_reason, current_stage, started_at, ended_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO workflow (workflow_id, session_id, command, jira_issue_id, req_id, branch, status, status_reason, current_stage, started_at, ended_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         w.id,
         sessionId,
         w.command,
         w.jira,
+        w.reqId,
         w.branch,
         w.status,
         w.reason,

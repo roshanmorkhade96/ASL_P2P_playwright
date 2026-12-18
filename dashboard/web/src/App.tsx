@@ -3,12 +3,20 @@ import { useEffect, useState } from 'react';
 import type { IntegrationInfo } from '@shared/types';
 import { Badge } from './components/ui/primitives';
 import { useApi } from './lib/api';
+import { AuthProvider } from './lib/auth';
 import { LiveProvider, useLive } from './lib/live';
+import { UserMenu } from './components/SignIn';
+import { RequirementsPage } from './pages/Requirements';
 import { href, useRoute } from './lib/router';
 import { cn } from './lib/utils';
 import { NAV } from './nav';
 import { AgentsPage } from './pages/Agents';
 import { AuditPage } from './pages/Audit';
+import { BuildsPage } from './pages/Builds';
+import { CodeChangesPage } from './pages/CodeChanges';
+import { SuitesPage } from './pages/Suites';
+import { ManualValidationPage } from './pages/ManualValidation';
+import { NotificationBell, NotificationsPage } from './pages/Notifications';
 import { FailuresPage } from './pages/Failures';
 import { GitHubPage } from './pages/GitHub';
 import { ImpactPage } from './pages/Impact';
@@ -90,12 +98,18 @@ function Shell() {
 
   let page;
   if (route.path === '/') page = <OverviewPage />;
+  else if (route.path === '/requirements') page = <RequirementsPage params={route.params} />;
   else if (route.path === '/agents') page = <AgentsPage params={route.params} />;
   else if (route.path === '/workflows') page = <WorkflowsPage params={route.params} />;
   else if (route.path === '/runs') page = <RunsPage params={route.params} />;
   else if (route.path === '/reports') page = <ReportsPage />;
+  else if (route.path === '/builds') page = <BuildsPage params={route.params} />;
   else if (route.path === '/cases') page = <TestCasesPage params={route.params} />;
+  else if (route.path === '/code') page = <CodeChangesPage params={route.params} />;
+  else if (route.path === '/suites') page = <SuitesPage params={route.params} />;
+  else if (route.path === '/manual') page = <ManualValidationPage params={route.params} />;
   else if (route.path === '/settings') page = <SettingsPage />;
+  else if (route.path === '/notifications') page = <NotificationsPage />;
   else if (route.path === '/github') page = <GitHubPage />;
   else if (route.path === '/impact') page = <ImpactPage params={route.params} />;
   else if (route.path === '/jira') page = <TraceabilityPage params={route.params} />;
@@ -179,6 +193,8 @@ function Shell() {
             <LiveIndicator />
             <RepoBadge />
             <IntegrationSummary />
+            <NotificationBell />
+            <UserMenu />
             <button
               className="cursor-pointer rounded-md p-1.5 text-ink-2 hover:bg-surface-2"
               onClick={toggleTheme}
@@ -197,7 +213,9 @@ function Shell() {
 export function App() {
   return (
     <LiveProvider>
-      <Shell />
+      <AuthProvider>
+        <Shell />
+      </AuthProvider>
     </LiveProvider>
   );
 }

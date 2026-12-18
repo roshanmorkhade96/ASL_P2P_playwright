@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight, Info, Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FailureCategory, FailureGroup, FailureIntelligence } from '@shared/types';
+import { DefectLinks } from '../components/DefectLinks';
 import { HBarChart } from '../components/HBarChart';
 import { ResultBadge } from '../components/badges';
 import { AsyncView, EmptyState, Freshness } from '../components/states';
@@ -16,6 +17,7 @@ export const CATEGORY_LABEL: Record<FailureCategory, string> = {
   environment: 'Environment',
   locator: 'Locator',
   timeout: 'Timeout',
+  'test-data': 'Test data',
   assertion: 'Assertion',
   automation: 'Automation code',
   product: 'Product defect',
@@ -44,7 +46,7 @@ function CaseLink({ caseId, title }: { caseId: string | null; title: string }) {
   );
 }
 
-function GroupRow({ g }: { g: FailureGroup }) {
+function GroupRow({ g, reload }: { g: FailureGroup; reload: () => void }) {
   const [open, setOpen] = useState(false);
   const Chevron = open ? ChevronDown : ChevronRight;
   const outcome = [
@@ -94,6 +96,34 @@ function GroupRow({ g }: { g: FailureGroup }) {
             First seen {formatDateTime(g.firstSeen)} · last seen {formatDateTime(g.lastSeen)}
             {outcome.length > 0 && <> · {outcome.join(', ')}</>}
           </p>
+          <p className="text-xs text-ink-2">
+            {g.features.length > 0 && <>Features: {g.features.join(', ')} · </>}
+            Builds: {g.builds.length ? g.builds.map((b) => `#${b}`).join(', ') : 'not identifiable'}
+            {g.workflows.length > 0 && (
+              <>
+                {' '}
+                · Agent workflow{g.workflows.length === 1 ? '' : 's'}:{' '}
+                {g.workflows.map((w, i) => (
+                  <span key={w}>
+                    {i > 0 && ', '}
+                    <a className="text-accent hover:underline" href={href('/workflows', { id: w })}>
+                      {w.slice(0, 12)}
+                    </a>
+                  </span>
+                ))}
+              </>
+            )}
+          </p>
+          <p className="text-xs text-ink-2">
+            <span className="font-medium">Possible cause (a suggestion to check):</span> {g.suggestion}
+            {g.alsoPasses &&
+              ' An affected test also passed in other runs, so it may be intermittent rather than a steady fault.'}
+          </p>
+          <DefectLinks
+            target={{ targetKind: 'signature', signatureId: g.signatureId }}
+            defects={g.defects}
+            onChange={reload}
+          />
         </div>
       </div>
       {open && (
@@ -151,6 +181,9 @@ function Intermittent({ data }: { data: FailureIntelligence }) {
             <Th>Project</Th>
             <Th>Results, oldest first</Th>
             <Th className="text-right">Changes</Th>
+            <Th className="text-right">Flake rate</Th>
+            <Th>Last failed</Th>
+            <Th>Failed on builds</Th>
           </tr>
         </thead>
         <tbody>
@@ -170,6 +203,13 @@ function Intermittent({ data }: { data: FailureIntelligence }) {
                 </span>
               </Td>
               <Td className="text-right tabular-nums">{t.flips}</Td>
+              <Td className="text-right tabular-nums" title="Status changes ÷ (runs − 1): 100% changes every run">
+                {Math.round(t.flakeRate * 100)}%
+              </Td>
+              <Td className="text-xs">{formatDateTime(t.lastFailAt)}</Td>
+              <Td className="text-xs">
+                {t.failedOnBuilds.length ? t.failedOnBuilds.map((b) => `#${b}`).join(', ') : '—'}
+              </Td>
             </tr>
           ))}
         </tbody>
@@ -314,7 +354,7 @@ export function FailuresPage({ params }: { params: URLSearchParams }) {
                     {d.groups.length ? (
                       <ul className="divide-y divide-border">
                         {d.groups.map((g) => (
-                          <GroupRow key={g.signatureId} g={g} />
+                          <GroupRow key={g.signatureId} g={g} reload={state.reload} />
                         ))}
                       </ul>
                     ) : (

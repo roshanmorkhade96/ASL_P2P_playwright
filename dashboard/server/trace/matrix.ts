@@ -145,8 +145,8 @@ export async function traceability(deps: TraceDeps): Promise<Traceability> {
       testsWithoutCase: deps.orphanTests.filter((t) => t.file !== 'tests/seed.spec.ts'),
     },
     defectsNote: deps.jiraConnected
-      ? 'Defects are shown only where a Jira issue links them; local requirement documents have no defect links.'
-      : 'No defect tracker is connected (Jira is not set up), so no defects are shown.',
+      ? 'Defects are listed below (Defects): those linked from failures or cases and those recorded with manual results, with their Jira status from the last Refresh.'
+      : 'Defects are listed below (Defects): those linked from failures or cases and those recorded with manual results. Jira is not connected, so their Jira status is not shown.',
     testsError: deps.testsError,
   };
 }

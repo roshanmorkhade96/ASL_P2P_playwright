@@ -85,6 +85,7 @@ export const READABLE_ROOTS = [
   'src/',
   'test-cases/',
   'requirements/',
+  'test-plans/',
   'scripts/',
   'lint/',
   '.claude/agents/',

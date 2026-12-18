@@ -156,6 +156,32 @@ describe('run ingestion', () => {
     expect(run.contextNote).toMatch(/not recorded/);
   });
 
+  it("records the browser runtime written during the run, and ignores an older run's files", () => {
+    const h = setup();
+    h.write(res('u1', 'SGN-01 a', 'passed', 0), res('u2', 'SGN-01 a', 'passed', 1, { project: 'firefox' }));
+    const rt = (name: string, project: string, at: number, version: string) =>
+      fs.writeFileSync(
+        path.join(h.dir, name),
+        JSON.stringify({
+          kind: 'qa-runtime',
+          v: 1,
+          project,
+          browserName: project,
+          browserVersion: version,
+          appVersion: '0.1.3',
+          capturedAt: new Date(T0 + at * 1000).toISOString(),
+        }),
+      );
+    rt('qa-runtime.chromium.0.json', 'chromium', -2, '131.0');
+    rt('qa-runtime.chromium.1.json', 'chromium', -1, '131.1');
+    rt('qa-runtime.firefox.0.json', 'firefox', -3 * 3600, '120.0'); // left from an old run
+    h.ingestor.ingest({ force: true });
+    const [run] = listRuns(h.db);
+    expect(
+      h.db.prepare('SELECT project, browser_version, app_version FROM run_runtime WHERE run_id = ?').all(run.runId),
+    ).toEqual([{ project: 'chromium', browser_version: '131.1', app_version: '0.1.3' }]);
+  });
+
   it('never records a listing, and updates the same run when results are added', () => {
     const h = setup();
     h.write(phantom('p1', 'SGN-01 a', 0), phantom('p2', 'SGN-02 b', 0));
