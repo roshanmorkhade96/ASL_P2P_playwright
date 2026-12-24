@@ -671,8 +671,13 @@ superseded, still the latest), per month, and the median time from a build first
 | Requirement Studio           | uploads and pasted text, stored in the database and `.dashboard/requirements/`   |
 | Requirement sections         | `requirements/*.md` `## ` headings and each case file's `Requirement:` line |
 
-The test list is cached until a file under `tests/` or `playwright.config.ts` changes. Listing loads the config
-but runs no test and no global setup, so `allure-results/` and the shared demo data are not touched.
+The test list is cached until a file under `tests/` or `playwright.config.ts` changes (any file's path, size or
+modification time). The last listing is also kept in `.dashboard/test-list.json` (git-ignored), so a restart with
+unchanged tests answers at once instead of starting Playwright; delete the file to force a new listing. Listing loads
+the config but runs no test and no global setup, so `allure-results/` and the shared demo data are not touched.
+
+Read-only views (Overview, integrations, header badges) share one `git status` for 2 seconds; staging, code review
+and run recording always read git fresh.
 
 ## Coverage
 
@@ -780,6 +785,7 @@ All responses are JSON. Read-only unless marked.
 | `GET /api/notifications?limit=` | the notification feed with deliveries, the rules and which channels are configured |
 | `POST /api/notifications/rules` | change one event's rule (`notifications.manage`, signed in): `event`, `enabled`, `channels` |
 | `GET /api/release/history` | release decisions over time: totals, per month, time to approval |
+| `GET /api/changes/recent?hours=24` | what changed in the window (1-168 h, default 24), for the Overview's "Since yesterday" strip: runs, tests that started or stopped failing, new failure groups, approvals, release decisions, manual results, defect links. Read-only counts of dated records |
 | `GET /api/builds/compare?a=&b=` | compare two builds: totals, per-test and per-feature changes, verdict, compatibility warnings |
 | `GET /api/builds/trends?limit=` | the last builds (2-30, default 10) with totals, failures per browser, release |
 | `GET /api/ci/overview` | latest CI / scheduled / manual / push / pull-request run, latest execution, cron schedules and their state |

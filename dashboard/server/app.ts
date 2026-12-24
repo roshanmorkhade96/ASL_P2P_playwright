@@ -8,7 +8,7 @@ import type { Db } from './db/index.ts';
 import { checkIntegration, integrationRow, listIntegrations, redact, type IntegrationContext } from './integrations.ts';
 import { caseMetrics } from './metrics/cases.ts';
 import { CASE_ID, loadCases, type LoadedCases } from './repo/cases.ts';
-import { lastCommitPerFile, recentCommits, repoState, type RepoState } from './repo/git.ts';
+import { lastCommitPerFile, recentCommits, repoHead, repoState, sharedRepoState, type RepoState } from './repo/git.ts';
 import type { TestLister } from './repo/test-list.ts';
 import { hostGuard, resolveReadable, securityHeaders, tokenGuard, writeGuard } from './security.ts';
 import type { EventCollector } from './agents/collector.ts';
@@ -402,7 +402,7 @@ export function createApp(deps: AppDeps) {
   app.get(
     '/api/overview',
     asyncRoute(async (_req, res) => {
-      const [repo, loaded] = await Promise.all([repoState(root), testsAndCases()]);
+      const [repo, loaded] = await Promise.all([sharedRepoState(root), testsAndCases()]);
       const inv = loaded.inventory;
       const commits = repo.available ? await recentCommits(root, 8, repo.remoteUrl).catch(() => []) : [];
       const latest = listRuns(db, { limit: 1 })[0] ?? null;
@@ -469,7 +469,7 @@ export function createApp(deps: AppDeps) {
     asyncRoute(async (req, res) => {
       const id = String(req.params.caseId);
       if (!CASE_ID.test(id)) throw new HttpError(400, 'invalid case ID');
-      const [loaded, repo] = await Promise.all([testsAndCases(), repoState(root)]);
+      const [loaded, repo] = await Promise.all([testsAndCases(), sharedRepoState(root)]);
       const base = loaded.details.get(id);
       if (!base) throw new HttpError(404, `case ${id} not found`);
       const commits = repo.available
@@ -489,7 +489,7 @@ export function createApp(deps: AppDeps) {
   app.get(
     '/api/integrations',
     asyncRoute(async (_req, res) => {
-      res.json(listIntegrations(await integrationContext(await repoState(root))));
+      res.json(listIntegrations(await integrationContext(await sharedRepoState(root))));
     }),
   );
 
@@ -511,9 +511,13 @@ export function createApp(deps: AppDeps) {
     asyncRoute(async (req, res) => {
       const limit = Number(q(req, 'limit') ?? 30);
       if (!Number.isInteger(limit) || limit < 1 || limit > 200) throw new HttpError(400, 'limit must be 1-200');
-      const repo = await repoState(root);
-      if (!repo.available) throw new HttpError(503, `git is not available: ${repo.error}`);
-      res.json({ branch: repo.branch, commits: await recentCommits(root, limit, repo.remoteUrl) });
+      let head: Awaited<ReturnType<typeof repoHead>>;
+      try {
+        head = await repoHead(root);
+      } catch (err) {
+        throw new HttpError(503, `git is not available: ${(err as Error).message.split('\n')[0]}`);
+      }
+      res.json({ branch: head.branch, commits: await recentCommits(root, limit, head.remoteUrl) });
     }),
   );
 
@@ -537,7 +541,16 @@ export function createApp(deps: AppDeps) {
   });
 
   if (deps.webDist && fs.existsSync(path.join(deps.webDist, 'index.html'))) {
-    app.use(express.static(deps.webDist, { index: 'index.html', maxAge: '1h' }));
+    // Hashed assets may be cached; index.html must be revalidated so a rebuild shows at once.
+    app.use(
+      express.static(deps.webDist, {
+        index: 'index.html',
+        maxAge: '1h',
+        setHeaders: (res, file) => {
+          if (path.basename(file) === 'index.html') res.setHeader('Cache-Control', 'no-cache');
+        },
+      }),
+    );
   }
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

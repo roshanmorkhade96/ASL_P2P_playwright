@@ -2,18 +2,31 @@
 // recorded release approvals side by side: a green CI run is never shown as a release), then KPI cards, feature health
 // (each feature opens its suites), the latest CI runs, the last 10 builds and quality analytics. Details stay one click
 // away in the Suite Control Center, Build & CI Intelligence and Failure Intelligence.
-import { ExternalLink, ShieldCheck } from 'lucide-react';
+import {
+  Bot,
+  CheckCircle2,
+  CircleSlash,
+  ClipboardCheck,
+  ExternalLink,
+  Gauge,
+  Rocket,
+  ShieldAlert,
+  ShieldCheck,
+  XCircle,
+} from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { CiRunCard, ExecutiveOverview, FeatureHealth } from '@shared/types';
 import { HBarChart } from '../components/HBarChart';
+import { StatusBar } from '../components/StatusBar';
 import { ApprovalBadge } from '../components/ReleaseApproval';
 import { AsyncView, Freshness } from '../components/states';
-import { Badge, Card, CardBody, CardHeader, Table, Td, Th, type BadgeTone } from '../components/ui/primitives';
+import { Badge, Card, CardBody, CardHeader, Meter, Table, Td, Th, type BadgeTone } from '../components/ui/primitives';
 import { useApi } from '../lib/api';
 import { useLifecycleReload, useManualReload, useRunsReload } from '../lib/live';
 import { href, navigate } from '../lib/router';
 import { cn, formatDateTime, formatPercent, timeAgo } from '../lib/utils';
 import { ReleaseBadge } from './ManualValidation';
-import { Tile } from './Overview';
+import { Tile, type TileTrend } from './Overview';
 
 const FEATURE_STATUS: Record<FeatureHealth['status'], { tone: BadgeTone; label: string }> = {
   pass: { tone: 'good', label: 'Pass' },
@@ -35,27 +48,45 @@ const readiness = (status: ExecutiveOverview['release']['status'], label: string
 
 function ReleaseHero({ e }: { e: ExecutiveOverview }) {
   const r = e.release;
+  const isReady = r.status === 'ready';
   return (
     <Card
       aria-label="Overall release status"
       role="region"
-      className={cn('border-2', r.status === 'ready' ? 'border-good/50' : 'border-warning/50')}
+      className={cn('overflow-hidden border-l-4', isReady ? 'border-l-good' : 'border-l-warning')}
     >
-      <CardBody className="grid gap-6 pt-4 md:grid-cols-2">
-        <div className="space-y-2">
-          <p className="text-xs font-medium tracking-wide text-ink-2 uppercase">Technical readiness</p>
-          <div className="text-lg">
-            <ReleaseBadge r={readiness(r.status, r.label)} />
+      <CardBody className="grid gap-6 pt-5 lg:grid-cols-[1.35fr_1fr] lg:gap-10">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <span
+              className={cn(
+                'grid h-10 w-10 place-items-center rounded-xl',
+                isReady ? 'bg-good-tint text-good-ink' : 'bg-warning-tint text-warning-ink',
+              )}
+              aria-hidden
+            >
+              {isReady ? <Rocket className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
+            </span>
+            <div>
+              <p className="text-xs font-semibold tracking-wide text-ink-2 uppercase">Technical readiness</p>
+              <div className="mt-0.5">
+                <ReleaseBadge r={readiness(r.status, r.label)} />
+              </div>
+            </div>
           </div>
           <p className="text-sm">
-            <span className="text-2xl font-semibold tabular-nums">{r.readySuites}</span>
+            <span className="font-display text-[34px] leading-10 font-semibold tabular-nums">{r.readySuites}</span>
             <span className="text-ink-2"> of {r.suites} suites ready for release</span>
           </p>
+          <Meter value={r.readySuites} max={r.suites} label="Suites ready for release" tone="good" className="h-2" />
           {r.blockers.length > 0 && (
-            <ul className="space-y-1 text-sm" aria-label="What blocks the release">
+            <ul className="space-y-1.5 pt-1 text-sm" aria-label="What blocks the release">
               {r.blockers.map((b) => (
                 <li key={b.status} className="text-ink-2">
-                  <span className="font-medium text-ink">{b.label.replace('BLOCKED – ', '')}</span>:{' '}
+                  <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-warning-tint px-2 py-0.5 text-xs font-semibold text-warning-ink">
+                    {b.label.replace('BLOCKED – ', '')}
+                    <span className="tabular-nums">· {b.suites.length}</span>
+                  </span>
                   {b.suites.slice(0, 4).map((s, i) => (
                     <span key={s}>
                       {i > 0 && ', '}
@@ -70,13 +101,21 @@ function ReleaseHero({ e }: { e: ExecutiveOverview }) {
             </ul>
           )}
         </div>
-        <div className="space-y-2">
-          <p className="text-xs font-medium tracking-wide text-ink-2 uppercase">Release approval</p>
+        <div className="space-y-3 lg:border-l lg:border-border lg:pl-10">
+          <div className="flex items-center gap-3">
+            <span
+              className="grid h-10 w-10 place-items-center rounded-xl bg-accent-tint text-accent-strong"
+              aria-hidden
+            >
+              <ShieldCheck className="h-5 w-5" />
+            </span>
+            <p className="text-xs font-semibold tracking-wide text-ink-2 uppercase">Release approval</p>
+          </div>
           <p className="text-sm">
-            <ShieldCheck className="mr-1 inline h-4 w-4 text-ink-2" aria-hidden />
-            <span className="text-2xl font-semibold tabular-nums">{r.approvedSuites}</span>
+            <span className="font-display text-[34px] leading-10 font-semibold tabular-nums">{r.approvedSuites}</span>
             <span className="text-ink-2"> of {r.suites} suites approved by a Test Lead</span>
           </p>
+          <Meter value={r.approvedSuites} max={r.suites} label="Suites approved for release" className="h-2" />
           {r.approvals.length ? (
             <ul className="space-y-1 text-sm" aria-label="Release decisions">
               {r.approvals.slice(0, 5).map((a) => (
@@ -108,63 +147,131 @@ function ReleaseHero({ e }: { e: ExecutiveOverview }) {
   );
 }
 
+/** Changes between the two newest recorded builds; none when fewer than two builds exist. */
+function buildTrends(e: ExecutiveOverview): { passRate?: TileTrend; failed?: TileTrend; skipped?: TileTrend } {
+  const [cur, prev] = e.trends;
+  if (!cur || !prev) return {};
+  const vs = `build #${cur.buildNo} vs #${prev.buildNo}`;
+  const sign = (n: number) => (n > 0 ? '+' : '');
+  const count = (a: number, b: number, better: 'up' | 'down'): TileTrend => ({
+    delta: a - b,
+    better,
+    text: `${sign(a - b)}${a - b}`,
+    vs,
+  });
+  const p = cur.totals.passPct,
+    q = prev.totals.passPct;
+  const pts = p !== null && q !== null ? Math.round((p - q) * 10) / 10 : null;
+  return {
+    passRate: pts === null ? undefined : { delta: pts, better: 'up', text: `${sign(pts)}${pts} pts`, vs },
+    failed: count(cur.totals.failed, prev.totals.failed, 'down'),
+    skipped: count(cur.totals.skipped, prev.totals.skipped, 'down'),
+  };
+}
+
 function Kpis({ e }: { e: ExecutiveOverview }) {
   const k = e.kpis;
+  const trend = buildTrends(e);
+  const executed = k.passed + k.failed;
+  const manualIssues = k.manual.failed + k.manual.mismatch;
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-5" aria-label="Key figures">
-      <Tile label="Features" value={k.features} link={href('/suites')} />
-      <Tile label="Suites" value={k.suites} link={href('/suites')} />
-      <Tile label="Test cases" value={k.cases} sub="active (not deprecated)" link={href('/cases')} />
-      <Tile label="Approved cases" value={k.approved} link={href('/cases', { status: 'Approved' })} />
-      <Tile
-        label="Automated"
-        value={k.automated}
-        sub={`${formatPercent(e.quality.automationCoverage)} of approved`}
-        link={href('/cases', { status: 'Automated' })}
-      />
-      <Tile label="Passed" value={k.passed} sub="latest result per case and browser" />
-      <Tile label="Failed" value={k.failed} sub="latest result per case and browser" link={href('/failures')} />
-      <Tile label="Blocked / not executed" value={k.blocked} sub="skipped results + blocked manual checks" />
-      <Tile
-        label="Manual validation"
-        value={k.manual.selected ? `${k.manual.done}/${k.manual.selected}` : k.manual.required ? '0' : '—'}
-        sub={
-          k.manual.selected
-            ? `checked by hand${k.manual.failed + k.manual.mismatch ? ` · ${k.manual.failed + k.manual.mismatch} failed or mismatched` : ''}`
-            : k.manual.required
-              ? `${k.manual.required} required, not sampled`
-              : 'none required'
-        }
-        link={href('/manual')}
-      />
-      <Tile
-        label="Release readiness"
-        value={`${k.readySuites}/${k.suites}`}
-        sub={`suites ready · ${k.approvedSuites} approved`}
-      />
+    <div className="space-y-3" aria-label="Key figures">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <Tile
+          label="Pass rate"
+          icon={Gauge}
+          value={executed ? formatPercent((k.passed / executed) * 100) : '—'}
+          sub={`${k.passed} passed of ${executed} executed`}
+          meter={executed ? { value: k.passed, max: executed, tone: 'good' } : undefined}
+          trend={trend.passRate}
+        />
+        <Tile
+          label="Failing now"
+          icon={k.failed > 0 ? XCircle : CheckCircle2}
+          tone={k.failed > 0 ? 'critical' : 'good'}
+          value={k.failed}
+          sub={k.failed ? 'latest result per case and browser' : 'nothing failing'}
+          trend={trend.failed}
+          link={href('/failures')}
+        />
+        <Tile
+          label="Automation coverage"
+          icon={Bot}
+          value={formatPercent(e.quality.automationCoverage)}
+          sub={`${k.automated} of ${k.approved} approved cases`}
+          meter={{ value: k.automated, max: k.approved }}
+          link={href('/cases', { status: 'Automated' })}
+        />
+        <Tile
+          label="Manual validation"
+          icon={ClipboardCheck}
+          tone={manualIssues ? 'critical' : undefined}
+          value={k.manual.selected ? `${k.manual.done}/${k.manual.selected}` : k.manual.required ? '0' : '—'}
+          sub={
+            k.manual.selected
+              ? `checked by hand${manualIssues ? ` · ${manualIssues} failed or mismatched` : ''}`
+              : k.manual.required
+                ? `${k.manual.required} required, not sampled`
+                : 'none required'
+          }
+          meter={k.manual.selected ? { value: k.manual.done, max: k.manual.selected } : undefined}
+          link={href('/manual')}
+        />
+        <Tile
+          label="Blocked / not executed"
+          icon={CircleSlash}
+          tone={k.blocked ? 'warning' : undefined}
+          value={k.blocked}
+          sub="skipped results + blocked manual checks"
+          trend={trend.skipped}
+        />
+      </div>
+      <ul
+        className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-surface px-5 py-3 text-sm"
+        aria-label="Scope"
+      >
+        {[
+          { label: 'Features', value: k.features, link: href('/suites') },
+          { label: 'Suites', value: k.suites, link: href('/suites') },
+          { label: 'Active test cases', value: k.cases, link: href('/cases') },
+          { label: 'Approved cases', value: k.approved, link: href('/cases', { status: 'Approved' }) },
+          { label: 'Automated cases', value: k.automated, link: href('/cases', { status: 'Automated' }) },
+        ].map((s) => (
+          <li key={s.label}>
+            <a className="group inline-flex items-baseline gap-1.5" href={s.link}>
+              <span className="font-display text-base font-semibold text-ink tabular-nums">{s.value}</span>
+              <span className="text-ink-2 group-hover:text-accent group-hover:underline">{s.label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
+
+const featureCounts = (f: FeatureHealth) => ({
+  total: f.passed + f.failed + f.skipped,
+  passed: f.passed,
+  failed: f.failed,
+  broken: 0,
+  skipped: f.skipped,
+  flaky: f.flaky,
+});
 
 function FeatureTable({ features }: { features: FeatureHealth[] }) {
   return (
     <Card>
       <CardHeader
         title="Feature health"
-        subtitle="Latest result per case and browser; Last CI is the newest GitHub Actions run of the feature's tests. Click a feature for its suites."
+        subtitle="Latest result per case and browser. Click a feature for its suites."
       />
       <CardBody>
         <Table aria-label="Feature health">
           <thead>
             <tr>
               <Th>Feature</Th>
-              <Th className="text-right">Total</Th>
-              <Th className="text-right">Automated</Th>
-              <Th className="text-right">Passed</Th>
-              <Th className="text-right">Failed</Th>
-              <Th className="text-right">Pass %</Th>
-              <Th className="text-right">Flaky</Th>
-              <Th className="text-right">Blocked</Th>
+              <Th>Automated</Th>
+              <Th>Results</Th>
               <Th>Last CI</Th>
               <Th>Manual</Th>
               <Th>Release</Th>
@@ -182,26 +289,34 @@ function FeatureTable({ features }: { features: FeatureHealth[] }) {
                 }}
               >
                 <Td>
-                  <a className="font-medium text-accent hover:underline" href={featureLink(f)}>
+                  <a className="font-semibold text-accent hover:underline" href={featureLink(f)}>
                     {f.feature}
                   </a>
-                  <div className="text-xs text-ink-3">
-                    {f.suiteIds.length} suite(s) · coverage {formatPercent(f.automationCoverage)}
+                  <div className="text-xs text-ink-3">{f.suiteIds.length} suite(s)</div>
+                </Td>
+                <Td className="min-w-[110px]">
+                  <div className="text-xs text-ink-2 tabular-nums">
+                    <span className="font-semibold text-ink">{f.automated}</span> of {f.total}
+                  </div>
+                  <Meter value={f.automated} max={f.total} label={`${f.feature}: automated cases`} className="mt-1" />
+                </Td>
+                <Td className="min-w-[150px]">
+                  <StatusBar counts={featureCounts(f)} label={`${f.feature} results`} />
+                  <div className="mt-1 text-xs text-ink-2 tabular-nums">
+                    {f.passPct === null ? 'No results yet' : `${formatPercent(f.passPct)} pass`}
+                    {f.failed > 0 && <span className="font-semibold text-critical-ink"> · {f.failed} failed</span>}
+                    {f.skipped > 0 && <span> · {f.skipped} not run</span>}
+                    {f.flaky > 0 && <span> · {f.flaky} flaky</span>}
                   </div>
                 </Td>
-                <Td className="text-right tabular-nums">{f.total}</Td>
-                <Td className="text-right tabular-nums">{f.automated}</Td>
-                <Td className="text-right tabular-nums">{f.passed}</Td>
-                <Td className={cn('text-right tabular-nums', f.failed > 0 && 'font-semibold text-critical-ink')}>
-                  {f.failed}
-                </Td>
-                <Td className="text-right tabular-nums">{formatPercent(f.passPct)}</Td>
-                <Td className="text-right tabular-nums">{f.flaky}</Td>
-                <Td className="text-right tabular-nums">{f.skipped}</Td>
-                <Td className="text-xs">
+                <Td className="text-xs whitespace-nowrap">
                   {f.lastCi ? (
-                    <a className="text-accent hover:underline" href={href('/runs', { run: f.lastCi.runId })}>
-                      {formatDateTime(f.lastCi.at)}
+                    <a
+                      className="text-accent hover:underline"
+                      href={href('/runs', { run: f.lastCi.runId })}
+                      title={formatDateTime(f.lastCi.at)}
+                    >
+                      {timeAgo(f.lastCi.at)}
                       <span className="block text-ink-3">
                         {f.lastCi.passed} passed · {f.lastCi.failed} failed
                       </span>
@@ -219,7 +334,7 @@ function FeatureTable({ features }: { features: FeatureHealth[] }) {
                 </Td>
                 <Td>
                   <ReleaseBadge r={readiness(f.readiness.status, f.readiness.label)} />
-                  <div className="text-xs text-ink-3">
+                  <div className="mt-0.5 text-xs text-ink-3">
                     {f.readiness.readySuites}/{f.readiness.suites} ready · {f.approvedSuites} approved
                   </div>
                 </Td>
@@ -326,15 +441,17 @@ function Analytics({ e }: { e: ExecutiveOverview }) {
           <dl className="grid grid-cols-3 gap-3">
             <div>
               <dt className="text-xs text-ink-2">Automation coverage</dt>
-              <dd className="text-xl font-semibold tabular-nums">{formatPercent(e.quality.automationCoverage)}</dd>
+              <dd className="font-display text-xl font-semibold tabular-nums">
+                {formatPercent(e.quality.automationCoverage)}
+              </dd>
             </div>
             <div>
               <dt className="text-xs text-ink-2">Flaky tests</dt>
-              <dd className="text-xl font-semibold tabular-nums">{e.quality.flakyTests}</dd>
+              <dd className="font-display text-xl font-semibold tabular-nums">{e.quality.flakyTests}</dd>
             </div>
             <div>
               <dt className="text-xs text-ink-2">Approved, not automated</dt>
-              <dd className="text-xl font-semibold tabular-nums">{e.quality.unautomated}</dd>
+              <dd className="font-display text-xl font-semibold tabular-nums">{e.quality.unautomated}</dd>
             </div>
           </dl>
           {e.quality.failureCategories.length ? (
@@ -358,7 +475,12 @@ function Analytics({ e }: { e: ExecutiveOverview }) {
   );
 }
 
-export function ExecutiveSection() {
+/**
+ * The release and quality part of Overview. `strip` follows the key figures (Overview puts what changed
+ * since yesterday there); `aside` is shown above the feature table (Overview puts what needs
+ * attention and the latest run there), so what to do next is seen before the detail.
+ */
+export function ExecutiveSection({ aside, strip }: { aside?: ReactNode; strip?: ReactNode }) {
   const state = useApi<ExecutiveOverview>('/api/executive');
   useRunsReload(state.reload);
   useManualReload(state.reload);
@@ -366,7 +488,7 @@ export function ExecutiveSection() {
   return (
     <section aria-labelledby="exec-h" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="exec-h" className="text-base font-semibold">
+        <h2 id="exec-h" className="text-lg font-semibold">
           Release and quality
         </h2>
         <Freshness state={state} />
@@ -376,6 +498,8 @@ export function ExecutiveSection() {
           <div className="space-y-4">
             <ReleaseHero e={e} />
             <Kpis e={e} />
+            {strip}
+            {aside && <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">{aside}</div>}
             <FeatureTable features={e.features} />
             <Analytics e={e} />
           </div>

@@ -23,7 +23,7 @@ export function FileViewer({ path, line, onClose }: { path: string; line?: numbe
       aria-modal="true"
       aria-label={path}
     >
-      <div className="flex max-h-full w-full max-w-5xl flex-col rounded-lg border border-border bg-surface shadow-xl">
+      <div className="flex max-h-full w-full max-w-5xl flex-col rounded-xl border border-border bg-surface shadow-xl">
         <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
           <FileCode2 className="h-4 w-4 text-ink-2" aria-hidden />
           <span className="truncate font-mono text-sm">{path}</span>

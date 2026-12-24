@@ -2272,3 +2272,29 @@ export interface ReleaseHistory {
   }[];
   note: string;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Overview: what changed in a recent window (the "Since yesterday" strip). Every figure is a count of dated records.
+
+export interface ChangedTest {
+  title: string;
+  project: string;
+  caseId: string | null;
+  runId: string;
+}
+
+export interface RecentChanges {
+  hours: number;
+  since: string;
+  until: string;
+  runs: { count: number; passed: number; failed: number; latestRunId: string | null };
+  /** Tests whose latest result in the window failed, where their latest result before it passed. */
+  newlyFailing: { count: number; tests: ChangedTest[] };
+  /** Tests whose latest result in the window passed, where their latest result before it failed. */
+  fixed: { count: number; tests: ChangedTest[] };
+  newFailureGroups: { count: number; categories: { category: FailureCategory; count: number }[] };
+  approvals: { cases: number; plans: number; code: number; changesRequested: number };
+  releaseDecisions: { approved: number; rejected: number };
+  manual: { passed: number; failed: number; blocked: number };
+  defectsLinked: number;
+}

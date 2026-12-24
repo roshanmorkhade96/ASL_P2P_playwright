@@ -4,9 +4,17 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import type { ExecutiveOverview, ReleaseApprovalInfo, ReleaseReadiness } from '@shared/types';
+import type {
+  BuildTrendPoint,
+  ExecutiveOverview,
+  Overview,
+  RecentChanges,
+  ReleaseApprovalInfo,
+  ReleaseReadiness,
+} from '@shared/types';
 import { ReleaseApprovalPanel } from '../../web/src/components/ReleaseApproval';
 import { ExecutiveSection } from '../../web/src/pages/Executive';
+import { OverviewPage } from '../../web/src/pages/Overview';
 import { mockApi } from './helpers';
 
 const exec: ExecutiveOverview = {
@@ -151,6 +159,132 @@ describe('executive overview', () => {
     expect(within(row).getByText('Fail')).toBeTruthy();
     expect(within(row).getByText('No CI run')).toBeTruthy();
     expect(within(row).getByText('None required')).toBeTruthy();
+  });
+});
+
+const overview: Overview = {
+  generatedAt: '2026-12-18T10:00:00Z',
+  repo: { branch: 'main', headSha: null, dirtyFiles: 0, remoteUrl: null },
+  cases: {
+    total: 12,
+    byStatus: [
+      { key: 'Approved', count: 2 },
+      { key: 'Automated', count: 8 },
+      { key: 'Needs-update', count: 1 },
+    ],
+    byPriority: [{ key: 'High', count: 12 }],
+    byFeature: [{ key: 'auth', count: 12 }],
+    byRequirement: [],
+    coverage: {
+      eligible: 10,
+      automated: 8,
+      approvedNotAutomated: 2,
+      percent: 80,
+      byFeature: [{ key: 'auth', eligible: 10, automated: 8, gap: 2, percent: 80 }],
+      byRequirement: [],
+      excluded: { draft: 0, needsUpdate: 1, deprecated: 0, unknown: 0 },
+    },
+    discrepancies: { automatedWithoutTest: ['AUTH-09'], testWithoutAutomatedStatus: [] },
+  },
+  caseProblems: [],
+  pendingCaseChanges: [],
+  latestRun: null,
+  runsRecorded: 0,
+  rawResultFiles: 0,
+  agents: null,
+  agentCollector: {
+    hookInstalled: true,
+    spoolDir: '.dashboard/events',
+    spoolFiles: 0,
+    totalEvents: 0,
+    lastEventAt: null,
+    lastIngestAt: null,
+    ingestErrors: 0,
+    lastIngestError: null,
+  },
+  integrations: [],
+  recentCommits: [],
+};
+
+const quietDay: RecentChanges = {
+  hours: 24,
+  since: '2026-12-17T10:00:00Z',
+  until: '2026-12-18T10:00:00Z',
+  runs: { count: 0, passed: 0, failed: 0, latestRunId: null },
+  newlyFailing: { count: 0, tests: [] },
+  fixed: { count: 0, tests: [] },
+  newFailureGroups: { count: 0, categories: [] },
+  approvals: { cases: 0, plans: 0, code: 0, changesRequested: 0 },
+  releaseDecisions: { approved: 0, rejected: 0 },
+  manual: { passed: 0, failed: 0, blocked: 0 },
+  defectsLinked: 0,
+};
+const busyDay: RecentChanges = {
+  ...quietDay,
+  runs: { count: 2, passed: 30, failed: 1, latestRunId: 'local:9' },
+  newlyFailing: {
+    count: 1,
+    tests: [{ title: 'RQS-01 raise a requisition', project: 'chromium', caseId: 'RQS-01', runId: 'local:9' }],
+  },
+  approvals: { cases: 3, plans: 1, code: 0, changesRequested: 0 },
+};
+const build = (no: number, passed: number, failed: number, skipped: number) =>
+  ({
+    buildId: `b${no}`,
+    buildNo: no,
+    commitSha: String(no).repeat(40).slice(0, 40),
+    totals: {
+      total: passed + failed + skipped,
+      passed,
+      failed,
+      skipped,
+      passPct: (passed / (passed + failed)) * 100,
+    },
+  }) as unknown as BuildTrendPoint;
+
+describe('overview page', () => {
+  it('shows what changed since yesterday, with the tests that started failing', async () => {
+    mockApi({ 'GET /api/executive': exec, 'GET /api/overview': overview, 'GET /api/changes/recent': busyDay });
+    render(<OverviewPage />);
+    const strip = await screen.findByRole('region', { name: 'Since yesterday' });
+    expect(await within(strip).findByText('Runs recorded')).toBeTruthy();
+    expect(within(strip).getByText('Newly failing').parentElement!.textContent).toContain('1');
+    expect(within(strip).getByText('3 cases · 1 plans · 0 code')).toBeTruthy();
+    expect(within(strip).getByRole('link', { name: 'RQS-01 raise a requisition' }).getAttribute('href')).toContain(
+      'local%3A9',
+    );
+    expect(within(strip).queryByText(/Quiet/)).toBeNull();
+  });
+
+  it('says plainly when nothing changed, and shows build-to-build trends only from recorded builds', async () => {
+    const withBuilds = { ...exec, trends: [build(8, 18, 2, 1), build(7, 19, 1, 1)] };
+    mockApi({ 'GET /api/executive': withBuilds, 'GET /api/overview': overview, 'GET /api/changes/recent': quietDay });
+    render(<OverviewPage />);
+    expect(await screen.findByText(/Quiet: nothing was recorded/)).toBeTruthy();
+    const failing = screen.getByText('Failing now').parentElement!;
+    expect(failing.textContent).toContain('+1');
+    expect(failing.textContent).toContain('build #8 vs #7');
+    expect(failing.textContent).toContain('(worse)');
+    expect(screen.getByText('Pass rate').parentElement!.textContent).toContain('-5 pts');
+    expect(screen.getByText('Blocked / not executed').parentElement!.textContent).toContain('no change');
+    expect(screen.getAllByText('Automation coverage')[0].parentElement!.textContent).not.toContain(' vs ');
+  });
+
+  it('puts what needs attention beside feature health, most serious first, and keeps details in tabs', async () => {
+    mockApi({ 'GET /api/executive': exec, 'GET /api/overview': overview, 'GET /api/changes/recent': quietDay });
+    render(<OverviewPage />);
+    const attention = await screen.findByRole('region', { name: 'Needs attention' });
+    const rows = within(attention).getAllByRole('listitem');
+    expect(rows[0].textContent).toContain('AUTH-09');
+    expect(within(attention).getByText('3 items')).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Feature health' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Latest run' }).textContent).toContain('No run recorded yet');
+
+    expect(screen.getByRole('tab', { name: 'Test cases' }).getAttribute('aria-selected')).toBe('true');
+    expect(within(screen.getByRole('tabpanel')).getByText('Automation coverage by feature')).toBeTruthy();
+    await userEvent.click(screen.getByRole('tab', { name: 'AI agents' }));
+    expect(within(screen.getByRole('tabpanel')).getByText('No agent activity recorded yet')).toBeTruthy();
+    expect(screen.queryByText('Automation coverage by feature')).toBeNull();
   });
 });
 

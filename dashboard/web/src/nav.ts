@@ -21,10 +21,17 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+export const NAV_GROUPS = ['Home', 'Lifecycle', 'Results', 'Insights', 'Admin'] as const;
+export type NavGroup = (typeof NAV_GROUPS)[number];
+
 export interface NavItem {
   path: string;
   label: string;
   icon: LucideIcon;
+  /** Menu section the item is listed under. */
+  group: NavGroup;
+  /** One line under the page title saying what the page is for. */
+  hint: string;
   /** Phase that builds this page; undefined = available now. */
   phase?: number;
   /** What the page will show and what it needs, for the not-built-yet page. */
@@ -32,24 +39,126 @@ export interface NavItem {
 }
 
 export const NAV: NavItem[] = [
-  { path: '/', label: 'Overview', icon: LayoutDashboard },
-  { path: '/requirements', label: 'Requirement Studio', icon: FileText },
-  { path: '/agents', label: 'AI Agent Operations', icon: Bot },
-  { path: '/workflows', label: 'Agent Workflow Timeline', icon: Workflow },
-  { path: '/cases', label: 'Test Case Management', icon: ListChecks },
-  { path: '/code', label: 'Code Changes & Review', icon: FileCode2 },
-  { path: '/suites', label: 'Suite Control Center', icon: Layers },
-  { path: '/manual', label: 'Manual Validation', icon: ClipboardList },
-  { path: '/runs', label: 'Test Execution Center', icon: PlayCircle },
-  { path: '/builds', label: 'Build & CI Intelligence', icon: GitCompare },
-  { path: '/reports', label: 'Reports & Analytics', icon: BarChart3 },
-  { path: '/github', label: 'GitHub Activity', icon: GitPullRequest },
-  { path: '/impact', label: 'Change Impact', icon: Crosshair },
-  { path: '/jira', label: 'Traceability & Jira', icon: GitBranch },
-  { path: '/failures', label: 'Failure Intelligence', icon: ShieldAlert },
-  { path: '/audit', label: 'Audit & Approvals', icon: ClipboardCheck },
-  { path: '/notifications', label: 'Notifications', icon: Bell },
-  { path: '/settings', label: 'Settings & Integrations', icon: Settings },
+  {
+    path: '/',
+    label: 'Overview',
+    icon: LayoutDashboard,
+    group: 'Home',
+    hint: 'Where the project stands today, at a glance',
+  },
+  {
+    path: '/requirements',
+    label: 'Requirement Studio',
+    icon: FileText,
+    group: 'Lifecycle',
+    hint: 'From a new requirement to approved, automated cases',
+  },
+  {
+    path: '/agents',
+    label: 'AI Agent Operations',
+    icon: Bot,
+    group: 'Lifecycle',
+    hint: 'What the AI agents did, and what they are waiting for',
+  },
+  {
+    path: '/workflows',
+    label: 'Agent Workflow Timeline',
+    icon: Workflow,
+    group: 'Lifecycle',
+    hint: 'Each agent workflow, step by step',
+  },
+  {
+    path: '/cases',
+    label: 'Test Case Management',
+    icon: ListChecks,
+    group: 'Lifecycle',
+    hint: 'Every plain-English test case and its status',
+  },
+  {
+    path: '/code',
+    label: 'Code Changes & Review',
+    icon: FileCode2,
+    group: 'Lifecycle',
+    hint: 'Review generated test code before it is staged',
+  },
+  {
+    path: '/suites',
+    label: 'Suite Control Center',
+    icon: Layers,
+    group: 'Lifecycle',
+    hint: 'Pick a suite and run it safely',
+  },
+  {
+    path: '/manual',
+    label: 'Manual Validation',
+    icon: ClipboardList,
+    group: 'Lifecycle',
+    hint: 'Hand checks of the critical flows',
+  },
+  {
+    path: '/runs',
+    label: 'Test Execution Center',
+    icon: PlayCircle,
+    group: 'Results',
+    hint: 'Test runs, results and the evidence behind them',
+  },
+  {
+    path: '/builds',
+    label: 'Build & CI Intelligence',
+    icon: GitCompare,
+    group: 'Results',
+    hint: 'Builds, CI runs and release decisions',
+  },
+  {
+    path: '/reports',
+    label: 'Reports & Analytics',
+    icon: BarChart3,
+    group: 'Results',
+    hint: 'Trends and pass rates over time',
+  },
+  {
+    path: '/github',
+    label: 'GitHub Activity',
+    icon: GitPullRequest,
+    group: 'Insights',
+    hint: 'Pull requests, commits and checks',
+  },
+  {
+    path: '/impact',
+    label: 'Change Impact',
+    icon: Crosshair,
+    group: 'Insights',
+    hint: 'Which tests a code change affects',
+  },
+  {
+    path: '/jira',
+    label: 'Traceability & Jira',
+    icon: GitBranch,
+    group: 'Insights',
+    hint: 'Requirement → case → test → result, and linked defects',
+  },
+  {
+    path: '/failures',
+    label: 'Failure Intelligence',
+    icon: ShieldAlert,
+    group: 'Insights',
+    hint: 'Failures grouped by likely cause',
+  },
+  {
+    path: '/audit',
+    label: 'Audit & Approvals',
+    icon: ClipboardCheck,
+    group: 'Admin',
+    hint: 'Who approved what, and when',
+  },
+  { path: '/notifications', label: 'Notifications', icon: Bell, group: 'Admin', hint: 'Alerts and who gets them' },
+  {
+    path: '/settings',
+    label: 'Settings & Integrations',
+    icon: Settings,
+    group: 'Admin',
+    hint: 'Connections, accounts and permissions',
+  },
 ];
 
 export const LIVE_ICON = Activity;

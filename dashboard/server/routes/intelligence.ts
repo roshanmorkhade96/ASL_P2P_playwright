@@ -6,6 +6,7 @@ import type { SessionUser } from '../auth/users.ts';
 import { requirePermission } from '../auth/users.ts';
 import type { Db } from '../db/index.ts';
 import { defectsView, recordDefectLink } from '../defects/defects.ts';
+import { recentChanges } from '../executive/changes.ts';
 import { failureIntelligence } from '../failures/queries.ts';
 import { asyncRoute, qInt } from '../http.ts';
 import { notificationsView, setRule, type NotificationSenders } from '../notifications/notifications.ts';
@@ -71,5 +72,10 @@ export function intelligenceRoutes(app: Express, deps: IntelligenceRouteDeps): v
 
   app.get('/api/release/history', (_req, res) => {
     res.json(releaseHistory(db));
+  });
+
+  // What changed in the last `hours` (default 24, the Overview's "Since yesterday" strip). Read-only counts.
+  app.get('/api/changes/recent', (req, res) => {
+    res.json(recentChanges(db, qInt(req, 'hours', 24, 1, 168)));
   });
 }

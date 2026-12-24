@@ -210,7 +210,7 @@ function Report({ r }: { r: ImpactReport }) {
           <Card key={String(label)}>
             <CardBody className="pt-4">
               <p className="text-xs text-ink-2">{label}</p>
-              <p className="text-2xl font-semibold tabular-nums">{value}</p>
+              <p className="font-display text-[26px] leading-8 font-semibold tabular-nums">{value}</p>
               <p className="mt-0.5 text-xs text-ink-2">{sub}</p>
             </CardBody>
           </Card>

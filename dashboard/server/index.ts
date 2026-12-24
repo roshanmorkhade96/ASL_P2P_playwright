@@ -13,7 +13,8 @@ const config = readConfig();
 const { db, migrations } = openDb(config.dbFile);
 if (migrations.applied.length) console.log(`[dashboard] applied migrations: ${migrations.applied.join(', ')}`);
 
-const lister = new TestLister(config.repoRoot);
+// The listing is kept in .dashboard/ (git-ignored) so a restart with unchanged tests does not start Playwright.
+const lister = new TestLister(config.repoRoot, path.join(config.repoRoot, '.dashboard', 'test-list.json'));
 // Warm the test list in the background; requests that arrive first simply wait for it.
 lister
   .get()

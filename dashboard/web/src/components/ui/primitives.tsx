@@ -4,15 +4,15 @@ import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNo
 import { cn } from '../../lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 cursor-pointer whitespace-nowrap',
+  'inline-flex items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 cursor-pointer whitespace-nowrap',
   {
     variants: {
       variant: {
-        primary: 'bg-accent text-accent-ink hover:opacity-90',
+        primary: 'bg-accent text-accent-ink font-semibold hover:bg-accent-strong dark:hover:opacity-90',
         outline: 'border border-border bg-surface text-ink hover:bg-surface-2',
         ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
       },
-      size: { sm: 'h-8 px-2.5', md: 'h-9 px-3.5', icon: 'h-8 w-8' },
+      size: { sm: 'h-8 px-3', md: 'h-10 px-4', icon: 'h-8 w-8' },
     },
     defaultVariants: { variant: 'outline', size: 'md' },
   },
@@ -29,7 +29,12 @@ export function Button({
 }
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-lg border border-border bg-surface', className)} {...props} />;
+  return (
+    <div
+      className={cn('rounded-xl border border-border bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)]', className)}
+      {...props}
+    />
+  );
 }
 
 export function CardHeader({
@@ -44,10 +49,10 @@ export function CardHeader({
   className?: string;
 }) {
   return (
-    <div className={cn('flex items-start justify-between gap-3 px-4 pt-4 pb-2', className)}>
+    <div className={cn('flex items-start justify-between gap-3 px-5 pt-5 pb-3', className)}>
       <div className="min-w-0">
-        <h2 className="text-sm font-semibold text-ink">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-xs text-ink-2">{subtitle}</p>}
+        <h2 className="text-[17px] leading-6 font-semibold text-ink">{title}</h2>
+        {subtitle && <p className="mt-0.5 text-[13px] text-ink-2">{subtitle}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
     </div>
@@ -55,19 +60,19 @@ export function CardHeader({
 }
 
 export function CardBody({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('px-4 pb-4', className)} {...props} />;
+  return <div className={cn('px-5 pb-5', className)} {...props} />;
 }
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+  'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
   {
     variants: {
       tone: {
         neutral: 'bg-surface-2 text-ink-2',
-        accent: 'bg-accent/12 text-accent',
-        good: 'bg-good/12 text-good-ink',
-        warning: 'bg-warning/18 text-warning-ink',
-        critical: 'bg-critical/12 text-critical-ink',
+        accent: 'bg-accent-tint text-accent-strong',
+        good: 'bg-good-tint text-good-ink',
+        warning: 'bg-warning-tint text-warning-ink',
+        critical: 'bg-critical-tint text-critical-ink',
         serious: 'bg-serious/18 text-ink',
         muted: 'bg-transparent text-ink-3 border border-border',
       },
@@ -85,7 +90,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cn(
-        'h-9 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink placeholder:text-ink-3',
+        'h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink placeholder:text-ink-3',
         className,
       )}
       {...props}
@@ -96,7 +101,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
-      className={cn('h-9 rounded-md border border-border bg-surface px-2.5 text-sm text-ink', className)}
+      className={cn('h-10 rounded-lg border border-border bg-surface px-2.5 text-sm text-ink', className)}
       {...props}
     >
       {children}
@@ -115,7 +120,7 @@ export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>)
 export const Th = ({ className, ...props }: HTMLAttributes<HTMLTableCellElement>) => (
   <th
     className={cn(
-      'border-b border-border px-3 py-2 text-left text-xs font-medium tracking-wide text-ink-2 uppercase whitespace-nowrap',
+      'border-b border-border bg-surface-2 px-3 py-2.5 text-left text-xs font-semibold text-ink-2 whitespace-nowrap',
       className,
     )}
     {...props}
@@ -123,5 +128,37 @@ export const Th = ({ className, ...props }: HTMLAttributes<HTMLTableCellElement>
 );
 
 export const Td = ({ className, ...props }: HTMLAttributes<HTMLTableCellElement>) => (
-  <td className={cn('border-b border-border px-3 py-2 align-top', className)} {...props} />
+  <td className={cn('border-b border-line px-3 py-2.5 align-top', className)} {...props} />
 );
+
+const METER_TONE = { accent: 'bg-accent', good: 'bg-good', warning: 'bg-warning', critical: 'bg-critical' } as const;
+export type MeterTone = keyof typeof METER_TONE;
+
+/** A thin progress bar for a part of a whole; the figure itself is always shown as text next to it. */
+export function Meter({
+  value,
+  max,
+  label,
+  tone = 'accent',
+  className,
+}: {
+  value: number;
+  max: number;
+  label: string;
+  tone?: MeterTone;
+  className?: string;
+}) {
+  const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
+  return (
+    <div
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      className={cn('h-1.5 w-full overflow-hidden rounded-full bg-surface-2', className)}
+    >
+      <div className={cn('h-full rounded-full', METER_TONE[tone])} style={{ width: `${pct}%` }} />
+    </div>
+  );
+}

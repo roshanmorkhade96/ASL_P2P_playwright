@@ -40,7 +40,7 @@ export function SignInDialog({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-sm rounded-lg border border-border bg-surface shadow-lg"
+        className="w-full max-w-sm rounded-xl border border-border bg-surface shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center border-b border-border px-4 py-3">

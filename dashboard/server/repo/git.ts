@@ -72,6 +72,31 @@ export async function repoState(root: string): Promise<RepoState> {
   }
 }
 
+/** Branch and web URL only, without `git status`: for views that show the branch or link commits. */
+export async function repoHead(root: string): Promise<{ branch: string | null; remoteUrl: string | null }> {
+  const [branch, remote] = await Promise.all([
+    git(root, ['rev-parse', '--abbrev-ref', 'HEAD']),
+    git(root, ['remote', 'get-url', 'origin']).catch(() => null),
+  ]);
+  return { branch: branch.trim() || null, remoteUrl: remote ? toWebUrl(remote) : null };
+}
+
+const SHARED_TTL_MS = 2000;
+const shared = new Map<string, { at: number; value: Promise<RepoState> }>();
+
+/**
+ * repoState for read-only views (Overview, integrations, header badges): requests that arrive together share one set
+ * of git calls, and the answer is reused for 2 seconds. Anything that stages, reviews or records a run calls repoState
+ * itself, so it always reads git fresh.
+ */
+export function sharedRepoState(root: string, now = Date.now()): Promise<RepoState> {
+  const hit = shared.get(root);
+  if (hit && now - hit.at < SHARED_TTL_MS) return hit.value;
+  const value = repoState(root);
+  shared.set(root, { at: now, value });
+  return value;
+}
+
 /** Paths from `git status --porcelain=v1 -z`; for renames both entries are reported, we keep the new path. */
 export function parsePorcelainZ(out: string): string[] {
   const parts = out.split('\0').filter(Boolean);

@@ -3,19 +3,24 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design tokens. Chart and status colours are the dataviz skill's validated reference palette
- * (series-1 blue; status good / warning / serious / critical), with separately chosen dark steps.
+ * Design tokens, matching the "QA Command Center v2 concept" canvas: Inter for text, Space Grotesk for
+ * headings and figures, indigo accent, cool greys. Chart series stay the dataviz skill's validated
+ * reference palette; status colours are the canvas's, with separately chosen dark steps.
+ * Fonts are self-hosted (@fontsource-variable, imported in main.tsx): the CSP blocks external fonts.
  */
 :root {
   color-scheme: light;
   --page: #f6f7f9;
   --surface: #ffffff;
   --surface-2: #f1f3f6;
-  --border: #e3e6eb;
-  --ink: #191919;
-  --ink-2: #5f6670;
-  --ink-3: #8a9099;
-  --accent: #2370cd;
+  --border: #d9dde3;
+  --line: #e6e9ee;
+  --ink: #15181d;
+  --ink-2: #5a6270;
+  --ink-3: #6b7380;
+  --accent: #3949ab;
+  --accent-strong: #283593;
+  --accent-tint: #e8eaf6;
   --accent-ink: #ffffff;
   --series-1: #257de0;
   --series-2: #f47230;
@@ -23,35 +28,47 @@
   --series-4: #f2a600;
   --series-5: #ee7fac;
   --grid: #e7e7e7;
-  --good: #0aac23;
-  --good-ink: #006c10;
-  --warning: #fbb315;
+  --good: #1e7a46;
+  --good-ink: #1e7a46;
+  --good-tint: #e3f3e9;
+  --warning: #e0a526;
   --warning-ink: #8a5a00;
+  --warning-tint: #fff1d6;
   --serious: #f18a59;
-  --critical: #dc3c3d;
-  --critical-ink: #b42324;
+  --critical: #b3261e;
+  --critical-ink: #b3261e;
+  --critical-tint: #fbe7e5;
 }
 
 .dark {
   color-scheme: dark;
-  --page: #0b0b0b;
-  --surface: #191919;
-  --surface-2: #222222;
-  --border: #303030;
-  --ink: #efefef;
-  --ink-2: #a3a3a3;
-  --ink-3: #7c7c7c;
-  --accent: #338ced;
-  --accent-ink: #0b0b0b;
+  --page: #0d0f13;
+  --surface: #161920;
+  --surface-2: #1f232b;
+  --border: #2e333d;
+  --line: #262a33;
+  --ink: #eef0f3;
+  --ink-2: #a7adb8;
+  --ink-3: #8d94a0;
+  --accent: #8c9eff;
+  --accent-strong: #c5cae9;
+  --accent-tint: #252b4a;
+  --accent-ink: #0d0f13;
   --series-1: #338ced;
   --series-2: #e76624;
   --series-3: #00a888;
   --series-4: #d28e05;
   --series-5: #e24d8b;
   --grid: #303030;
-  --good-ink: #3fd157;
-  --warning-ink: #fbb315;
-  --critical-ink: #f07a7b;
+  --good: #3fb874;
+  --good-ink: #6fd39a;
+  --good-tint: #17301f;
+  --warning: #e0a526;
+  --warning-ink: #f2c260;
+  --warning-tint: #33280f;
+  --critical: #e5534b;
+  --critical-ink: #f28b84;
+  --critical-tint: #3a1a18;
 }
 
 @theme inline {
@@ -59,19 +76,26 @@
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-border: var(--border);
+  --color-line: var(--line);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-tint: var(--accent-tint);
   --color-good: var(--good);
   --color-good-ink: var(--good-ink);
+  --color-good-tint: var(--good-tint);
   --color-warning: var(--warning);
   --color-warning-ink: var(--warning-ink);
+  --color-warning-tint: var(--warning-tint);
   --color-serious: var(--serious);
   --color-critical: var(--critical);
   --color-critical-ink: var(--critical-ink);
-  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --color-critical-tint: var(--critical-tint);
+  --font-sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
 }
 
@@ -87,6 +111,12 @@ body {
   font-family: var(--font-sans);
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 :focus-visible {

@@ -5,6 +5,7 @@ import type { DefectsView, FailureIntelligence, NotificationsView, ReleaseHistor
 import { classify } from '../server/failures/classify.ts';
 import { refreshSignatures } from '../server/failures/store.ts';
 import { normaliseDefectRef } from '../server/defects/defects.ts';
+import { recentChanges } from '../server/executive/changes.ts';
 import { scanNotifications, type NotificationSenders } from '../server/notifications/notifications.ts';
 import { created, start } from './lifecycle-helpers.ts';
 
@@ -291,5 +292,37 @@ describe('release history (Phase 9)', () => {
     ]);
     expect(h.decisions[0]).toMatchObject({ scopeId: 'auth/sign-in', by: 'Lead Person', leadTimeHours: 48 });
     expect(h.decisions[2]).toMatchObject({ decision: 'rejected', superseded: true });
+  });
+});
+
+describe('recent changes (Overview strip)', () => {
+  it('counts what changed in the window from dated records: runs, tests that started or stopped failing, new failures', async () => {
+    const t = await start({ files: FILES });
+    recordRun(t, 'local:1', '2026-12-17T06:00:00Z', [
+      ['RQS-01', 'passed'],
+      ['RQS-02', 'failed', 'Error: Timeout 5000ms exceeded'],
+    ]);
+    recordRun(t, 'local:2', '2026-12-18T09:00:00Z', [
+      ['RQS-01', 'failed', LOCATOR],
+      ['RQS-02', 'passed'],
+      ['RQS-03', 'failed', LOCATOR],
+    ]);
+    const c = recentChanges(t.db, 24, new Date('2026-12-18T12:00:00Z'));
+    expect(c.since).toBe('2026-12-17T12:00:00.000Z');
+    expect(c.runs).toEqual({ count: 1, passed: 1, failed: 2, latestRunId: 'local:2' });
+    // RQS-03 has no result before the window, so it is a new test, not a newly failing one.
+    expect(c.newlyFailing.count).toBe(1);
+    expect(c.newlyFailing.tests[0]).toMatchObject({ caseId: 'RQS-01', runId: 'local:2' });
+    expect(c.fixed.count).toBe(1);
+    expect(c.fixed.tests[0].caseId).toBe('RQS-02');
+    expect(c.approvals).toEqual({ cases: 0, plans: 0, code: 0, changesRequested: 0 });
+    expect(c.releaseDecisions).toEqual({ approved: 0, rejected: 0 });
+
+    const quiet = recentChanges(t.db, 24, new Date('2026-12-25T12:00:00Z'));
+    expect(quiet.runs.count).toBe(0);
+    expect(quiet.newlyFailing.count + quiet.fixed.count + quiet.newFailureGroups.count).toBe(0);
+
+    expect((await t.c('GET', '/api/changes/recent?hours=0')).status).toBe(400);
+    expect((await t.json<{ hours: number }>('GET', '/api/changes/recent?hours=48')).hours).toBe(48);
   });
 });
