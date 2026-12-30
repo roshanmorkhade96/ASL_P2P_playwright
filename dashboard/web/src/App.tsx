@@ -11,6 +11,7 @@ import { href, useRoute } from './lib/router';
 import { cn } from './lib/utils';
 import { NAV } from './nav';
 import { AgentsPage } from './pages/Agents';
+import { AgentRunsPage } from './pages/AgentRuns';
 import { AuditPage } from './pages/Audit';
 import { BuildsPage } from './pages/Builds';
 import { CodeChangesPage } from './pages/CodeChanges';
@@ -86,11 +87,23 @@ function RepoBadge() {
   );
 }
 
+/** "Show all pages": off = the core flow only; the choice is kept in this browser. */
+function useShowAllPages(): [boolean, (on: boolean) => void] {
+  const [showAll, setShowAll] = useState(() => localStorage.getItem('qa-show-all-pages') === 'on');
+  useEffect(() => {
+    localStorage.setItem('qa-show-all-pages', showAll ? 'on' : 'off');
+  }, [showAll]);
+  return [showAll, setShowAll];
+}
+
 function Shell() {
   const route = useRoute();
   const [theme, toggleTheme] = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showAll, setShowAll] = useShowAllPages();
   const current = NAV.find((n) => n.path === route.path) ?? null;
+  // A hidden page stays listed while it is open (reached by a link), so the menu shows where you are.
+  const menu = NAV.filter((n) => showAll || !n.advanced || n.path === route.path);
 
   useEffect(() => {
     document.title = `${current?.label ?? 'Not found'} · QA Command Center`;
@@ -100,6 +113,7 @@ function Shell() {
   if (route.path === '/') page = <OverviewPage />;
   else if (route.path === '/requirements') page = <RequirementsPage params={route.params} />;
   else if (route.path === '/agents') page = <AgentsPage params={route.params} />;
+  else if (route.path === '/agent-runs') page = <AgentRunsPage params={route.params} />;
   else if (route.path === '/workflows') page = <WorkflowsPage params={route.params} />;
   else if (route.path === '/runs') page = <RunsPage params={route.params} />;
   else if (route.path === '/reports') page = <ReportsPage />;
@@ -152,10 +166,10 @@ function Shell() {
           </button>
         </div>
         <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-2 [scrollbar-width:thin]">
-          {NAV.map((item, i) => {
+          {menu.map((item, i) => {
             const Icon = item.icon;
             const active = item.path === route.path;
-            const groupStart = item.group !== 'Home' && NAV[i - 1]?.group !== item.group;
+            const groupStart = item.group !== 'Home' && menu[i - 1]?.group !== item.group;
             return (
               <Fragment key={item.path}>
                 {groupStart && (
@@ -189,6 +203,21 @@ function Shell() {
             );
           })}
         </nav>
+        <label className="flex cursor-pointer items-center gap-2.5 border-t border-border px-6 py-3 text-sm text-ink-2">
+          <input
+            type="checkbox"
+            role="switch"
+            className="h-4 w-4 cursor-pointer accent-[var(--color-accent)]"
+            checked={showAll}
+            onChange={(e) => setShowAll(e.target.checked)}
+          />
+          Show all pages
+          {!showAll && (
+            <span className="ml-auto text-xs text-ink-3" title="Pages hidden from the menu">
+              +{NAV.filter((n) => n.advanced).length}
+            </span>
+          )}
+        </label>
       </aside>
       {menuOpen && (
         <div className="fixed inset-0 z-20 bg-black/30 lg:hidden" onClick={() => setMenuOpen(false)} aria-hidden />

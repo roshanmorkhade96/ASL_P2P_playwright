@@ -46,3 +46,14 @@ Do **not** run Gate 3's `git add`, and do not run Finish step 3. Instead report:
   plan's review history: run `/automate-requirement $ARGUMENTS` again to apply them.
 
 Never commit, push or merge.
+
+## Started from the QA Command Center
+A run started from the dashboard (Automation tab) is unattended, so nobody can answer a prompt. It runs in two
+steps, and the decisions you would ask for become **proposals** in the run's proposals file, which people decide in
+the dashboard:
+- **Step 1 (plan):** Step 0 and Gate 2 steps 1-3 only; the plan becomes one `automation_plan` proposal. No code.
+- **Step 2 (build):** starts only after a person approved that plan in the dashboard (this replaces Gate 2 step 4).
+  Build exactly the approved plan. A changed existing locator, every healer fix (Gate 4) and every case to mark
+  Automated (section 3) are written as proposals and never applied by the run; the dashboard applies each one a
+  person approves.
+The instructions the run receives say exactly which steps apply.

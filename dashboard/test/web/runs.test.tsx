@@ -60,6 +60,7 @@ const CI_OFF: CiImportStatus & { running: boolean } = {
   pending: 0,
   imported: 0,
   recent: [],
+  autoSync: null,
   running: false,
 };
 

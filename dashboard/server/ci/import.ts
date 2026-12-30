@@ -216,7 +216,10 @@ export async function importCiRuns(deps: CiImportDeps, limit = 5): Promise<CiImp
   return out;
 }
 
-export function ciImportStatus(db: Db, configured: { ok: boolean; reason: string | null }): CiImportStatus {
+export function ciImportStatus(
+  db: Db,
+  configured: { ok: boolean; reason: string | null },
+): Omit<CiImportStatus, 'autoSync'> {
   const listedAt = (db.prepare('SELECT MAX(synced_at) AS t FROM ci_run').get() as { t: string | null }).t;
   return {
     configured: configured.ok,

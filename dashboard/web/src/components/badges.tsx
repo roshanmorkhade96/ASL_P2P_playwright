@@ -121,6 +121,7 @@ const WF: Record<string, { tone: BadgeTone; icon: LucideIcon; label: string }> =
   running: { tone: 'accent', icon: Loader2, label: 'Running' },
   waiting_approval: { tone: 'warning', icon: Hand, label: 'Waiting for approval' },
   waiting_user: { tone: 'neutral', icon: MessageSquare, label: 'Waiting for the user' },
+  planned: { tone: 'neutral', icon: Hand, label: 'Wrote an automation plan' },
   ended: { tone: 'muted', icon: Flag, label: 'Ended' },
   unknown: { tone: 'warning', icon: CircleHelp, label: 'Unknown' },
 };

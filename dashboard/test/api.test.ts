@@ -88,7 +88,7 @@ describe('API', () => {
   it('GET /api/health reports the schema', async () => {
     const r = await request(ctx.port(), { path: '/api/health' });
     expect(r.status).toBe(200);
-    expect(r.json()).toMatchObject({ ok: true, schema: '014_intelligence.sql' });
+    expect(r.json()).toMatchObject({ ok: true, schema: '016_agent_proposals.sql' });
   });
 
   it('GET /api/overview returns real case metrics and says what is not available', async () => {
@@ -505,7 +505,7 @@ describe('run history API', () => {
         labels: [],
         start: 1_765_000_000_000,
         stop: 1_765_000_002_000,
-        fullName: 'auth/sign-in.spec.ts › S › SGN-01 requester',
+        fullName: 'auth/sign-in.spec.ts â€º S â€º SGN-01 requester',
       }),
     );
     ctx.ingestor.ingest({ force: true });

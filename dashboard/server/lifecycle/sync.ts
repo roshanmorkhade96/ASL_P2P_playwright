@@ -10,7 +10,9 @@
 //                     started after that change, or case versions first seen after it
 //   case_approval     waiting until every case is approved (unchanged since) or rejected, with at least one approved
 //   automation        running while an /automate-requirement <REQ-ID> run is running; completed when tests name
-//                     approved cases and either such a run finished or every approved case already has a test
+//                     approved cases and either such a run finished or every approved case already has a test;
+//                     waiting for approval while a dashboard run's automation plan or proposals wait for a person
+//                     (or the approved plan waits for its build step)
 //   code_review       waiting until every code file of the requirement that differs from HEAD is approved (its
 //                     current content) and staged; completed at once when they are all committed
 //   quality           completed when a passing quality run checked exactly the reviewed content
@@ -36,6 +38,7 @@ import {
 import { requirementChangeSet, specCaseIds, toReview } from '../automation/changeset.ts';
 import { headOf, isAncestor, workingHash } from '../repo/git-index.ts';
 import { requirementManualState } from '../manual/manual.ts';
+import { proposalSummary } from '../agent-runs/proposal-state.ts';
 import {
   advanceStage,
   canMove,
@@ -86,29 +89,80 @@ export const commandFor: Partial<Record<StageKey, string>> = {
   automation: '/automate-requirement',
 };
 
-export function linkedRuns(db: Db, reqId: string, command?: string): LinkedRun[] {
-  return (
-    db
-      .prepare(
-        `SELECT workflow_id, command, status, status_reason, started_at, ended_at FROM workflow
-         WHERE req_id = ? ${command ? 'AND command = ?' : ''} ORDER BY started_at DESC`,
-      )
-      .all(...(command ? [reqId, command] : [reqId])) as {
-      workflow_id: string;
-      command: string;
-      status: string;
-      status_reason: string | null;
-      started_at: string | null;
-      ended_at: string | null;
-    }[]
-  ).map((r) => ({
-    workflowId: r.workflow_id,
-    command: r.command,
-    status: r.status,
-    statusReason: r.status_reason,
-    startedAt: r.started_at,
-    endedAt: r.ended_at,
-  }));
+/**
+ * The agent runs recorded for a requirement. A workflow comes from the event hook; when the dashboard started it
+ * (agent_run, linked by session), the run's observed process outcome decides how it ended, because a stopped or
+ * crashed process sends no end event. A dashboard run whose events have not arrived yet is listed as running.
+ */
+export function linkedRuns(db: Db, reqId: string, command?: string): (LinkedRun & { agentRunId: string | null })[] {
+  const rows = db
+    .prepare(
+      `SELECT w.workflow_id, w.command, w.status, w.status_reason, w.started_at, w.ended_at,
+         ar.agent_run_id, ar.status AS ar_status, ar.error AS ar_error, ar.ended_at AS ar_ended, ar.phase AS ar_phase
+       FROM workflow w LEFT JOIN agent_run ar ON ar.session_id = w.session_id AND ar.req_id = w.req_id
+       WHERE w.req_id = ? ${command ? 'AND w.command = ?' : ''}
+       UNION ALL
+       SELECT 'agent-run:' || ar.agent_run_id, ar.command, 'running', NULL, ar.started_at, NULL,
+         ar.agent_run_id, ar.status, ar.error, ar.ended_at, ar.phase
+       FROM agent_run ar
+       WHERE ar.req_id = ? ${command ? 'AND ar.command = ?' : ''}
+         AND NOT EXISTS (SELECT 1 FROM workflow w WHERE w.session_id = ar.session_id AND w.req_id = ar.req_id)
+       ORDER BY 5 DESC`,
+    )
+    .all(...(command ? [reqId, command, reqId, command] : [reqId, reqId])) as {
+    workflow_id: string;
+    command: string;
+    status: string;
+    status_reason: string | null;
+    started_at: string | null;
+    ended_at: string | null;
+    agent_run_id: string | null;
+    ar_status: string | null;
+    ar_error: string | null;
+    ar_ended: string | null;
+    ar_phase: string | null;
+  }[];
+  return rows.map((r) => {
+    let status = r.status;
+    let reason = r.status_reason;
+    let endedAt = r.ended_at;
+    if (r.ar_status === 'running') status = 'running';
+    else if (r.ar_status === 'completed' && r.ar_phase === 'plan') {
+      // Step 1 of a dashboard /automate-requirement: it wrote an automation plan, no code. Not a finished automation.
+      status = 'planned';
+      reason = 'Wrote an automation plan for review';
+      endedAt ??= r.ar_ended;
+    } else if (r.ar_status === 'completed') {
+      if (RUNNING.has(status) || status === 'waiting_user') status = 'ended';
+      endedAt ??= r.ar_ended;
+    } else if (r.ar_status === 'interrupted') {
+      // The process outcome is unknown; trust the session's own end event if it came, otherwise it failed.
+      if (status !== 'ended') {
+        status = 'failed';
+        reason = r.ar_error;
+        endedAt ??= r.ar_ended;
+      }
+    } else if (r.ar_status) {
+      // needs_human, failed or cancelled: the stage did not get what it needed from this run.
+      status = 'failed';
+      reason =
+        r.ar_status === 'needs_human'
+          ? 'The run stopped where it needs a person (see Agent runs)'
+          : r.ar_status === 'cancelled'
+            ? 'Stopped from the dashboard'
+            : (r.ar_error ?? 'The run failed');
+      endedAt ??= r.ar_ended;
+    }
+    return {
+      workflowId: r.workflow_id,
+      command: r.command,
+      status,
+      statusReason: reason,
+      startedAt: r.started_at,
+      endedAt,
+      agentRunId: r.agent_run_id,
+    };
+  });
 }
 
 const RUNNING = new Set(['running', 'waiting_approval']);
@@ -372,11 +426,12 @@ function applyRules(
     const covered = approvedIds.filter((id) => named.has(id));
     const runs = linkedRuns(db, reqId, '/automate-requirement');
     const running = runs.some((r) => RUNNING.has(r.status));
-    const finished = runs.some((r) => !RUNNING.has(r.status) && r.status !== 'failed');
+    // 'planned': step 1 of a dashboard run wrote an automation plan; it is not a finished automation.
+    const finished = runs.some((r) => !RUNNING.has(r.status) && r.status !== 'failed' && r.status !== 'planned');
     // Review notes still open: the file's last decision is reject / request changes, its content is unchanged since,
     // and no generator or healer run finished after the decision.
     const lastFix = [...runs, ...linkedRuns(db, reqId, '/heal-tests')]
-      .filter((r) => !RUNNING.has(r.status) && r.status !== 'failed' && r.endedAt)
+      .filter((r) => !RUNNING.has(r.status) && r.status !== 'failed' && r.status !== 'planned' && r.endedAt)
       .reduce((m, r) => (r.endedAt! > m ? r.endedAt! : m), '');
     const openNotes = (
       db
@@ -395,7 +450,33 @@ function applyRules(
       lastFix && finished
         ? covered.filter((id) => ((lastVersion.get(id) as { at: string | null }).at ?? '') > lastFix)
         : [];
+    // Proposals of a dashboard run: the automation plan (Gate 2) and the fixes / case statuses wait for a person.
+    const props = proposalSummary(db, reqId);
+    const planBy = props.plan?.decidedBy ? ` by ${props.plan.decidedBy}` : '';
     if (running) move('automation', 'running', 'The generator is running');
+    else if (props.plan?.status === 'pending')
+      move('automation', 'waiting_approval', 'The automation plan waits for review (Automation tab)');
+    else if (props.plan?.ready)
+      move(
+        'automation',
+        'waiting_approval',
+        `Automation plan approved${planBy}: start step 2 (build) on the Automation tab`,
+      );
+    else if (props.pending.generator)
+      move(
+        'automation',
+        'waiting_approval',
+        `${props.pending.generator} proposal(s) from the generator wait for a decision (Automation tab)`,
+      );
+    else if (
+      runs[0]?.status === 'planned' &&
+      (props.plan?.status === 'rejected' || props.plan?.status === 'changes_requested')
+    )
+      move(
+        'automation',
+        'failed',
+        `The automation plan was ${props.plan.status === 'rejected' ? 'rejected' : 'sent back'}${planBy}: start the generator again`,
+      );
     else if (staleCases.length)
       noteStage(
         db,

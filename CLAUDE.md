@@ -79,7 +79,7 @@ everyone sees, so say so in the case and never assume fixed counts.
 - `npm run cases:check` — every test maps to an approved case; lists cases awaiting automation.
 - Dashboard (`dashboard/`, own `package.json`): `npm run dashboard` (local QA Command Center on 127.0.0.1:4317;
   read-only except its confirmed Run tests control, which `DASHBOARD_RUNS=off` removes; it records runs from `allure-results/`,
-  shows change impact and requirement traceability from git and the case files, groups failures by rule-based signature, and audits approvals; GitHub/Jira only on Refresh, CI results only on Import), `dashboard:dev`, `dashboard:test`, `dashboard:typecheck`, `dashboard:lint`. `npm run dashboard:users -- add <username> --name "<name>" --role test_lead|senior_qa|tester` makes its sign-in accounts (command line only; `-- role <username> <role>` changes a role). Permissions per role are server-checked and a Test Lead can adjust them in Settings; once any account exists, the v1 actions (Run tests, Refresh, Import, connection checks) need sign-in too. It parses cases with
+  shows change impact and requirement traceability from git and the case files, groups failures by rule-based signature, and audits approvals; Jira only on Refresh; GitHub runs and CI results on Refresh/Import and by an hourly update while it runs, `DASHBOARD_CI_SYNC=off` stops it), `dashboard:dev`, `dashboard:test`, `dashboard:typecheck`, `dashboard:lint`. `npm run dashboard:users -- add <username> --name "<name>" --role test_lead|senior_qa|tester` makes its sign-in accounts (command line only; `-- role <username> <role>` changes a role). Permissions per role are server-checked and a Test Lead can adjust them in Settings; once any account exists, the v1 actions (Run tests, Refresh, Import, connection checks) need sign-in too. It parses cases with
   `scripts/case-catalog.mjs`, so keep that parser's exports stable. Root lint ignores `dashboard/`. See `dashboard/README.md`.
 - Jira (not set up yet): set `JIRA_*` in `.env` and the `JIRA_PROJECT` repo variable; until then the Jira
   scripts and the `jira-pr-status.yml` job do nothing. `npm run jira:move -- "<status>" <KEY>` moves a card by hand.
@@ -99,7 +99,11 @@ everyone sees, so say so in the case and never assume fixed counts.
 - Dashboard lifecycle (Requirement Studio, v2): a Test Lead adds a requirement and approves its analysis in the QA
   Command Center, then `/plan-requirement <REQ-ID>` writes `test-plans/<REQ-ID>.md` (Draft) and, after the plan is approved
   in the dashboard, `/write-cases <REQ-ID>` writes Draft cases; once they are approved, `/automate-requirement <REQ-ID>`
-  writes the automation (no `git add`): the code is reviewed in the dashboard (Code Changes & Review), where approval
+  writes the automation (no `git add`). All four commands can also be started from the dashboard (Agent Execution
+  Manager: background `claude -p`, `dontAsk` with a per-command allow-list, so prompts are refused, never answered;
+  `DASHBOARD_AGENTS=off` disables it). There the generator and healer write their gate decisions as proposals: the Gate 2
+  plan (`/automate-requirement` runs as plan, then build after approval), changed locators, fixes and Automated
+  status. People approve each one in the dashboard, which applies it; never treat a proposal as approved. The rest of this step: the code is reviewed in the dashboard (Code Changes & Review), where approval
   after a passing quality run stages exactly the reviewed content. `/heal-tests <REQ-ID>` heals that requirement's tests.
   The Suite Control Center runs suites only through the guarded Run tests, and once accounts exist it refuses to run
   unreviewed code under `tests/` or `src/`; the requirement's Build stage waits for a person to commit the reviewed code. Approvals for these happen in the dashboard (it writes the

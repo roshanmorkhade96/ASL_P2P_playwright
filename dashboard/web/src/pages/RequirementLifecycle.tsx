@@ -53,6 +53,7 @@ import { cn, formatDateTime, timeAgo } from '../lib/utils';
 import { StageBadge } from '../components/StageBadge';
 import { DiffView } from '../components/DiffView';
 import { LockedNote, RequestChange } from './ChangeRequests';
+import { AgentCommandControl } from '../components/AgentRunControl';
 
 const errText = (err: unknown) => (err instanceof ApiError ? err.message : String(err));
 const textArea = 'w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-3';
@@ -113,8 +114,8 @@ export function AgentRuns({ runs, command }: { runs: LinkedAgentRun[]; command: 
   if (!runs.length)
     return (
       <p className="text-sm text-ink-2">
-        No <code>{command.split(' ')[0]}</code> run recorded for this requirement yet. Run it in Claude Code; it appears
-        here as soon as the event hook records it.
+        No <code>{command.split(' ')[0]}</code> run recorded for this requirement yet. Start it above, or run it in
+        Claude Code; it appears here as soon as the event hook records it.
       </p>
     );
   return (
@@ -125,6 +126,7 @@ export function AgentRuns({ runs, command }: { runs: LinkedAgentRun[]; command: 
             <Bot className="h-4 w-4 text-ink-2" aria-hidden />
             <span className="font-mono text-xs">{r.command}</span>
             <WorkflowBadge status={r.status} title={r.statusReason} />
+            {r.agentRunId && <Badge tone="accent">started from the dashboard</Badge>}
             <span className="text-xs text-ink-3">
               {r.startedAt ? `started ${timeAgo(r.startedAt)}` : ''}
               {r.endedAt ? ` · ended ${timeAgo(r.endedAt)}` : ''}
@@ -364,11 +366,12 @@ export function PlanPanel({ detail, onDone }: { detail: RequirementDetail; onDon
                   {p.approvedVersion}. Case generation is blocked until it is restored or reviewed again.
                 </p>
               )}
+              <AgentCommandControl reqId={detail.reqId} command="/plan-requirement" />
               {!p.exists && (
                 <div className="space-y-2 rounded-md border border-dashed border-border p-3 text-sm">
                   {detail.stages.find((s) => s.key === 'analysis')?.status === 'completed' ? (
                     <p>
-                      Run in Claude Code: <CopyCommand command={p.command} />
+                      Or run it in Claude Code: <CopyCommand command={p.command} />
                     </p>
                   ) : (
                     <p className="text-ink-2">The analysis must be approved first (Analysis tab).</p>
@@ -671,11 +674,12 @@ export function CasesPanel({ detail, onDone }: { detail: RequirementDetail; onDo
                   </p>
                 )}
                 {gen?.status === 'blocked' && gen.note && <p className="text-sm text-critical-ink">{gen.note}</p>}
+                <AgentCommandControl reqId={detail.reqId} command="/write-cases" />
                 {v.cases.length === 0 && (
                   <div className="rounded-md border border-dashed border-border p-3 text-sm">
                     {planApproved ? (
                       <p>
-                        Run in Claude Code: <CopyCommand command={v.command} />
+                        Or run it in Claude Code: <CopyCommand command={v.command} />
                       </p>
                     ) : (
                       <p className="text-ink-2">The test plan must be approved first (Test plan tab).</p>

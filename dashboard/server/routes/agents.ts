@@ -30,6 +30,7 @@ export interface AgentRouteDeps {
     lifecycle: [{ kind: string; at: string; reqId: string }];
     manual: [{ kind: string; at: string }];
     notifications: [{ kind: string; at: string; created: number }];
+    agents: [{ kind: string; at: string; id: string; reqId: string }];
   }>;
 }
 
@@ -154,6 +155,8 @@ export function agentRoutes(app: Express, deps: AgentRouteDeps) {
     deps.runEvents?.on('manual', onManual);
     const onNotifications = (n: { kind: string; at: string; created: number }) => send('notifications', n);
     deps.runEvents?.on('notifications', onNotifications);
+    const onAgents = (a: { kind: string; at: string; id: string; reqId: string }) => send('agents', a);
+    deps.runEvents?.on('agents', onAgents);
     const beat = setInterval(() => res.write(`: heartbeat ${new Date().toISOString()}\n\n`), HEARTBEAT_MS);
     req.on('close', () => {
       clearInterval(beat);
@@ -162,6 +165,7 @@ export function agentRoutes(app: Express, deps: AgentRouteDeps) {
       deps.runEvents?.off('lifecycle', onLifecycle);
       deps.runEvents?.off('manual', onManual);
       deps.runEvents?.off('notifications', onNotifications);
+      deps.runEvents?.off('agents', onAgents);
     });
   });
 }

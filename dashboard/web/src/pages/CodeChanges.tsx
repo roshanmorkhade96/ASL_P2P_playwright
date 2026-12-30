@@ -16,6 +16,8 @@ import type {
   AutomationView,
 } from '@shared/types';
 import { DiffView, type DiffMode } from '../components/DiffView';
+import { AgentProposals } from '../components/AgentProposals';
+import { AgentCommandControl } from '../components/AgentRunControl';
 import { AsyncView, EmptyState, Freshness } from '../components/states';
 import {
   Badge,
@@ -675,10 +677,24 @@ export function AutomationPanel({ detail }: { detail: RequirementDetail }) {
                 actions={<Freshness state={state} />}
               />
               <CardBody className="space-y-3">
+                <AgentCommandControl reqId={reqId} command="/automate-requirement" />
                 <p className="text-sm">
-                  Run in Claude Code: <CopyCommand command={v.command} />
+                  Or run it in Claude Code: <CopyCommand command={v.command} />
                 </p>
                 <AgentRuns runs={v.runs} command={v.command} />
+              </CardBody>
+            </Card>
+
+            <Card>
+              <CardHeader
+                title="Agent proposals"
+                subtitle="What the generator and healer, started from here, hand to a person: the automation plan (Gate 2), fixes (Gate 4), changed existing locators and cases to mark Automated. Nothing is applied until someone approves it."
+              />
+              <CardBody>
+                <AgentProposals
+                  reqId={reqId}
+                  emptyText="No proposals yet. They appear when a generator or healer run started from here ends."
+                />
               </CardBody>
             </Card>
 
@@ -805,8 +821,9 @@ export function AutomationPanel({ detail }: { detail: RequirementDetail }) {
                 ) : (
                   v.failuresFromRun && <p className="text-sm text-good-ink">No failures in that run.</p>
                 )}
+                <AgentCommandControl reqId={reqId} command="/heal-tests" />
                 <p className="text-sm">
-                  Diagnose and propose fixes in Claude Code: <CopyCommand command={v.healCommand} />
+                  Or diagnose and propose fixes in Claude Code: <CopyCommand command={v.healCommand} />
                 </p>
                 <AgentRuns runs={v.healRuns} command={v.healCommand} />
               </CardBody>

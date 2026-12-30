@@ -5,6 +5,7 @@ import {
   Bot,
   ClipboardCheck,
   ClipboardList,
+  Cpu,
   FileCode2,
   FileText,
   Crosshair,
@@ -32,6 +33,8 @@ export interface NavItem {
   group: NavGroup;
   /** One line under the page title saying what the page is for. */
   hint: string;
+  /** Hidden from the menu unless "Show all pages" is on (the page itself still opens by its address). */
+  advanced?: boolean;
   /** Phase that builds this page; undefined = available now. */
   phase?: number;
   /** What the page will show and what it needs, for the not-built-yet page. */
@@ -54,7 +57,16 @@ export const NAV: NavItem[] = [
     hint: 'From a new requirement to approved, automated cases',
   },
   {
+    path: '/agent-runs',
+    advanced: true,
+    label: 'Agent Execution Manager',
+    icon: Cpu,
+    group: 'Lifecycle',
+    hint: 'Agent runs started from the dashboard: live status, logs and history',
+  },
+  {
     path: '/agents',
+    advanced: true,
     label: 'AI Agent Operations',
     icon: Bot,
     group: 'Lifecycle',
@@ -62,6 +74,7 @@ export const NAV: NavItem[] = [
   },
   {
     path: '/workflows',
+    advanced: true,
     label: 'Agent Workflow Timeline',
     icon: Workflow,
     group: 'Lifecycle',
@@ -76,6 +89,7 @@ export const NAV: NavItem[] = [
   },
   {
     path: '/code',
+    advanced: true,
     label: 'Code Changes & Review',
     icon: FileCode2,
     group: 'Lifecycle',
@@ -111,6 +125,7 @@ export const NAV: NavItem[] = [
   },
   {
     path: '/reports',
+    advanced: true,
     label: 'Reports & Analytics',
     icon: BarChart3,
     group: 'Results',
@@ -118,6 +133,7 @@ export const NAV: NavItem[] = [
   },
   {
     path: '/github',
+    advanced: true,
     label: 'GitHub Activity',
     icon: GitPullRequest,
     group: 'Insights',
@@ -125,6 +141,7 @@ export const NAV: NavItem[] = [
   },
   {
     path: '/impact',
+    advanced: true,
     label: 'Change Impact',
     icon: Crosshair,
     group: 'Insights',
@@ -139,6 +156,7 @@ export const NAV: NavItem[] = [
   },
   {
     path: '/failures',
+    advanced: true,
     label: 'Failure Intelligence',
     icon: ShieldAlert,
     group: 'Insights',
@@ -146,12 +164,20 @@ export const NAV: NavItem[] = [
   },
   {
     path: '/audit',
+    advanced: true,
     label: 'Audit & Approvals',
     icon: ClipboardCheck,
     group: 'Admin',
     hint: 'Who approved what, and when',
   },
-  { path: '/notifications', label: 'Notifications', icon: Bell, group: 'Admin', hint: 'Alerts and who gets them' },
+  {
+    path: '/notifications',
+    advanced: true,
+    label: 'Notifications',
+    icon: Bell,
+    group: 'Admin',
+    hint: 'Alerts and who gets them',
+  },
   {
     path: '/settings',
     label: 'Settings & Integrations',

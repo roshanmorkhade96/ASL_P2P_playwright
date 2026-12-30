@@ -13,6 +13,12 @@ commands use Step 0 below and never approve anything themselves. An approved pla
 change request approved in the dashboard; when that leaves a plan "Changes requested" or cases "Needs-update", the
 next `/plan-requirement` or `/write-cases` run reads the request from the plan's `## Review history`.
 
+Runs started from the QA Command Center (Agent Execution Manager) are unattended: no one can answer a gate's
+question there. For `/automate-requirement` and `/heal-tests` the dashboard is the gate instead. Gate 2's plan, Gate 4's
+fixes, changed existing locators and marking cases Automated are written as proposals, and a person decides each one in the
+dashboard; the dashboard applies what was approved. Gate 3 is Code Changes & Review. The run's instructions say which
+steps apply. Such a run never treats its own proposal as approved.
+
 ## Step 0 — Clean baseline
 
 1. Run `git status --porcelain`. The git **index** is the "last approved" state: `git diff` (working tree vs

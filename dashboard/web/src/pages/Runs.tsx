@@ -1,4 +1,4 @@
-import { AlertTriangle, CloudDownload, ExternalLink, Play, ShieldAlert, Square } from 'lucide-react';
+import { AlertTriangle, CloudDownload, ExternalLink, Play, RefreshCw, ShieldAlert, Square } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type {
   CiImportResult,
@@ -45,6 +45,21 @@ function CiImportPanel({ onImported }: { onImported: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [last, setLast] = useState<CiImportResult[] | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  // The scheduled update imports runs in the background: show its result when it does.
+  useRunsReload(state.reload);
+  const refresh = async () => {
+    setRefreshing(true);
+    setError(null);
+    try {
+      await apiPost('/api/github/sync');
+      state.reload();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : String(err));
+    } finally {
+      setRefreshing(false);
+    }
+  };
   const run = async () => {
     setBusy(true);
     setError(null);
@@ -63,7 +78,7 @@ function CiImportPanel({ onImported }: { onImported: () => void }) {
     <Card>
       <CardHeader
         title="Results from GitHub Actions"
-        subtitle="Imported on request from the report artifacts of finished workflow runs"
+        subtitle="Imported from the report artifacts of finished workflow runs: automatically, or on request"
       />
       <AsyncView state={state}>
         {(s) =>
@@ -80,19 +95,42 @@ function CiImportPanel({ onImported }: { onImported: () => void }) {
                   <span className="font-medium tabular-nums">{s.imported}</span> CI run(s) in the history ·{' '}
                   <span className="font-medium tabular-nums">{s.pending}</span> finished run(s) not looked at yet
                 </span>
+                <Button
+                  size="sm"
+                  onClick={() => void refresh()}
+                  disabled={refreshing || busy || s.running}
+                  title="List the newest workflow runs from GitHub"
+                >
+                  <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} aria-hidden />
+                  {refreshing ? 'Refreshing…' : 'Refresh from GitHub'}
+                </Button>
                 <Button size="sm" onClick={() => void run()} disabled={busy || s.running || s.pending === 0}>
                   <CloudDownload className="h-3.5 w-3.5" aria-hidden />
                   {busy || s.running ? 'Importing…' : `Import the next ${Math.min(5, s.pending) || 5}`}
                 </Button>
               </div>
+              {s.autoSync ? (
+                <p className="text-xs text-ink-2">
+                  Updates automatically every {s.autoSync.intervalMinutes} minutes while the dashboard runs
+                  {s.autoSync.lastAt ? (
+                    <>
+                      {' '}
+                      · last {formatDateTime(s.autoSync.lastAt)}:{' '}
+                      <span className={s.autoSync.lastOk === false ? 'text-critical-ink' : undefined}>
+                        {s.autoSync.lastMessage}
+                      </span>
+                    </>
+                  ) : null}
+                  {s.autoSync.nextAt ? <> · next {formatDateTime(s.autoSync.nextAt)}</> : null}
+                </p>
+              ) : (
+                <p className="text-xs text-ink-2">Automatic updates are off (DASHBOARD_CI_SYNC=off).</p>
+              )}
               <p className="text-xs text-ink-2">
                 {s.listedAt ? (
-                  <>
-                    Works from the workflow runs listed by the last GitHub Refresh ({formatDateTime(s.listedAt)}).
-                    Refresh on GitHub Activity to see newer runs.
-                  </>
+                  <>Works from the workflow runs listed by the last GitHub Refresh ({formatDateTime(s.listedAt)}).</>
                 ) : (
-                  <>No workflow run listed yet: click Refresh on GitHub Activity first.</>
+                  <>No workflow run listed yet: click Refresh from GitHub first.</>
                 )}{' '}
                 Downloads only (GET); screenshots and traces stay in GitHub, until the artifact expires.
               </p>

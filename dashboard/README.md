@@ -21,16 +21,16 @@ npm run dashboard           # builds the UI and serves everything on http://127.
 For development, `npm run dashboard:dev` runs the API with `--watch` on 4317 and the Vite dev server on
 http://127.0.0.1:5173, which forwards `/api` to the API.
 
-| Root script                   | What it does                                                 |
-| ----------------------------- | ------------------------------------------------------------ |
-| `npm run dashboard`           | Build the UI, then start the server (single startup command) |
-| `npm run dashboard:install`   | `npm ci` in `dashboard/`                                     |
-| `npm run dashboard:dev`       | API (watch mode) + Vite dev server                           |
-| `npm run dashboard:build`     | Build the UI into `dashboard/dist/` (git-ignored)            |
-| `npm run dashboard:start`     | Start the server with the last build                         |
+| Root script                   | What it does                                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `npm run dashboard`           | Build the UI, then start the server (single startup command)                                                             |
+| `npm run dashboard:install`   | `npm ci` in `dashboard/`                                                                                                 |
+| `npm run dashboard:dev`       | API (watch mode) + Vite dev server                                                                                       |
+| `npm run dashboard:build`     | Build the UI into `dashboard/dist/` (git-ignored)                                                                        |
+| `npm run dashboard:start`     | Start the server with the last build                                                                                     |
 | `npm run dashboard:test`      | Vitest: server (API, database, parsing, security, event hook, ingest, CI import) and web components (`test/web/`, jsdom) |
-| `npm run dashboard:typecheck` | `tsc --noEmit` for server, web and tests                     |
-| `npm run dashboard:lint`      | oxlint (type-aware) with `dashboard/oxlint.config.json`      |
+| `npm run dashboard:typecheck` | `tsc --noEmit` for server, web and tests                                                                                 |
+| `npm run dashboard:lint`      | oxlint (type-aware) with `dashboard/oxlint.config.json`                                                                  |
 
 Needs Node.js 22.18 or later (the server runs TypeScript directly and uses the built-in `node:sqlite`).
 
@@ -158,14 +158,23 @@ server: `npm run allure:open`. Evidence files are served only from `allure-resul
 artifacts a recorded run references, and only with image, video, trace (download) or text types.
 
 **Known limits:** runs are recorded only while the dashboard is running; a run that finished while it was stopped
-is picked up at the next start only if `allure-results/` still holds it. CI runs are imported on request: see
+is picked up at the next start only if `allure-results/` still holds it. CI runs are imported every hour and on request: see
 [CI results](#ci-results-from-github-actions-phase-7). Failure grouping: see
 [Failures, analytics and audit](#failures-analytics-and-audit-phase-6).
 
 ### CI results from GitHub Actions (Phase 7)
 
-**Results from GitHub Actions** on Test Execution Center imports CI runs into the same run history, only when you
-click **Import the next 5**. Nothing is imported when a page loads.
+**Results from GitHub Actions** on Test Execution Center imports CI runs into the same run history. Nothing is
+imported when a page loads.
+
+- **Scheduled update:** while the dashboard runs, it does a GitHub Refresh and imports every new run about 10 seconds
+  after start (which catches up on what ran while it was stopped) and then every hour. One update imports up to 100
+  runs; the rest wait for the next one. It is audited as **System (scheduled)** (`github.sync`, and `ci.import` when
+  there was something to import), open pages update live, and the panel shows the last and next update.
+  `DASHBOARD_CI_SYNC=off` turns it off; `DASHBOARD_CI_SYNC_MINUTES` (15 or more, default 60) changes the interval.
+  It skips a turn while an import is running, and it needs no sign-in (it reads GitHub only).
+- **On request:** **Refresh from GitHub** (on the panel, or on GitHub Activity) lists the newest runs, and **Import the
+  next 5** imports them. Both need a person with the permission once accounts exist.
 
 - It works from the workflow runs that the last **Refresh** on GitHub Activity listed. For each finished run not seen
   yet, it lists the run's artifacts and downloads the per-browser report artifacts (`daily-chromium`,
@@ -200,12 +209,12 @@ since it left the default branch, or for one commit. Every row says why it is li
 
 | Level                | Rule                                                                                                                                  |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Changed directly     | the test's own lines changed (lines outside every test, such as imports or `beforeEach`, count for every test in the spec)             |
+| Changed directly     | the test's own lines changed (lines outside every test, such as imports or `beforeEach`, count for every test in the spec)            |
 | Case text changed    | the changed lines fall inside the case's block in its case file                                                                       |
 | Uses changed member  | the spec reaches the changed file and names a changed method, locator, fixture or export (or a member that uses one), matched by name |
 | Requirement changed  | the changed lines fall in a `## ` section of a requirement snapshot that the case file's header cites                                 |
 | Reaches changed file | the spec reaches the file through imports and fixtures, but names none of the changed members                                         |
-| Framework-wide       | `playwright.config.ts`, `package.json` dependencies, `tsconfig.json`, `src/config/` or fixture setup changed                        |
+| Framework-wide       | `playwright.config.ts`, `package.json` dependencies, `tsconfig.json`, `src/config/` or fixture setup changed                          |
 
 The path from a spec to a file follows import statements (tsconfig aliases resolved) and fixtures: the fixture names a
 test destructures, the fixtures those depend on, and the page objects they construct. A constructor line resolves to
@@ -231,7 +240,7 @@ issues and every referenced key (GET only, audited).
 
 ## Failures, analytics and audit (Phase 6)
 
-**Failure Intelligence.** Every failed or broken result gets a *signature*. Results with the same signature are the
+**Failure Intelligence.** Every failed or broken result gets a _signature_. Results with the same signature are the
 same failure. Signatures are assigned when a run is recorded, and again at every start, which also backfills older
 runs. Grouping and categories are recomputed in full each time, so a rule change or a re-recorded run never leaves
 stale counts.
@@ -313,13 +322,13 @@ files, builds, runs and the release decision to it. The same document (same SHA-
 The requirement page has tabs: **Overview**, **Analysis**, **Test plan**, **Test cases** and **Timeline**. Agents are
 started by a person in Claude Code; the dashboard follows them through the event hook and holds every approval.
 
-| Step | Who | What happens |
-| ---- | --- | ------------ |
-| Analysis | Test Lead | Reads the extracted text, adds clarifications, **Approve for planning**: writes `requirements/<REQ-ID>.md` |
-| Planning | Planner agent | `/plan-requirement <REQ-ID>` writes `test-plans/<REQ-ID>.md` (Status Draft) |
-| Plan approval | Test Lead (Senior QA comments) | Approve, request changes, reject or comment on the version on screen |
-| Case generation | Test Case Writer agent | `/write-cases <REQ-ID>` writes Draft cases with `Requirement: <REQ-ID>` and `Criticality` |
-| Case approval | Test Lead (Senior QA comments) | One by one or in bulk: approve, reject (Deprecated), request changes, comment |
+| Step            | Who                            | What happens                                                                                               |
+| --------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Analysis        | Test Lead                      | Reads the extracted text, adds clarifications, **Approve for planning**: writes `requirements/<REQ-ID>.md` |
+| Planning        | Planner agent                  | `/plan-requirement <REQ-ID>` writes `test-plans/<REQ-ID>.md` (Status Draft)                                |
+| Plan approval   | Test Lead (Senior QA comments) | Approve, request changes, reject or comment on the version on screen                                       |
+| Case generation | Test Case Writer agent         | `/write-cases <REQ-ID>` writes Draft cases with `Requirement: <REQ-ID>` and `Criticality`                  |
+| Case approval   | Test Lead (Senior QA comments) | One by one or in bulk: approve, reject (Deprecated), request changes, comment                              |
 
 - **Real progress only.** A stage shows Running while a `/plan-requirement` or `/write-cases` run for that REQ-ID is
   running (the hook records the REQ-ID argument, never prompt text). The plan tab lists the sections the planner
@@ -347,17 +356,17 @@ time, with a reason. Limits the server enforces:
 - approvals (analysis, plan, cases, change requests) can go to Senior QA but **never to a Tester**;
 - only Test Leads change permissions; accounts and roles are changed on the command line only.
 
-| Permission | Default |
-| ---------- | ------- |
-| Requirements (add, new version, edit, pause/cancel) | Test Lead |
-| Approve analysis, plan, cases, change requests | Test Lead |
-| Comment on plans and cases | Test Lead, Senior QA |
-| Approve, reject or request changes on code (v2 Phase 4) | Test Lead (can be given to Senior QA) |
-| Run quality checks (v2 Phase 4) | Test Lead, Senior QA (can be given to Tester) |
-| Request a change | everyone |
-| Start and cancel test runs | everyone |
-| Import CI results; Refresh GitHub/Jira; check connections | Test Lead, Senior QA |
-| Change role permissions | Test Lead |
+| Permission                                                | Default                                       |
+| --------------------------------------------------------- | --------------------------------------------- |
+| Requirements (add, new version, edit, pause/cancel)       | Test Lead                                     |
+| Approve analysis, plan, cases, change requests            | Test Lead                                     |
+| Comment on plans and cases                                | Test Lead, Senior QA                          |
+| Approve, reject or request changes on code (v2 Phase 4)   | Test Lead (can be given to Senior QA)         |
+| Run quality checks (v2 Phase 4)                           | Test Lead, Senior QA (can be given to Tester) |
+| Request a change                                          | everyone                                      |
+| Start and cancel test runs                                | everyone                                      |
+| Import CI results; Refresh GitHub/Jira; check connections | Test Lead, Senior QA                          |
+| Change role permissions                                   | Test Lead                                     |
 
 Every change is kept in `permission_change` (append-only) and the audit log. A changed role applies on the person's
 next request.
@@ -368,7 +377,7 @@ need a signed-in person with the permission (401 / 403), and the audit log recor
 "dashboard-user".
 
 **Change requests** (tab **Change requests** on a requirement; **Request a change** on the plan and on each case). An
-approved plan or case is locked. Anyone with *Request a change* names the version they looked at, gives a reason, and
+approved plan or case is locked. Anyone with _Request a change_ names the version they looked at, gives a reason, and
 may propose the full new text (a diff is shown). A Test Lead approves or rejects (rejecting needs a reason); the
 requester may withdraw. On approval:
 
@@ -451,7 +460,7 @@ data, and its latest result per browser (from the latest run that ran it), linke
 Test Execution Center. The execution history lists every run that ran the suite, with trigger, workflow, who started
 it, build, browsers and this suite's results.
 
-**Running.** *Execute suite* and *Execute selected* open Run tests with those cases ticked; nothing runs from the suite
+**Running.** _Execute suite_ and _Execute selected_ open Run tests with those cases ticked; nothing runs from the suite
 page. Only Approved or Automated cases with a test can be ticked. Run tests keeps v1's rules (choose the browser,
 preview the exact tests, confirm each test that changes shared demo data) and adds a **code-review gate**: once any
 account exists, a run is refused while any code file under `tests/` or `src/` differs from the last commit and is not
@@ -466,8 +475,8 @@ The trigger is named from the imported Actions run: scheduled (cron), manual (wo
 or the dashboard / a local command. The application version comes from the runtime the runs record (v2 Phase 7). The run list
 and run detail show the build.
 
-**Stages.** *Build* completes when the requirement's reviewed code is committed (by a person; the dashboard never
-commits): the build commit is recorded. *CI execution* completes when GitHub Actions runs on that commit or a later one
+**Stages.** _Build_ completes when the requirement's reviewed code is committed (by a person; the dashboard never
+commits): the build commit is recorded. _CI execution_ completes when GitHub Actions runs on that commit or a later one
 (in this clone's history) ran every approved or automated case of the requirement and the latest result of each passed;
 it fails, naming the cases, when the latest CI result of one failed, and completes again after a passing run. Local runs
 do not count as CI.
@@ -485,7 +494,7 @@ until it is added (or the policy includes High priority).
 **Policy.** A Test Lead (`manual.policy`) sets the percent, eligibility, the selection rules, the due time and when
 evidence is required, with a reason. Every change is kept and audited; a sample keeps the policy it was calculated with.
 
-**Sample.** Someone with `manual.assign` (Test Lead; Senior QA if granted) clicks *Calculate sample* for a requirement
+**Sample.** Someone with `manual.assign` (Test Lead; Senior QA if granted) clicks _Calculate sample_ for a requirement
 (only after its CI execution stage completed) or a suite. Selection, each with its recorded reason: cases failing in
 their latest automation run; at least one case per feature; then up to the required count, preferring cases affected
 by changed files (Change Impact of uncommitted and branch changes; framework-wide reach is not counted) and High
@@ -495,7 +504,7 @@ is kept as superseded with its results. If the eligible cases change later, the 
 
 **Assignment and the tester's task.** Tasks are assigned to accounts that may perform manual validation
 (`manual.execute`), due after the policy's days. The assignee sees the case's starting point, steps, expected result and
-data impact, starts the task, records *Passed*, *Failed* or *Blocked* with the actual result, environment, notes and a
+data impact, starts the task, records _Passed_, _Failed_ or _Blocked_ with the actual result, environment, notes and a
 defect reference, and attaches evidence. Only the assignee records results and evidence; the time and the person come
 from the server. **The automation result is hidden** (on the task, the scope page and the suite's case list) from anyone
 who cannot assign until a manual result exists. Results are append-only: a retest adds a new one, the latest counts.
@@ -516,8 +525,8 @@ result, blocked checks), `BLOCKED – MANUAL VALIDATION FAILED`, `BLOCKED – RE
 the badge names the most serious. "Ready" with an exception says so. This is technical readiness; the final release approval is a separate decision
 (v2 Phase 8, below).
 
-**Stages.** *Manual validation* completes when every case of the open sample has a result that is not Blocked (or none
-was required); it runs while results come in. *Result reconciliation* completes when no failure or mismatch is left
+**Stages.** _Manual validation_ completes when every case of the open sample has a result that is not Blocked (or none
+was required); it runs while results come in. _Result reconciliation_ completes when no failure or mismatch is left
 without an authorized exception, and fails, naming the cases, otherwise.
 
 **Evidence** is stored under `.dashboard/evidence/<task>/` with a server-chosen name: png, jpg, gif, webp, pdf, txt, log,
@@ -545,13 +554,13 @@ so CI runs carry the versions of the runner. Runs from before this have no runti
 place), and separately the latest scheduled (cron), manual (workflow_dispatch), push and pull-request run, each with
 workflow, run ID and attempt, trigger, actor, branch, commit, start, completion (not completed while it runs), duration,
 status and conclusion, its artifacts, the Actions link, and the imported results with their build and environment (or
-"Results not imported" with the import's outcome). CI data is as fresh as the last GitHub Refresh; results come from
-Import in the Test Execution Center.
+"Results not imported" with the import's outcome). CI data is as fresh as the last GitHub Refresh (at most an hour old while the
+dashboard runs); results come from the scheduled update or Import in the Test Execution Center.
 
 **Cron tracking.** Active `schedule:` entries in `.github/workflows/*.yml` (commented-out ones are ignored) with the
-last and next due time (UTC) and a state: *On time* (the last scheduled run started within an hour of its time),
-*Late* (started more than an hour late, or due and not started within 3 hours), *Missed* (no run since it was due, as of
-a refresh made after that time), *No data* (GitHub not refreshed since it was due), *Unknown* (cron not readable).
+last and next due time (UTC) and a state: _On time_ (the last scheduled run started within an hour of its time),
+_Late_ (started more than an hour late, or due and not started within 3 hours), _Missed_ (no run since it was due, as of
+a refresh made after that time), _No data_ (GitHub not refreshed since it was due), _Unknown_ (cron not readable).
 
 **Build trends.** The last 10 builds with a recorded run, newest first: tests, passed, failed, skipped, pass rate,
 duration (sum of its executions), failures per browser project, the application release, and marks for uncommitted
@@ -563,7 +572,7 @@ Unchanged; features (case folder, else the spec folder) labelled Improved, Regre
 overall verdict (Regressed when anything newly fails). Warnings are shown instead of a silent comparison when the
 builds ran different browser projects, one is a partial run (under half the tests of the other), a run was interrupted,
 environments or application releases differ, or the code was uncommitted; builds that share no browser or no test are
-marked *Not comparable*.
+marked _Not comparable_.
 
 **Browsers and environments.** Browser | Version | Build | Environment | Status per run and browser project for the
 last 30 runs, with Playwright, Node, OS, viewport and release, and the failures per browser project over the last 10
@@ -588,7 +597,7 @@ decision for a suite (Suite Control Center) or a requirement (Manual Validation 
   as **RELEASE APPROVAL OUTDATED** with the reason. States: Not ready for approval, Approval pending, Approved,
   Rejected, Outdated.
 - Signing in is always required (no open mode without accounts): a decision must name a real person.
-- **Stage 14.** A requirement's *Final release approval* stage waits for approval once reconciliation completed, is
+- **Stage 14.** A requirement's _Final release approval_ stage waits for approval once reconciliation completed, is
   completed by an approval and failed by a rejection (a later approval completes it). Once completed it is final; a
   change needs a new requirement version.
 
@@ -652,24 +661,93 @@ can affect". Two builds on the same commit differ only in uncommitted changes, w
 **Release history** (Build & CI Intelligence): the decisions Test Leads recorded, with totals (approved, rejected,
 superseded, still the latest), per month, and the median time from a build first being seen to its approval.
 
+## Agent Execution Manager
+
+The Test plan, Test cases and Automation tabs of a requirement have a **Start** button that runs
+`/plan-requirement`, `/write-cases`, `/automate-requirement` or `/heal-tests` for that requirement in Claude Code on this
+machine, in the background. **Agent Execution Manager** (Lifecycle menu) lists every such run. Running the same commands in Claude Code yourself still works, and both kinds of run are
+tracked the same way.
+
+- **When it may start**: the requirement is active, and its stage is next. The planner needs an approved analysis and
+  no plan waiting for review. The case writer needs the plan approved and unchanged since, and either no cases yet
+  or cases sent back with "request changes". The generator needs every case reviewed, and no automation plan or
+  proposal of its own still waiting for a decision. The healer needs automated tests, and none of its earlier fixes
+  still waiting. The server checks this (`server/agent-runs/commands.ts`), and the button says why it is disabled.
+- **Who may start it**: a signed-in person with `agents.start`. By default that is a Test Lead or Senior QA; a Test
+  Lead can grant it to Testers in Settings. Runs always need sign-in, even before any other action does.
+- **What runs**: a fixed argument list with no shell. The only inputs are the command name and a validated REQ-ID.
+  Claude Code runs with `--permission-mode dontAsk`, `--strict-mcp-config` (only the Playwright MCP server) and a
+  per-command allow-list:
+  - Both commands may read the repository, start subagents, use read-only git and browse the live app (no
+    `browser_run_code_unsafe`).
+  - The planner may write only `test-plans/<REQ-ID>.md`.
+  - The case writer may write only under `test-cases/`, and may run `npm run cases:check`.
+  - The generator's step 1 may write only its proposals file. Step 2 may write under `tests/` and `src/` (never
+    `test-cases/`), run typecheck, lint, `cases:check` and `npx playwright test`, and use the generator's MCP tools
+    except `generator_write_test`, so that specs go through Write/Edit and the spec hook.
+  - The healer may run tests, typecheck and `cases:check`, and write only its proposals file.
+  - The approval hooks still run.
+- **Nothing is answered for you**: any tool outside the allow-list, and every "ask" from a gate hook, is refused and
+  recorded.
+  - The run is marked **Needs a person** when a write, a question or a gate hook was refused, or when the agent ends
+    with a "Needs a person" section.
+  - Other refused calls (an `ls`, a browser tool) are listed but do not block.
+  - To go on, either continue the session by hand with `claude --resume <session-id>`, where Claude Code asks each
+    prompt, or act in the dashboard and start a new run (linked as a rerun).
+- **One run at a time**, a timeout (`DASHBOARD_AGENT_TIMEOUT_MIN`, default 90), an optional cost cap per run
+  (`DASHBOARD_AGENT_MAX_USD`), and **Stop**, which ends the whole process tree.
+- **Turning it off**: `DASHBOARD_AGENTS=off` turns it off. It is also off when the dashboard listens beyond this
+  machine. Set `DASHBOARD_CLAUDE_BIN` if `claude` is not on PATH.
+- **What is recorded** (`agent_run`, migrations 015-016; rows are never deleted, and a finished outcome never
+  changes):
+  - who started it, the session ID, the stage before and after, and duration;
+  - model, turns, tokens and cost, as Claude Code reports them;
+  - its final message and the refused tool calls with their reasons;
+  - a redacted activity log (tool names and targets only, never file contents or typed text);
+  - the files that differ in the working tree between start and end, with links to review them: plan and case files
+    in their tabs, code files in Code Changes & Review.
+- **Lifecycle**: the agents, tool calls and written files of a run still come from the event hook, linked by its
+  session ID. The run's observed outcome decides how its workflow ended (`linkedRuns` in `lifecycle/sync.ts`), so a
+  stopped, failed or "needs a person" run moves the stage to failed, and it can be retried. A run that was active
+  when the dashboard stopped is marked **interrupted**.
+- **Generator and healer: proposals instead of prompts.** In Claude Code, these commands stop mid-run for a person:
+  the automation plan (Gate 2), changed existing locators, each healer fix (Gate 4), and marking cases Automated. A
+  background run cannot ask, so it writes those decisions as **proposals** to
+  `.dashboard/agent-runs/<run>/proposals.json`. The dashboard checks each proposal when the run ends; one that breaks
+  the rules is kept as _invalid_, with the reason. People decide each one on the Automation tab or in the run's
+  details (`code.review`, Test Lead by default; `agent_proposal`, migration 016). A decision names the content hash
+  of what was shown, and is final and audited.
+  - `/automate-requirement` runs in **two steps**. Step 1 only writes the automation plan, as one proposal. Approving
+    it, which takes the place of Gate 2's question, unlocks step 2. Step 2 builds exactly that plan, handed to it as
+    `approved-plan.md`. "Request changes" or "reject" on a plan goes into the test plan's review history, and the next
+    step 1 reads it. An approved plan goes stale, and is planned again, when a case changes after the approval.
+  - `edit` proposals are exact text replacements under `tests/` or `src/`: locator changes, fixes, `test.fixme` or
+    `test.fail` marks. Edits that change existing locators are flagged. Approving one makes the dashboard apply it to
+    the working tree, unstaged. The file then belongs to the requirement's change set and goes through Code Changes &
+    Review: a quality run, then approve, which stages it.
+  - `case_status` proposals set an Approved, unchanged case to Automated, with "Automated in" a spec whose test names
+    it. Approving one writes those two lines.
+  - `/heal-tests` from the dashboard changes no file itself. While any proposal waits, the automation stage waits for
+    approval.
+
 ## Data sources
 
-| Shown                        | Comes from                                                                  |
-| ---------------------------- | --------------------------------------------------------------------------- |
-| Cases, statuses, steps       | `test-cases/**/*.md` (live)                                                 |
-| Which test automates a case  | `playwright test --list`: a test whose title starts with the case ID        |
-| Last change of a case file   | `git log` for that file                                                     |
-| Uncommitted case edits       | `git status` (edits waiting for review / `git add`)                         |
-| Integration status           | settings present or not; "Connected" only after a real check succeeded      |
-| Agents, workflows, approvals | events recorded by `.claude/hooks/agent-events.mjs`                         |
-| Test runs, results, evidence | `allure-results/` (see [Test runs](#test-runs-phase-4))                     |
-| Report files                 | `playwright-report/`, `reports/`, `allure-report/`, `allure-report-single/` |
-| Commits, branches, diffs     | read-only git: `log`, `diff`, `show`, `rev-list`, `for-each-ref`            |
-| Pull request of a merge      | GitHub's merge message in the commit subject                                |
-| Pull requests, Actions runs  | GitHub REST API, on Refresh only (needs `GITHUB_TOKEN`)                     |
-| Jira issues                  | Jira REST API, on Refresh only (needs `JIRA_*`)                             |
-| Requirement Studio           | uploads and pasted text, stored in the database and `.dashboard/requirements/`   |
-| Requirement sections         | `requirements/*.md` `## ` headings and each case file's `Requirement:` line |
+| Shown                        | Comes from                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| Cases, statuses, steps       | `test-cases/**/*.md` (live)                                                    |
+| Which test automates a case  | `playwright test --list`: a test whose title starts with the case ID           |
+| Last change of a case file   | `git log` for that file                                                        |
+| Uncommitted case edits       | `git status` (edits waiting for review / `git add`)                            |
+| Integration status           | settings present or not; "Connected" only after a real check succeeded         |
+| Agents, workflows, approvals | events recorded by `.claude/hooks/agent-events.mjs`                            |
+| Test runs, results, evidence | `allure-results/` (see [Test runs](#test-runs-phase-4))                        |
+| Report files                 | `playwright-report/`, `reports/`, `allure-report/`, `allure-report-single/`    |
+| Commits, branches, diffs     | read-only git: `log`, `diff`, `show`, `rev-list`, `for-each-ref`               |
+| Pull request of a merge      | GitHub's merge message in the commit subject                                   |
+| Pull requests, Actions runs  | GitHub REST API, on Refresh only (needs `GITHUB_TOKEN`)                        |
+| Jira issues                  | Jira REST API, on Refresh only (needs `JIRA_*`)                                |
+| Requirement Studio           | uploads and pasted text, stored in the database and `.dashboard/requirements/` |
+| Requirement sections         | `requirements/*.md` `## ` headings and each case file's `Requirement:` line    |
 
 The test list is cached until a file under `tests/` or `playwright.config.ts` changes (any file's path, size or
 modification time). The last listing is also kept in `.dashboard/test-list.json` (git-ignored), so a restart with
@@ -691,128 +769,128 @@ Overview lists it under "Needs attention" instead of counting it either way.
 
 All responses are JSON. Read-only unless marked.
 
-| Endpoint                                          | Returns                                                                                                                               |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/health`                                 | server and schema version                                                                                                             |
-| `GET /api/overview`                               | case metrics, coverage, attention items, integrations, recent commits                                                                 |
-| `GET /api/test-cases`                             | cases; filters `q`, `status`, `priority`, `feature`, `requirement`, `automation`                                                      |
-| `GET /api/test-cases/:caseId`                     | one case: fields, steps, expected, linked tests, file history                                                                         |
-| `GET /api/integrations`                           | status per integration (variable names and set/not-set only)                                                                          |
-| `POST /api/integrations/:id/check`                | **write (audit only)**: runs a read-only connection test; for `github`, `jira`, `email`                                               |
-| `GET /api/repo/commits?limit=`                    | local git history                                                                                                                     |
-| `GET /api/repo/file?path=`                        | text of an allowlisted repository file (tests, src, test-cases, …; never `.env`)                                                      |
-| `GET /api/audit?limit=`                           | dashboard actions recorded so far                                                                                                     |
-| `GET /api/agents`                                 | the four agent cards and the event collector's status                                                                                 |
-| `GET /api/agents/:agentId`                        | one agent card                                                                                                                        |
-| `GET /api/agents/executions`                      | executions; filters `agent`, `status`, `workflow`, `from`, `to`, `limit`                                                              |
-| `GET /api/agents/executions/:id`                  | one execution: tool calls, files written, pages visited, files read                                                                   |
-| `GET /api/agents/events`                          | raw events; `workflow`, `since` (seq), `limit`                                                                                        |
-| `GET /api/workflows`                              | workflows; filters `jira`, `agent`, `status`, `branch`, `execution`, `from`, `to`                                                     |
-| `GET /api/workflows/:workflowId`                  | lifecycle checklist, executions, approvals, files, timeline                                                                           |
-| `GET /api/events/stream`                          | Server-Sent Events: `hello`, then `update` after each ingest (id = event seq) and `runs` when a run is recorded or the runner changes |
-| `GET /api/test-runs`                              | recorded runs; filters `trigger`, `from`, `to`, `limit`                                                                               |
-| `GET /api/test-runs/:runId`                       | one run: counts per project, results (`status` incl. `flaky`, `project`, `q`), linked reports                                         |
-| `GET /api/test-runs/:runId/results/:resultId`     | one result: error, attempts, evidence, history of the same test                                                                       |
-| `GET /api/test-runs/:runId/artifacts/:artifactId` | an evidence file (410 when a later run removed it)                                                                                    |
-| `GET /api/test-cases/:caseId/history`             | results of the case's tests across recorded runs                                                                                      |
-| `GET /api/reports`                                | report files on disk, when written, and the run each belongs to                                                                       |
-| `GET /api/analytics/runs`                         | pass rate per project over runs; most failing, flaky and slowest tests                                                                |
-| `GET /api/runner`, `/api/runner/cases`            | runner state and output; the cases that can be run                                                                                    |
-| `POST /api/runner/plan`                           | **no side effects**: the command and matching tests for a selection                                                                   |
-| `POST /api/runner/start`                          | **runs tests** (see [Test runs](#test-runs-phase-4)); needs `confirm: true`; audited                                                  |
-| `POST /api/runner/cancel`                         | **stops** the dashboard's run; audited                                                                                                |
-| `GET /reports/playwright/`, `/reports/allure/`    | redirect to the same path on the reports port, which serves the HTML reports (GET/HEAD only)                                          |
-| `GET /api/repo/activity?limit=`                   | branch status and recent commits with their changed files and PR numbers                                                               |
-| `GET /api/impact?source=working\|branch\|commit&sha=` | affected files, tests and cases with reasons; `sha` must be a hex commit hash in this repository                                   |
-| `GET /api/github`                                 | GitHub status and the pull requests and Actions runs last read                                                                         |
-| `POST /api/github/sync`                           | **reads GitHub** (GET only) and stores what it read; audited                                                                          |
-| `GET /api/jira`                                   | Jira status, issues last read, Jira keys named in the repository                                                                      |
-| `POST /api/jira/sync`                             | **reads Jira** (GET only) and stores what it read; audited                                                                            |
-| `GET /api/traceability`                           | requirements with sections, the case matrix, gaps                                                                                     |
-| `GET /api/failures?category=&q=&runs=`            | failure groups with rule, evidence and occurrences; failed-then-passed tests; passes after a retry; the rules                         |
-| `GET /api/analytics/agents?from=&to=`             | per agent and per tool: executions, success, durations, tool failures, reported tokens                                                |
-| `GET /api/audit/events?action=&source=&q=&from=&to=&limit=` | dashboard actions, filtered, with the distinct actions and sources                                                          |
-| `GET /api/approvals`                              | gate questions and answers from the hook; case approvals from the case files, with issues                                             |
-| `GET /api/ci/import`                              | CI import status: runs listed by the last GitHub Refresh, how many are imported or still to look at, recent outcomes                |
-| `GET /api/auth/me`                                | the signed-in user, their role and permissions; whether any account exists                                                            |
-| `POST /api/auth/login`, `POST /api/auth/logout` | **write**: sign in (sets the session cookie) or out; sign-ins are audited                                                             |
-| `GET /api/people?role=`                          | active accounts (name and role only); signed-in users only                                                                            |
-| `GET /api/requirements?q=&state=`                | requirements with version, state, current stage and Test Lead                                                                         |
-| `POST /api/requirements`                         | **write, Test Lead**: new requirement from `source` (`file` base64, `text` or `jira` key); body up to 15 MB on this route only        |
-| `GET /api/requirements/:reqId`                   | one requirement: versions, the 14 stages, its audit records                                                                           |
-| `POST /api/requirements/:reqId/versions`         | **write, Test Lead**: new version with `changeNote`; refused once planning has started                                               |
-| `POST /api/requirements/:reqId/details`          | **write, Test Lead**: title, project, feature, Jira key, Test Lead, with `reason`                                                     |
-| `POST /api/requirements/:reqId/state`            | **write, Test Lead**: `action` pause, resume or cancel, with `reason`                                                                |
-| `GET /api/requirements/:reqId/versions/:v`       | the extracted text of one version                                                                                                     |
-| `GET /api/requirements/:reqId/versions/:v/original` | the uploaded file, as a download with a sandbox Content-Security-Policy                                                           |
-| `GET /api/requirements/:reqId/analysis` | analysis stage, version under review, decisions, snapshot file |
-| `POST /api/requirements/:reqId/analysis` | **write, Test Lead**: `version`, `clarifications`; writes `requirements/<REQ-ID>.md` |
-| `GET /api/requirements/:reqId/plan` | plan file, status, sections found, scenarios, versions, linked planner runs, decisions, lock state |
-| `GET /api/requirements/:reqId/plan/versions/:v` | one earlier plan version |
-| `POST /api/requirements/:reqId/plan/decision` | **write**: `decision` approve / reject / request_changes (Test Lead) or comment (Test Lead, Senior QA), `comment`, `contentHash` |
-| `GET /api/requirements/:reqId/cases` | the cases naming the requirement, with versions, lock state, last decision, linked case-writer runs |
-| `GET /api/requirements/:reqId/cases/:id/versions` | every version of one case |
-| `POST /api/requirements/:reqId/cases/decision` | **write**: bulk `decision` with `cases` (case ID → content hash) and `comment` |
-| `GET /api/requirements/:reqId/timeline` | the 14 stages with their agent runs, decisions and files |
-| `GET /api/requirements/:reqId/change-requests` | change requests with base text, proposal, status, decision, outdated flag |
-| `POST /api/requirements/:reqId/change-requests` | **write, change.request**: `kind` plan/case, `artifactId`, `contentHash`, `reason`, optional `proposedContent` |
-| `POST /api/requirements/:reqId/change-requests/:id/decision` | **write, change.decide**: `decision` approve/reject, `comment` (required to reject); approving writes a new version |
-| `POST /api/requirements/:reqId/change-requests/:id/withdraw` | **write, the requester only** |
-| `GET /api/governance/permissions` | the permission table per role, changes and their history; people (signed-in only) |
-| `POST /api/governance/permissions` | **write, permissions.manage**: `role`, `permission`, `granted`, `reason` |
-| `GET /api/requirements/:reqId/automation` | approved cases with the tests naming them, generator and healer runs, failures of the latest run with category |
-| `GET /api/code-changes?reqId=` | changed code files (or a requirement's change set) with agent, cases, review status; latest quality run |
-| `GET /api/code-changes/file?path=` | one file under `tests/` or `src/`: last commit, staged and working text, commits, reviews, agent writes |
-| `POST /api/code-changes/decision` | **write, code.review** (comment: review.comment): `decision`, `files` (path → sha256), `comment`, `reqId`; approve stages, never commits |
-| `GET /api/quality/runs` · `GET /api/quality/runs/:id` | quality runs with their checks, findings and checked files |
-| `POST /api/quality/runs` | **write, quality.run** (open while no account exists): starts one run in the background; 409 while one runs |
-| `GET /api/suites` | suites by feature with totals, approval and execution state, last execution and build |
-| `GET /api/suites/detail?id=<feature>/<file>` | one suite: cases with latest results, execution history, file history, code-review gate |
-| `GET /api/builds?limit=` · `GET /api/builds/:buildId` | builds with their executions (trigger, workflow, who, browsers, counts); runs without a commit counted |
-| `GET /api/manual` | my tasks, every open task, scopes with a sample and their release status, the policy |
-| `GET /api/manual/policy` · `POST /api/manual/policy` | the sampling policy and its history; set one (`manual.policy`, reason required) |
-| `GET /api/manual/scope?kind=requirement\|suite&id=` | one scope: release status, what a sample would select and why, the open sample with tasks, earlier samples |
-| `POST /api/manual/samples` | calculate a sample (`manual.assign`); `reason` required when one exists |
-| `GET /api/manual/tasks/:id` | a task with the case's steps, results, decisions, evidence, exceptions (automation hidden until a result exists) |
-| `POST /api/manual/tasks/:id/assign` · `/start` · `/results` · `/evidence` | assign (`manual.assign`); start, record a result, attach evidence (the assignee, `manual.execute`) |
-| `POST /api/manual/tasks/:id/resolve` · `/exception` | confirm a failure or ask for a retest (`manual.resolve`); authorize an exception (`release.exception`, `authorize: true`) |
-| `GET /api/manual/evidence/:id` | an evidence file, as a download |
-| `GET /api/release?kind=requirement\|suite&id=` | technical readiness, the approval state, the build, the decision history, and whether the viewer may decide |
-| `POST /api/release/decisions` | record a release decision (`release.approve`, signed in): `decision` approve (with `confirm: true`) or reject (`reason` ≥ 10 characters) |
-| `GET /api/executive` | the executive overview: KPIs, overall release status and approvals, feature health, latest CI, build trends, quality |
-| `GET /api/defects` | defects with their sources, Jira status (cached), cases, requirements and latest executions; defect and coverage gaps |
-| `POST /api/defects/links` | link or unlink a defect (`defect.link`, signed in): `targetKind` signature (`signatureId`) or case (`caseId`), `defectRef`, `action`, `note` |
-| `GET /api/notifications?limit=` | the notification feed with deliveries, the rules and which channels are configured |
-| `POST /api/notifications/rules` | change one event's rule (`notifications.manage`, signed in): `event`, `enabled`, `channels` |
-| `GET /api/release/history` | release decisions over time: totals, per month, time to approval |
-| `GET /api/changes/recent?hours=24` | what changed in the window (1-168 h, default 24), for the Overview's "Since yesterday" strip: runs, tests that started or stopped failing, new failure groups, approvals, release decisions, manual results, defect links. Read-only counts of dated records |
-| `GET /api/builds/compare?a=&b=` | compare two builds: totals, per-test and per-feature changes, verdict, compatibility warnings |
-| `GET /api/builds/trends?limit=` | the last builds (2-30, default 10) with totals, failures per browser, release |
-| `GET /api/ci/overview` | latest CI / scheduled / manual / push / pull-request run, latest execution, cron schedules and their state |
-| `GET /api/environments?limit=` | browser, version, build, environment and status per run and project; failures per browser |
-| `GET /api/governance/approvals` | review decisions, change request decisions and permission changes, newest first (`reqId`, `limit`) |
-| `POST /api/ci/import`                             | **reads GitHub** (GET only): imports up to `limit` (1-20, default 5) finished workflow runs; one at a time; audited               |
+| Endpoint                                                                  | Returns                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/health`                                                         | server and schema version                                                                                                                                                                                                                                    |
+| `GET /api/overview`                                                       | case metrics, coverage, attention items, integrations, recent commits                                                                                                                                                                                        |
+| `GET /api/test-cases`                                                     | cases; filters `q`, `status`, `priority`, `feature`, `requirement`, `automation`                                                                                                                                                                             |
+| `GET /api/test-cases/:caseId`                                             | one case: fields, steps, expected, linked tests, file history                                                                                                                                                                                                |
+| `GET /api/integrations`                                                   | status per integration (variable names and set/not-set only)                                                                                                                                                                                                 |
+| `POST /api/integrations/:id/check`                                        | **write (audit only)**: runs a read-only connection test; for `github`, `jira`, `email`                                                                                                                                                                      |
+| `GET /api/repo/commits?limit=`                                            | local git history                                                                                                                                                                                                                                            |
+| `GET /api/repo/file?path=`                                                | text of an allowlisted repository file (tests, src, test-cases, …; never `.env`)                                                                                                                                                                             |
+| `GET /api/audit?limit=`                                                   | dashboard actions recorded so far                                                                                                                                                                                                                            |
+| `GET /api/agents`                                                         | the four agent cards and the event collector's status                                                                                                                                                                                                        |
+| `GET /api/agents/:agentId`                                                | one agent card                                                                                                                                                                                                                                               |
+| `GET /api/agents/executions`                                              | executions; filters `agent`, `status`, `workflow`, `from`, `to`, `limit`                                                                                                                                                                                     |
+| `GET /api/agents/executions/:id`                                          | one execution: tool calls, files written, pages visited, files read                                                                                                                                                                                          |
+| `GET /api/agents/events`                                                  | raw events; `workflow`, `since` (seq), `limit`                                                                                                                                                                                                               |
+| `GET /api/workflows`                                                      | workflows; filters `jira`, `agent`, `status`, `branch`, `execution`, `from`, `to`                                                                                                                                                                            |
+| `GET /api/workflows/:workflowId`                                          | lifecycle checklist, executions, approvals, files, timeline                                                                                                                                                                                                  |
+| `GET /api/events/stream`                                                  | Server-Sent Events: `hello`, then `update` after each ingest (id = event seq) and `runs` when a run is recorded or the runner changes                                                                                                                        |
+| `GET /api/test-runs`                                                      | recorded runs; filters `trigger`, `from`, `to`, `limit`                                                                                                                                                                                                      |
+| `GET /api/test-runs/:runId`                                               | one run: counts per project, results (`status` incl. `flaky`, `project`, `q`), linked reports                                                                                                                                                                |
+| `GET /api/test-runs/:runId/results/:resultId`                             | one result: error, attempts, evidence, history of the same test                                                                                                                                                                                              |
+| `GET /api/test-runs/:runId/artifacts/:artifactId`                         | an evidence file (410 when a later run removed it)                                                                                                                                                                                                           |
+| `GET /api/test-cases/:caseId/history`                                     | results of the case's tests across recorded runs                                                                                                                                                                                                             |
+| `GET /api/reports`                                                        | report files on disk, when written, and the run each belongs to                                                                                                                                                                                              |
+| `GET /api/analytics/runs`                                                 | pass rate per project over runs; most failing, flaky and slowest tests                                                                                                                                                                                       |
+| `GET /api/runner`, `/api/runner/cases`                                    | runner state and output; the cases that can be run                                                                                                                                                                                                           |
+| `POST /api/runner/plan`                                                   | **no side effects**: the command and matching tests for a selection                                                                                                                                                                                          |
+| `POST /api/runner/start`                                                  | **runs tests** (see [Test runs](#test-runs-phase-4)); needs `confirm: true`; audited                                                                                                                                                                         |
+| `POST /api/runner/cancel`                                                 | **stops** the dashboard's run; audited                                                                                                                                                                                                                       |
+| `GET /reports/playwright/`, `/reports/allure/`                            | redirect to the same path on the reports port, which serves the HTML reports (GET/HEAD only)                                                                                                                                                                 |
+| `GET /api/repo/activity?limit=`                                           | branch status and recent commits with their changed files and PR numbers                                                                                                                                                                                     |
+| `GET /api/impact?source=working\|branch\|commit&sha=`                     | affected files, tests and cases with reasons; `sha` must be a hex commit hash in this repository                                                                                                                                                             |
+| `GET /api/github`                                                         | GitHub status and the pull requests and Actions runs last read                                                                                                                                                                                               |
+| `POST /api/github/sync`                                                   | **reads GitHub** (GET only) and stores what it read; audited                                                                                                                                                                                                 |
+| `GET /api/jira`                                                           | Jira status, issues last read, Jira keys named in the repository                                                                                                                                                                                             |
+| `POST /api/jira/sync`                                                     | **reads Jira** (GET only) and stores what it read; audited                                                                                                                                                                                                   |
+| `GET /api/traceability`                                                   | requirements with sections, the case matrix, gaps                                                                                                                                                                                                            |
+| `GET /api/failures?category=&q=&runs=`                                    | failure groups with rule, evidence and occurrences; failed-then-passed tests; passes after a retry; the rules                                                                                                                                                |
+| `GET /api/analytics/agents?from=&to=`                                     | per agent and per tool: executions, success, durations, tool failures, reported tokens                                                                                                                                                                       |
+| `GET /api/audit/events?action=&source=&q=&from=&to=&limit=`               | dashboard actions, filtered, with the distinct actions and sources                                                                                                                                                                                           |
+| `GET /api/approvals`                                                      | gate questions and answers from the hook; case approvals from the case files, with issues                                                                                                                                                                    |
+| `GET /api/ci/import`                                                      | CI import status: runs listed by the last GitHub Refresh, how many are imported or still to look at, recent outcomes                                                                                                                                         |
+| `GET /api/auth/me`                                                        | the signed-in user, their role and permissions; whether any account exists                                                                                                                                                                                   |
+| `POST /api/auth/login`, `POST /api/auth/logout`                           | **write**: sign in (sets the session cookie) or out; sign-ins are audited                                                                                                                                                                                    |
+| `GET /api/people?role=`                                                   | active accounts (name and role only); signed-in users only                                                                                                                                                                                                   |
+| `GET /api/requirements?q=&state=`                                         | requirements with version, state, current stage and Test Lead                                                                                                                                                                                                |
+| `POST /api/requirements`                                                  | **write, Test Lead**: new requirement from `source` (`file` base64, `text` or `jira` key); body up to 15 MB on this route only                                                                                                                               |
+| `GET /api/requirements/:reqId`                                            | one requirement: versions, the 14 stages, its audit records                                                                                                                                                                                                  |
+| `POST /api/requirements/:reqId/versions`                                  | **write, Test Lead**: new version with `changeNote`; refused once planning has started                                                                                                                                                                       |
+| `POST /api/requirements/:reqId/details`                                   | **write, Test Lead**: title, project, feature, Jira key, Test Lead, with `reason`                                                                                                                                                                            |
+| `POST /api/requirements/:reqId/state`                                     | **write, Test Lead**: `action` pause, resume or cancel, with `reason`                                                                                                                                                                                        |
+| `GET /api/requirements/:reqId/versions/:v`                                | the extracted text of one version                                                                                                                                                                                                                            |
+| `GET /api/requirements/:reqId/versions/:v/original`                       | the uploaded file, as a download with a sandbox Content-Security-Policy                                                                                                                                                                                      |
+| `GET /api/requirements/:reqId/analysis`                                   | analysis stage, version under review, decisions, snapshot file                                                                                                                                                                                               |
+| `POST /api/requirements/:reqId/analysis`                                  | **write, Test Lead**: `version`, `clarifications`; writes `requirements/<REQ-ID>.md`                                                                                                                                                                         |
+| `GET /api/requirements/:reqId/plan`                                       | plan file, status, sections found, scenarios, versions, linked planner runs, decisions, lock state                                                                                                                                                           |
+| `GET /api/requirements/:reqId/plan/versions/:v`                           | one earlier plan version                                                                                                                                                                                                                                     |
+| `POST /api/requirements/:reqId/plan/decision`                             | **write**: `decision` approve / reject / request_changes (Test Lead) or comment (Test Lead, Senior QA), `comment`, `contentHash`                                                                                                                             |
+| `GET /api/requirements/:reqId/cases`                                      | the cases naming the requirement, with versions, lock state, last decision, linked case-writer runs                                                                                                                                                          |
+| `GET /api/requirements/:reqId/cases/:id/versions`                         | every version of one case                                                                                                                                                                                                                                    |
+| `POST /api/requirements/:reqId/cases/decision`                            | **write**: bulk `decision` with `cases` (case ID → content hash) and `comment`                                                                                                                                                                               |
+| `GET /api/requirements/:reqId/timeline`                                   | the 14 stages with their agent runs, decisions and files                                                                                                                                                                                                     |
+| `GET /api/requirements/:reqId/change-requests`                            | change requests with base text, proposal, status, decision, outdated flag                                                                                                                                                                                    |
+| `POST /api/requirements/:reqId/change-requests`                           | **write, change.request**: `kind` plan/case, `artifactId`, `contentHash`, `reason`, optional `proposedContent`                                                                                                                                               |
+| `POST /api/requirements/:reqId/change-requests/:id/decision`              | **write, change.decide**: `decision` approve/reject, `comment` (required to reject); approving writes a new version                                                                                                                                          |
+| `POST /api/requirements/:reqId/change-requests/:id/withdraw`              | **write, the requester only**                                                                                                                                                                                                                                |
+| `GET /api/governance/permissions`                                         | the permission table per role, changes and their history; people (signed-in only)                                                                                                                                                                            |
+| `POST /api/governance/permissions`                                        | **write, permissions.manage**: `role`, `permission`, `granted`, `reason`                                                                                                                                                                                     |
+| `GET /api/requirements/:reqId/automation`                                 | approved cases with the tests naming them, generator and healer runs, failures of the latest run with category                                                                                                                                               |
+| `GET /api/code-changes?reqId=`                                            | changed code files (or a requirement's change set) with agent, cases, review status; latest quality run                                                                                                                                                      |
+| `GET /api/code-changes/file?path=`                                        | one file under `tests/` or `src/`: last commit, staged and working text, commits, reviews, agent writes                                                                                                                                                      |
+| `POST /api/code-changes/decision`                                         | **write, code.review** (comment: review.comment): `decision`, `files` (path → sha256), `comment`, `reqId`; approve stages, never commits                                                                                                                     |
+| `GET /api/quality/runs` · `GET /api/quality/runs/:id`                     | quality runs with their checks, findings and checked files                                                                                                                                                                                                   |
+| `POST /api/quality/runs`                                                  | **write, quality.run** (open while no account exists): starts one run in the background; 409 while one runs                                                                                                                                                  |
+| `GET /api/suites`                                                         | suites by feature with totals, approval and execution state, last execution and build                                                                                                                                                                        |
+| `GET /api/suites/detail?id=<feature>/<file>`                              | one suite: cases with latest results, execution history, file history, code-review gate                                                                                                                                                                      |
+| `GET /api/builds?limit=` · `GET /api/builds/:buildId`                     | builds with their executions (trigger, workflow, who, browsers, counts); runs without a commit counted                                                                                                                                                       |
+| `GET /api/manual`                                                         | my tasks, every open task, scopes with a sample and their release status, the policy                                                                                                                                                                         |
+| `GET /api/manual/policy` · `POST /api/manual/policy`                      | the sampling policy and its history; set one (`manual.policy`, reason required)                                                                                                                                                                              |
+| `GET /api/manual/scope?kind=requirement\|suite&id=`                       | one scope: release status, what a sample would select and why, the open sample with tasks, earlier samples                                                                                                                                                   |
+| `POST /api/manual/samples`                                                | calculate a sample (`manual.assign`); `reason` required when one exists                                                                                                                                                                                      |
+| `GET /api/manual/tasks/:id`                                               | a task with the case's steps, results, decisions, evidence, exceptions (automation hidden until a result exists)                                                                                                                                             |
+| `POST /api/manual/tasks/:id/assign` · `/start` · `/results` · `/evidence` | assign (`manual.assign`); start, record a result, attach evidence (the assignee, `manual.execute`)                                                                                                                                                           |
+| `POST /api/manual/tasks/:id/resolve` · `/exception`                       | confirm a failure or ask for a retest (`manual.resolve`); authorize an exception (`release.exception`, `authorize: true`)                                                                                                                                    |
+| `GET /api/manual/evidence/:id`                                            | an evidence file, as a download                                                                                                                                                                                                                              |
+| `GET /api/release?kind=requirement\|suite&id=`                            | technical readiness, the approval state, the build, the decision history, and whether the viewer may decide                                                                                                                                                  |
+| `POST /api/release/decisions`                                             | record a release decision (`release.approve`, signed in): `decision` approve (with `confirm: true`) or reject (`reason` ≥ 10 characters)                                                                                                                     |
+| `GET /api/executive`                                                      | the executive overview: KPIs, overall release status and approvals, feature health, latest CI, build trends, quality                                                                                                                                         |
+| `GET /api/defects`                                                        | defects with their sources, Jira status (cached), cases, requirements and latest executions; defect and coverage gaps                                                                                                                                        |
+| `POST /api/defects/links`                                                 | link or unlink a defect (`defect.link`, signed in): `targetKind` signature (`signatureId`) or case (`caseId`), `defectRef`, `action`, `note`                                                                                                                 |
+| `GET /api/notifications?limit=`                                           | the notification feed with deliveries, the rules and which channels are configured                                                                                                                                                                           |
+| `POST /api/notifications/rules`                                           | change one event's rule (`notifications.manage`, signed in): `event`, `enabled`, `channels`                                                                                                                                                                  |
+| `GET /api/release/history`                                                | release decisions over time: totals, per month, time to approval                                                                                                                                                                                             |
+| `GET /api/changes/recent?hours=24`                                        | what changed in the window (1-168 h, default 24), for the Overview's "Since yesterday" strip: runs, tests that started or stopped failing, new failure groups, approvals, release decisions, manual results, defect links. Read-only counts of dated records |
+| `GET /api/builds/compare?a=&b=`                                           | compare two builds: totals, per-test and per-feature changes, verdict, compatibility warnings                                                                                                                                                                |
+| `GET /api/builds/trends?limit=`                                           | the last builds (2-30, default 10) with totals, failures per browser, release                                                                                                                                                                                |
+| `GET /api/ci/overview`                                                    | latest CI / scheduled / manual / push / pull-request run, latest execution, cron schedules and their state                                                                                                                                                   |
+| `GET /api/environments?limit=`                                            | browser, version, build, environment and status per run and project; failures per browser                                                                                                                                                                    |
+| `GET /api/governance/approvals`                                           | review decisions, change request decisions and permission changes, newest first (`reqId`, `limit`)                                                                                                                                                           |
+| `POST /api/ci/import`                                                     | **reads GitHub** (GET only): imports up to `limit` (1-20, default 5) finished workflow runs; one at a time; audited                                                                                                                                          |
 
 ## Database
 
 `server/db/migrations/001_init.sql` creates the schema, `002_agent_ingest.sql` adds the event-ingest columns and tables, `003_test_runs.sql` adds run status, attempts and the dashboard's own runs, `004_github_jira.sql` adds pull request, Actions run and Jira issue details, `005_ci_import.sql` records which workflow runs the CI import has looked at, `006_requirements.sql` adds accounts, sessions, requirements, their versions and lifecycle stages, and makes the audit log append-only, `007_plans_and_reviews.sql` adds plan and case versions, review decisions (append-only) and the REQ-ID of agent runs, `008_governance.sql` adds permission changes, change requests and the "cases written from an older plan" marker, `009_code_review.sql` adds quality runs, their checks and checked files, and code review decisions (append-only), `010_builds.sql` adds builds, the build of each run, who started a dashboard run with its code state and suite, and the requirement's build commit, and `011_manual_validation.sql` adds the sampling policy, samples, tasks, manual results, evidence, decisions and release exceptions (append-only), `012_runtime.sql` adds the browser runtime each run recorded, `013_release.sql` adds the final release decisions (append-only), and `014_intelligence.sql` adds defect links (append-only), notification rules, notifications, their deliveries and dashboard settings; each later change gets a new numbered file. Migrations
 run at start-up, each in a transaction, and are recorded in `schema_migrations`. Timestamps are ISO-8601 UTC.
 
-| Group           | Tables                                                                                                                                          | Used from |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Agent events    | `agent_event` (raw, unique `event_id`), `workflow`, `agent_execution`, `tool_execution`, `artifact`, `approval`, `spool_offset`, `ingest_error` | Phase 3   |
-| Test runs       | `test_run`, `test_result`, `test_attempt`, `report_artifact`, `dashboard_run`; `failure_signature` (Phase 6, no new migration)                   | Phase 4   |
-| External caches | `pull_request`, `ci_run`, `jira_issue` (`git_commit` unused: git is read live); `ci_import` (Phase 7)                                            | Phase 5   |
-| Reviews         | `plan_version`, `case_version`, `review_decision`; `workflow.req_id` | v2 Phase 2 |
-| Governance      | `role_permission`, `permission_change`, `change_request`; `requirement.cases_stale_since` | v2 Phase 3 |
-| Code review     | `quality_run`, `quality_check`, `quality_run_file`, `code_review_decision` | v2 Phase 4 |
-| Builds          | `build`; `test_run.build_id`; `dashboard_run` requester, code state, suite; `requirement.build_commit` | v2 Phase 5 |
-| Manual validation | `manual_policy`, `manual_sample`, `manual_task`, `manual_result`, `manual_evidence`, `manual_resolution`, `release_exception` | v2 Phase 6 |
-| Release         | `release_decision` (append-only) | v2 Phase 8 |
-| Intelligence    | `defect_link` (append-only), `notification_rule`, `notification`, `notification_delivery`, `dashboard_setting` | v2 Phase 9 |
-| Runtime         | `run_runtime` (browser, version, Playwright, Node, OS, viewport, environment, release per run and project) | v2 Phase 7 |
-| Requirements    | `app_user`, `user_session`, `requirement`, `requirement_version`, `lifecycle_stage`                                                                    | v2 Phase 1 |
-| Operations      | `audit_event`, `integration_status`                                                                                                             | Phase 2   |
+| Group             | Tables                                                                                                                                          | Used from  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Agent events      | `agent_event` (raw, unique `event_id`), `workflow`, `agent_execution`, `tool_execution`, `artifact`, `approval`, `spool_offset`, `ingest_error` | Phase 3    |
+| Test runs         | `test_run`, `test_result`, `test_attempt`, `report_artifact`, `dashboard_run`; `failure_signature` (Phase 6, no new migration)                  | Phase 4    |
+| External caches   | `pull_request`, `ci_run`, `jira_issue` (`git_commit` unused: git is read live); `ci_import` (Phase 7)                                           | Phase 5    |
+| Reviews           | `plan_version`, `case_version`, `review_decision`; `workflow.req_id`                                                                            | v2 Phase 2 |
+| Governance        | `role_permission`, `permission_change`, `change_request`; `requirement.cases_stale_since`                                                       | v2 Phase 3 |
+| Code review       | `quality_run`, `quality_check`, `quality_run_file`, `code_review_decision`                                                                      | v2 Phase 4 |
+| Builds            | `build`; `test_run.build_id`; `dashboard_run` requester, code state, suite; `requirement.build_commit`                                          | v2 Phase 5 |
+| Manual validation | `manual_policy`, `manual_sample`, `manual_task`, `manual_result`, `manual_evidence`, `manual_resolution`, `release_exception`                   | v2 Phase 6 |
+| Release           | `release_decision` (append-only)                                                                                                                | v2 Phase 8 |
+| Intelligence      | `defect_link` (append-only), `notification_rule`, `notification`, `notification_delivery`, `dashboard_setting`                                  | v2 Phase 9 |
+| Runtime           | `run_runtime` (browser, version, Playwright, Node, OS, viewport, environment, release per run and project)                                      | v2 Phase 7 |
+| Requirements      | `app_user`, `user_session`, `requirement`, `requirement_version`, `lifecycle_stage`                                                             | v2 Phase 1 |
+| Operations        | `audit_event`, `integration_status`                                                                                                             | Phase 2    |
 
 To start again from nothing, stop the server and delete `.dashboard/qa.db`. Projections are rebuilt from the
 event files on the next start (the files themselves are the record; delete `.dashboard/events/` to forget them).
@@ -822,17 +900,18 @@ Recorded test runs are not rebuilt: only the run still in `allure-results/` come
 
 Read from the repository's `.env` (see `.env.example`), never sent to the browser. Restart after changing them.
 
-| Variable                                                     | Used for                                                                                                            |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `DASHBOARD_PORT` (4317), `DASHBOARD_DB`                      | port; database file (default `.dashboard/qa.db`; a relative path is taken from the repository root)                 |
-| `DASHBOARD_REPORTS_PORT` (dashboard port + 1)                | port of the read-only server for the HTML reports; must differ from `DASHBOARD_PORT`                                |
-| `DASHBOARD_RUNS`                                             | `off` removes the Run tests control (history and reports stay)                                                      |
-| `DASHBOARD_NOTIFICATIONS`                                    | `off` stops the notification scan (the feed keeps what was recorded)                                                |
+| Variable                                                     | Used for                                                                                                                  |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `DASHBOARD_PORT` (4317), `DASHBOARD_DB`                      | port; database file (default `.dashboard/qa.db`; a relative path is taken from the repository root)                       |
+| `DASHBOARD_REPORTS_PORT` (dashboard port + 1)                | port of the read-only server for the HTML reports; must differ from `DASHBOARD_PORT`                                      |
+| `DASHBOARD_RUNS`                                             | `off` removes the Run tests control (history and reports stay)                                                            |
+| `DASHBOARD_NOTIFICATIONS`                                    | `off` stops the notification scan (the feed keeps what was recorded)                                                      |
+| `DASHBOARD_CI_SYNC`, `DASHBOARD_CI_SYNC_MINUTES` (60)        | `off` stops the scheduled GitHub Refresh + CI import; minutes between updates (15 or more)                                 |
 | `NOTIFY_EMAIL_TO`                                            | recipients of notification emails (default `REPORT_EMAIL_TO`); email is used only for events a Test Lead turned it on for |
-| `DASHBOARD_HOST`, `DASHBOARD_TOKEN`                          | listen beyond 127.0.0.1; then a 16+ character token is required. Open `/?token=<token>` once to sign the browser in |
-| `GITHUB_TOKEN`                                               | GitHub API (read-only, fine-grained); without it, local git only                                                    |
-| `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`              | Jira (same settings as the `jira:*` scripts)                                                                        |
-| `SMTP_*`, `REPORT_EMAIL_TO`, `TEAMS_WEBHOOK_URL`, `GOOGLE_*` | shown as configured / not configured                                                                                |
+| `DASHBOARD_HOST`, `DASHBOARD_TOKEN`                          | listen beyond 127.0.0.1; then a 16+ character token is required. Open `/?token=<token>` once to sign the browser in       |
+| `GITHUB_TOKEN`                                               | GitHub API (read-only, fine-grained); without it, local git only                                                          |
+| `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`              | Jira (same settings as the `jira:*` scripts)                                                                              |
+| `SMTP_*`, `REPORT_EMAIL_TO`, `TEAMS_WEBHOOK_URL`, `GOOGLE_*` | shown as configured / not configured                                                                                      |
 
 ## Security
 
@@ -856,7 +935,8 @@ Read from the repository's `.env` (see `.env.example`), never sent to the browse
 - Quality checks run fixed commands (`node` with the repository's TypeScript, oxlint and `scripts/check-cases.mjs`)
   through `execFile`, one at a time, only when a person starts them; their output is redacted.
 - The Teams webhook has no connection test, because the only test is posting a message.
-- GitHub and Jira are only read (GET), and only when a person clicks Refresh or Import. The GitHub token is never sent
+- GitHub and Jira are only read (GET). Jira only when a person clicks Refresh; GitHub when a person clicks Refresh or
+  Import, and by the scheduled CI update (`DASHBOARD_CI_SYNC=off` stops it). The GitHub token is never sent
   to the artifact storage host. Imported CI archives are parsed in memory with size limits; nothing is extracted to
   disk.
 
@@ -886,14 +966,14 @@ Read from the repository's `.env` (see `.env.example`), never sent to the browse
 | "Reconnecting" in the top bar                    | The live stream dropped; it retries every 3 s. Pages still work; use Refresh.                                                                           |
 | A finished run does not appear                   | Was the dashboard running when it finished? It records after 20 s of quiet. A run whose results were all "skipped" in 0 ms is a listing and is ignored. |
 | Run tests is greyed out                          | `DASHBOARD_RUNS=off`, or `DASHBOARD_HOST` is not a loopback address; the panel says which.                                                              |
-| GitHub Activity shows no pull requests           | Set `GITHUB_TOKEN` (read access to Contents, Pull requests, Actions), restart, then Refresh from GitHub. Merges still show their PR number. |
+| GitHub Activity shows no pull requests           | Set `GITHUB_TOKEN` (read access to Contents, Pull requests, Actions), restart, then Refresh from GitHub. Merges still show their PR number.             |
 | Jira keys are not found                          | Set `JIRA_PROJECT` to the board key.                                                                                                                    |
-| Change impact lists a test I did not expect      | Open the test row: it shows the path from the change. "Reaches changed file" is the weakest level (no changed name appears in the test).               |
+| Change impact lists a test I did not expect      | Open the test row: it shows the path from the change. "Reaches changed file" is the weakest level (no changed name appears in the test).                |
 | Evidence says "gone"                             | A later run cleared `allure-results/`; the record stays, the file does not.                                                                             |
 | "GitHub is not configured" on CI results         | Put `GITHUB_TOKEN` in `.env` (not `.env.example`) and restart the dashboard.                                                                            |
-| CI import says "0 not looked at yet"             | Refresh on GitHub Activity first: the import works from the runs it listed.                                                                             |
+| CI import says "0 not looked at yet"             | Click Refresh from GitHub (or wait for the hourly update): the import works from the runs the last Refresh listed.                                    |
 | CI import fails with HTTP 403 or 404             | The token needs Actions: read (fine-grained) or `repo` scope (classic).                                                                                 |
-| A CI run shows "Expired"                          | Its artifacts passed their retention (14 days per browser, 30 for the merged report); the results cannot be read any more.                            |
+| A CI run shows "Expired"                         | Its artifacts passed their retention (14 days per browser, 30 for the merged report); the results cannot be read any more.                              |
 | Settings changed in `.env` are not used          | The server reads `.env` only at start: restart it (`npm run dashboard`).                                                                                |
 
 ## Status
@@ -979,8 +1059,17 @@ flake rate on intermittent tests, change impact between two commits linked from 
 twelve events (feed on by default, email and Teams off until a Test Lead turns them on, once per occurrence), and
 release history.
 
+**Built (Agent Execution Manager):** a Start and Stop control on the Test plan, Test cases and Automation tabs for
+all four agent commands. It shows live status, the activity log, duration and errors, and the run history page lists
+every run. Refused prompts are recorded as "Needs a person", with a way to resume. Each run lists the files it changed,
+with review links. There is one run at a time, the `agents.start` permission, and `DASHBOARD_AGENTS=off`. The
+generator and healer hand their gates to people as proposals: a two-step `/automate-requirement`, and fixes and
+case statuses applied only on approval. The planner and the case writer were checked end to end with real Claude Code
+runs in a throwaway clone.
+
 **Not built, and not planned:**
 
 - Copying CI screenshots and traces into the dashboard: they stay in GitHub until the artifact expires.
-- Automatic imports or scheduled syncs: GitHub, Jira and CI data change only when a person clicks Refresh or Import.
+- Scheduled Jira syncs: Jira data changes only when a person clicks Refresh. (GitHub runs and CI results do update
+  every hour: see [CI results](#ci-results-from-github-actions-phase-7).)
 - Creating Jira issues from the dashboard: defects are linked, never created.

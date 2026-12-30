@@ -1026,6 +1026,17 @@ export interface CiImportStatus {
   pending: number;
   imported: number;
   recent: (CiImportResult & { importedAt: string })[];
+  /** The scheduled update (refresh + import while the dashboard runs); null when DASHBOARD_CI_SYNC=off. */
+  autoSync: CiAutoSyncInfo | null;
+}
+
+export interface CiAutoSyncInfo {
+  enabled: true;
+  intervalMinutes: number;
+  lastAt: string | null;
+  lastOk: boolean | null;
+  lastMessage: string | null;
+  nextAt: string | null;
 }
 
 // --- v2 Phase 1: people and Requirement Studio ------------------------------------------------------------------------
@@ -1158,6 +1169,162 @@ export interface LinkedAgentRun {
     endedAt: string | null;
   }[];
   files: { path: string; kind: string | null }[];
+  /** The dashboard run behind this workflow, when the dashboard started it (Agent Execution Manager). */
+  agentRunId?: string | null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Agent Execution Manager: Claude Code runs started from the dashboard
+// ---------------------------------------------------------------------------------------------------------------------
+
+export type AgentRunStatus = 'running' | 'completed' | 'needs_human' | 'failed' | 'cancelled' | 'interrupted';
+
+export interface AgentRunDenial {
+  tool: string;
+  target: string;
+  /** The refusal text returned to the agent (a gate hook's reason, or the don't-ask notice). */
+  reason: string | null;
+  /** A write, shell command, question or gate: a person has to act. */
+  needsPerson: boolean;
+  /** The agent wrote the same file successfully later (it fixed what a hook refused); not blocking. */
+  resolved?: boolean;
+}
+
+export interface AgentRunInfo {
+  agentRunId: string;
+  sessionId: string;
+  reqId: string;
+  command: string;
+  label: string;
+  status: AgentRunStatus;
+  requestedBy: string;
+  requestedAt: string;
+  startedAt: string | null;
+  endedAt: string | null;
+  durationMs: number | null;
+  exitCode: number | null;
+  stageKey: string;
+  stageStatusAtStart: string | null;
+  rerunOf: string | null;
+  model: string | null;
+  numTurns: number | null;
+  costUsd: number | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  resultSubtype: string | null;
+  /** The agent's final message (redacted). */
+  resultText: string | null;
+  error: string | null;
+  permissionDenials: AgentRunDenial[];
+  /** Files that differ from how they were when the run started (git working tree). */
+  filesChanged: { path: string; change: string; area: string }[];
+  /** Activity log lines (redacted); empty in lists. */
+  log: string[];
+  cancelledBy: string | null;
+  /** The workflow the event hook recorded for this run's session, once its events arrived. */
+  workflowId: string | null;
+  gitBranch: string | null;
+  gitHead: string | null;
+  /** Continue this session by hand, where a person can answer the prompts. */
+  resumeCommand: string;
+  /** Generator and healer: which step this run was (plan = Gate 2 plan, build = build the approved plan, heal). */
+  phase: 'plan' | 'build' | 'heal' | null;
+  /** A build: the automation plan proposal it built. */
+  planProposalId: number | null;
+  /** What it handed to people, once it ended. */
+  proposals: { written: number; pending: number; invalid: number; plan: boolean } | null;
+}
+
+export type AgentProposalKind = 'automation_plan' | 'edit' | 'case_status';
+export type AgentProposalStatus = 'pending' | 'approved' | 'applied' | 'rejected' | 'changes_requested' | 'invalid';
+
+/** A decision a dashboard-started generator or healer run hands to people (instead of asking in a chat). */
+export interface AgentProposalInfo {
+  proposalId: number;
+  agentRunId: string;
+  reqId: string;
+  command: string;
+  seq: number;
+  kind: AgentProposalKind;
+  title: string;
+  /** edit: locator | test-logic | expected-value | app-defect | fixme | fail | plan */
+  category: string | null;
+  reason: string | null;
+  evidence: string | null;
+  /** automation_plan: the plan in Markdown. */
+  body: string | null;
+  /** edit: the file to change; case_status: the spec that automates the case. */
+  filePath: string | null;
+  oldText: string | null;
+  newText: string | null;
+  caseId: string | null;
+  caseIds: string[];
+  affects: string[];
+  /** Existing locator lines in src/pages/ that the edit changes or removes. */
+  changedLocators: string[];
+  /** What a decision must name: the person approves exactly this. */
+  contentHash: string;
+  status: AgentProposalStatus;
+  /** invalid: why the dashboard refused it. */
+  statusReason: string | null;
+  createdAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  comment: string | null;
+  /** A pending edit that can no longer be applied as written, and why. */
+  problem: string | null;
+}
+
+export interface AgentProposalsView {
+  proposals: AgentProposalInfo[];
+  /** May the signed-in person decide proposals (code.review)? */
+  canDecide: boolean;
+}
+
+export interface AgentRunsState {
+  enabled: boolean;
+  reason: string | null;
+  active: AgentRunInfo | null;
+  timeoutMinutes: number;
+  maxBudgetUsd: number | null;
+}
+
+export interface AgentCommandEligibility {
+  command: string;
+  label: string;
+  stage: string;
+  stageStatus: string | null;
+  writes: string;
+  enabled: boolean;
+  allowed: boolean;
+  reasons: string[];
+  warnings: string[];
+  /** Generator and healer: which step a run started now would be. */
+  phase: 'plan' | 'build' | 'heal' | null;
+  phaseLabel: string | null;
+  /** The generator's latest automation plan proposal. */
+  plan: {
+    proposalId: number;
+    agentRunId: string;
+    status: 'pending' | 'approved' | 'rejected' | 'changes_requested';
+    decidedBy: string | null;
+    decidedAt: string | null;
+    comment: string | null;
+    ready: boolean;
+    stale: boolean;
+    built: boolean;
+  } | null;
+  /** Proposals of earlier runs of this command still waiting for a decision. */
+  pendingProposals: number;
+}
+
+export interface RequirementAgentCommands {
+  reqId: string;
+  state: AgentRunsState;
+  /** May the signed-in person start agent runs (agents.start)? */
+  canStart: boolean;
+  commands: AgentCommandEligibility[];
+  runs: AgentRunInfo[];
 }
 
 export interface PlanView {

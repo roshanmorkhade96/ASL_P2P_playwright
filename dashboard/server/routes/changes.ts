@@ -2,8 +2,16 @@
 // GETs are read-only. The two POSTs only read from GitHub / Jira (GET requests) and store what they read in the
 // dashboard's own database; each is audited. No route writes to the repository.
 import type { Express } from 'express';
-import type { ImpactSource, JiraReference, LinkedTest, RepoActivity, TestCaseSummary } from '../../shared/types.ts';
+import type {
+  CiImportResult,
+  ImpactSource,
+  JiraReference,
+  LinkedTest,
+  RepoActivity,
+  TestCaseSummary,
+} from '../../shared/types.ts';
 import type { Db } from '../db/index.ts';
+import { CiAutoSync, CiLock } from '../ci/auto-sync.ts';
 import { ciImportStatus, importCiRuns } from '../ci/import.ts';
 import { githubStatus, syncGitHub, githubView } from '../external/github.ts';
 import { JIRA_KEY, jiraConfigured, jiraIssues, jiraProject, jiraView, keysIn, syncJira } from '../external/jira.ts';
@@ -26,9 +34,15 @@ export interface ChangeRouteDeps {
     orphanTests: LinkedTest[];
   }>;
   audit: (action: string, subject: string | null, newState: string | null, detail: string | null) => void;
+  /** Scheduled CI update (refresh + import); minutes null = off. The caller starts it. */
+  ciAutoSync?: {
+    minutes: number | null;
+    audit: (action: string, subject: string | null, newState: string | null, detail: string | null) => void;
+    onImported: (results: CiImportResult[]) => void;
+  };
 }
 
-export function changeRoutes(app: Express, deps: ChangeRouteDeps) {
+export function changeRoutes(app: Express, deps: ChangeRouteDeps): { ciAutoSync: CiAutoSync | null } {
   const { db, root, env } = deps;
   const keys = (text: string) => keysIn(env, text);
 
@@ -134,17 +148,43 @@ export function changeRoutes(app: Express, deps: ChangeRouteDeps) {
     }),
   );
 
-  // CI results: only on request. Downloads the report artifacts of finished workflow runs (GET only) and records them.
-  let importing = false;
+  // CI results: on request, and by the scheduled update. Downloads the report artifacts of finished workflow runs
+  // (GET only) and records them. One import at a time (the lock is shared with the scheduled update).
+  const ciLock = new CiLock();
   const ciConfigured = async () => {
     const st = githubStatus(await githubDeps());
     return { st, ok: st.configured && !!st.repo, reason: st.reason };
   };
+  const auto = deps.ciAutoSync;
+  const ciAutoSync =
+    auto && auto.minutes
+      ? new CiAutoSync({
+          minutes: auto.minutes,
+          configured: async () => {
+            const { st, ok, reason } = await ciConfigured();
+            return { ok, reason, repo: st.repo };
+          },
+          refresh: async () => syncGitHub(await githubDeps()),
+          importBatch: async (limit) => {
+            const { st } = await ciConfigured();
+            return importCiRuns({ db, env, fetch: deps.fetch, repo: st.repo! }, limit);
+          },
+          lock: ciLock,
+          audit: auto.audit,
+          onImported: auto.onImported,
+          log: (m) => console.log(m),
+        })
+      : null;
+  const importStatus = (c: { ok: boolean; reason: string | null }) => ({
+    ...ciImportStatus(db, c),
+    autoSync: ciAutoSync?.info() ?? null,
+    running: ciLock.busy,
+  });
   app.get(
     '/api/ci/import',
     asyncRoute(async (_req, res) => {
       const { ok, reason } = await ciConfigured();
-      res.json({ ...ciImportStatus(db, { ok, reason }), running: importing });
+      res.json(importStatus({ ok, reason }));
     }),
   );
   app.post(
@@ -156,8 +196,8 @@ export function changeRoutes(app: Express, deps: ChangeRouteDeps) {
         throw new HttpError(400, '"limit" must be 1-20');
       const { st, ok, reason } = await ciConfigured();
       if (!ok) throw new HttpError(409, reason ?? 'GitHub is not configured');
-      if (importing) throw new HttpError(409, 'An import is already running');
-      importing = true;
+      if (ciLock.busy) throw new HttpError(409, 'An import is already running');
+      ciLock.busy = true;
       try {
         const results = await importCiRuns({ db, env, fetch: deps.fetch, repo: st.repo! }, limit);
         const imported = results.filter((r) => r.outcome === 'imported');
@@ -169,9 +209,10 @@ export function changeRoutes(app: Express, deps: ChangeRouteDeps) {
             ? `${imported.length} of ${results.length} workflow run(s) imported (${imported.reduce((n, r) => n + r.results, 0)} results)`
             : 'nothing to import',
         );
-        res.json({ results, status: { ...ciImportStatus(db, { ok, reason }), running: false } });
+        ciLock.busy = false;
+        res.json({ results, status: importStatus({ ok, reason }) });
       } finally {
-        importing = false;
+        ciLock.busy = false;
       }
     }),
   );
@@ -218,4 +259,6 @@ export function changeRoutes(app: Express, deps: ChangeRouteDeps) {
       );
     }),
   );
+
+  return { ciAutoSync };
 }

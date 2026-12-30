@@ -18,6 +18,15 @@ interface LiveContext {
   subscribeManual: (fn: (e: { kind: string; at: string }) => void) => () => void;
   /** New notifications were recorded. */
   subscribeNotifications: (fn: (e: { kind: string; at: string; created: number }) => void) => () => void;
+  /** Agent runs started from the dashboard: started, progressed (new log lines) or ended. */
+  subscribeAgents: (fn: (e: AgentRunEvent) => void) => () => void;
+}
+
+export interface AgentRunEvent {
+  kind: string;
+  at: string;
+  id: string;
+  reqId: string;
 }
 
 export interface LifecycleEvent {
@@ -41,6 +50,7 @@ const Ctx = createContext<LiveContext>({
   subscribeLifecycle: () => () => undefined,
   subscribeManual: () => () => undefined,
   subscribeNotifications: () => () => undefined,
+  subscribeAgents: () => () => undefined,
 });
 
 export function LiveProvider({ children }: { children: ReactNode }) {
@@ -52,6 +62,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const lifecycleListeners = useRef(new Set<(e: LifecycleEvent) => void>());
   const manualListeners = useRef(new Set<(e: { kind: string; at: string }) => void>());
   const notificationListeners = useRef(new Set<(e: { kind: string; at: string; created: number }) => void>());
+  const agentListeners = useRef(new Set<(e: AgentRunEvent) => void>());
   const seen = useRef(0);
 
   useEffect(() => {
@@ -89,6 +100,10 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       const ev = JSON.parse((e as MessageEvent<string>).data) as { kind: string; at: string; created: number };
       for (const fn of notificationListeners.current) fn(ev);
     });
+    es.addEventListener('agents', (e) => {
+      const ev = JSON.parse((e as MessageEvent<string>).data) as AgentRunEvent;
+      for (const fn of agentListeners.current) fn(ev);
+    });
     return () => es.close();
   }, []);
 
@@ -123,6 +138,12 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       notificationListeners.current.delete(fn);
     };
   }, []);
+  const subscribeAgents = useCallback((fn: (e: AgentRunEvent) => void) => {
+    agentListeners.current.add(fn);
+    return () => {
+      agentListeners.current.delete(fn);
+    };
+  }, []);
   const value = useMemo(
     () => ({
       state,
@@ -133,6 +154,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       subscribeLifecycle,
       subscribeManual,
       subscribeNotifications,
+      subscribeAgents,
     }),
     [
       state,
@@ -143,6 +165,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       subscribeLifecycle,
       subscribeManual,
       subscribeNotifications,
+      subscribeAgents,
     ],
   );
 
@@ -265,4 +288,25 @@ export function useNotificationsReload(reload: () => void, delayMs = 250) {
       if (timer) clearTimeout(timer);
     };
   }, [subscribeNotifications, delayMs]);
+}
+
+/** Call `reload` (debounced) when an agent run started from the dashboard changes (any run, or only `reqId`'s). */
+export function useAgentRunsReload(reload: () => void, reqId?: string | null, delayMs = 300) {
+  const { subscribeAgents } = useLive();
+  const latest = useRef(reload);
+  useEffect(() => {
+    latest.current = reload;
+  });
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const off = subscribeAgents((e) => {
+      if (reqId && e.reqId !== reqId) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => latest.current(), delayMs);
+    });
+    return () => {
+      off();
+      if (timer) clearTimeout(timer);
+    };
+  }, [subscribeAgents, reqId, delayMs]);
 }

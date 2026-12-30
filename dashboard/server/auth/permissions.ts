@@ -78,7 +78,8 @@ export const PERMISSION_DEFS = {
     grantable: ['senior_qa'],
   },
   'code.review': {
-    label: 'Approve or reject code changes (stages them in git)',
+    label:
+      'Approve or reject code changes (stages them in git), and agent proposals: automation plans, fixes, cases marked Automated',
     group: 'Approvals',
     defaults: ['test_lead'],
     grantable: ['senior_qa'],
@@ -153,6 +154,12 @@ export const PERMISSION_DEFS = {
     label: 'Start and cancel test runs',
     group: 'Execution',
     defaults: ['test_lead', 'senior_qa', 'tester'],
+    grantable: ['senior_qa', 'tester'],
+  },
+  'agents.start': {
+    label: 'Start and stop agent runs (Claude Code on this machine)',
+    group: 'Execution',
+    defaults: ['test_lead', 'senior_qa'],
     grantable: ['senior_qa', 'tester'],
   },
   'ci.import': {

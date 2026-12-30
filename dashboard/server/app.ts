@@ -36,6 +36,9 @@ import { assignBuilds } from './builds/builds.ts';
 import { QualityRunner, type QualityDeps } from './automation/quality.ts';
 import { intelligenceRoutes } from './routes/intelligence.ts';
 import { defaultSenders, scanNotifications, type NotificationSenders } from './notifications/notifications.ts';
+import { AgentRunManager, type AgentManagerDeps } from './agent-runs/manager.ts';
+import { agentRunRoutes } from './routes/agent-runs.ts';
+import { ciAutoSyncMinutes } from './ci/auto-sync.ts';
 
 export interface AppDeps {
   config: DashboardConfig;
@@ -48,6 +51,8 @@ export interface AppDeps {
   ingestor: RunIngestor;
   /** Tests only: replace the Playwright command and spawn. */
   runnerCommand?: RunnerDeps['command'];
+  /** Tests only: replace the Claude Code CLI the agent runs use. */
+  agentCommand?: AgentManagerDeps['command'];
   /** Tests only: replace the commands the quality checks run. */
   qualityExec?: QualityDeps['exec'];
   env?: NodeJS.ProcessEnv;
@@ -56,6 +61,8 @@ export interface AppDeps {
   notificationSenders?: NotificationSenders;
   /** Scan for notifications on live events and every few minutes (the server does; tests call scans directly). */
   notificationScan?: boolean;
+  /** Refresh GitHub and import CI results at start and every hour (the server does unless DASHBOARD_CI_SYNC=off; tests don't). */
+  ciAutoSync?: boolean;
   /** Built web app to serve; omitted in tests and in dev (Vite serves it). */
   webDist?: string | null;
 }
@@ -170,6 +177,7 @@ export function createApp(deps: AppDeps) {
     lifecycle: [{ kind: string; at: string; reqId: string }];
     manual: [{ kind: string; at: string }];
     notifications: [{ kind: string; at: string; created: number }];
+    agents: [{ kind: string; at: string; id: string; reqId: string }];
   }>();
   // New agent events can move a requirement's lifecycle (a plan or cases written, a run finished).
   deps.collector.on('update', () => {
@@ -195,6 +203,41 @@ export function createApp(deps: AppDeps) {
     runEvents.emit('runs', { kind: `dashboard-run-${u.status}`, at: u.at, id: u.dashboardRunId }),
   );
 
+  // Agent Execution Manager: fixed agent commands in Claude Code, started by a signed-in person.
+  const agentRuns = new AgentRunManager({
+    db,
+    root,
+    env,
+    enabled: isLoopback(config.host) && env.DASHBOARD_AGENTS !== 'off',
+    disabledReason: !isLoopback(config.host)
+      ? 'Agent runs are only possible when the dashboard listens on this machine (DASHBOARD_HOST is not a loopback address).'
+      : env.DASHBOARD_AGENTS === 'off'
+        ? 'Turned off with DASHBOARD_AGENTS=off.'
+        : null,
+    audit,
+    command: deps.agentCommand,
+  });
+  const agentRunsSeen = new Set<string>();
+  agentRuns.on('update', (u) => {
+    runEvents.emit('agents', { kind: `agent-run-${u.status}`, at: u.at, id: u.agentRunId, reqId: u.reqId });
+    // A run started or ended: the lifecycle moves by the same rules as for runs started in Claude Code.
+    if (u.status !== 'running' || !agentRunsSeen.has(u.agentRunId)) {
+      agentRunsSeen.add(u.agentRunId);
+      for (const reqId of syncAll(db, root)) runEvents.emit('lifecycle', { kind: 'agent-run', at: u.at, reqId });
+      runEvents.emit('lifecycle', { kind: 'agent-run', at: u.at, reqId: u.reqId });
+    }
+  });
+  agentRunRoutes(app, {
+    db,
+    root,
+    manager: agentRuns,
+    notify: (reqId, kind) => {
+      const at = new Date().toISOString();
+      runEvents.emit('agents', { kind, at, id: '', reqId });
+      runEvents.emit('lifecycle', { kind, at, reqId });
+    },
+  });
+
   agentRoutes(app, { db, root, collector: deps.collector, collectorStatus: collectorStatusNow, runEvents });
   runRoutes(app, {
     db,
@@ -218,12 +261,33 @@ export function createApp(deps: AppDeps) {
     },
   });
 
-  changeRoutes(app, {
+  const { ciAutoSync } = changeRoutes(app, {
     db,
     root,
     env,
     fetch: deps.fetchImpl ?? fetch,
     audit,
+    ciAutoSync: {
+      minutes: deps.ciAutoSync ? ciAutoSyncMinutes(env) : null,
+      audit: (action, subject, newState, detail) =>
+        db
+          .prepare(
+            `INSERT INTO audit_event (ts, action, actor, actor_kind, source, subject, new_state, detail)
+             VALUES (?, ?, 'System (scheduled)', 'system', 'dashboard', ?, ?, ?)`,
+          )
+          .run(new Date().toISOString(), action, subject, newState, detail),
+      onImported: (results) => {
+        try {
+          assignBuilds(db, root);
+        } catch {
+          // retried on the next read
+        }
+        const at = new Date().toISOString();
+        for (const reqId of syncAll(db, root)) runEvents.emit('lifecycle', { kind: 'run-recorded', at, reqId });
+        for (const r of results)
+          if (r.outcome === 'imported') runEvents.emit('runs', { kind: 'ci-imported', at, id: r.runId });
+      },
+    },
     cases: async () => {
       const loaded = await testsAndCases();
       let tests: Awaited<ReturnType<TestLister['get']>>['tests'] | null = null;
@@ -240,6 +304,8 @@ export function createApp(deps: AppDeps) {
       };
     },
   });
+
+  ciAutoSync?.start();
 
   requirementRoutes(app, {
     db,

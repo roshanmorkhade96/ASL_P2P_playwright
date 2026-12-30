@@ -1,7 +1,8 @@
 // Which code files belong to a requirement's automation, and where each one stands in review.
 // A requirement's change set is every code file (tests/, src/) that:
 //   - an agent run linked to the requirement wrote (event hook records), or
-//   - is a spec whose test titles name one of the requirement's cases.
+//   - is a spec whose test titles name one of the requirement's cases, or
+//   - a person applied from an agent proposal of the requirement (Agent Execution Manager).
 // Nothing is guessed: the agent, workflow and time come from the hook's records, the case IDs from the file's text,
 // the change type and staged state from git, the review state from people's recorded decisions.
 import fs from 'node:fs';
@@ -100,7 +101,17 @@ function pathsOfRequirement(db: Db, root: string, reqId: string, specs: Map<stri
     .map((r) => r.path)
     .filter((p) => CODE_PATH.test(p));
   const named = [...specs].filter(([, ids]) => ids.some((id) => cases.has(id))).map(([f]) => f);
-  return [...new Set([...written, ...named])].sort();
+  // Edits a person approved from a dashboard run's proposals (the dashboard applied them, so no hook recorded them).
+  const applied = (
+    db
+      .prepare(
+        "SELECT DISTINCT file_path AS path FROM agent_proposal WHERE req_id = ? AND kind = 'edit' AND status = 'applied'",
+      )
+      .all(reqId) as { path: string }[]
+  )
+    .map((r) => r.path)
+    .filter((p) => CODE_PATH.test(p));
+  return [...new Set([...written, ...named, ...applied])].sort();
 }
 
 function reviewOf(db: Db, f: FileGitState) {

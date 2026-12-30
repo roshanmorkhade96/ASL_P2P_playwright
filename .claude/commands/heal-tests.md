@@ -19,3 +19,8 @@ Read `.claude/workflow/gated-automation.md` now. Run **Step 0**, then:
    matches. Offer to update the case: it goes back to Needs-update and through Gate 1.
 5. `git add` the accepted files — except for a REQ-ID run: there the fixes are reviewed in the QA Command Center
    (Code Changes & Review), which stages them on approval, so do not `git add`. Report what was fixed, skipped, marked fixme/fail, and still failing.
+
+**Started from the QA Command Center** (a REQ-ID, unattended): steps 1 and 2 only. Every fix the healer proposes is
+written as an `edit` proposal in the run's proposals file instead of being asked about or applied; a person approves or
+rejects each one in the dashboard (Gate 4), the dashboard applies the approved ones, and Code Changes & Review checks
+and stages them. The run edits no file itself.

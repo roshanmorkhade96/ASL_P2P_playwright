@@ -136,6 +136,8 @@ export async function start(
     tests?: LinkedTest[];
     projects?: string[];
     notificationSenders?: AppDeps['notificationSenders'];
+    agentCommand?: AppDeps['agentCommand'];
+    env?: NodeJS.ProcessEnv;
   } = {},
 ) {
   const root = tempRepo({ 'test-cases/README.md': '# cases\n', ...opts.files });
@@ -158,8 +160,9 @@ export async function start(
     },
     collector,
     ingestor: new RunIngestor(db, root),
-    env: {},
+    env: opts.env ?? {},
     qualityExec: opts.qualityExec,
+    agentCommand: opts.agentCommand,
     notificationSenders: opts.notificationSenders ?? {},
   });
   const server = app.listen(0, '127.0.0.1');
