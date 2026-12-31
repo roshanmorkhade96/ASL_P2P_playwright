@@ -40,10 +40,10 @@ export function SignInDialog({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-sm rounded-xl border border-border bg-surface shadow-lg"
+        className="flex max-h-[calc(100vh-7rem)] w-full max-w-sm flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center border-b border-border px-4 py-3">
+        <div className="flex shrink-0 items-center border-b border-border px-4 py-3">
           <h2 id={titleId} className="text-sm font-semibold">
             Sign in to QA Command Center
           </h2>
@@ -52,7 +52,7 @@ export function SignInDialog({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         {auth && !auth.accountsExist ? (
-          <div className="space-y-2 p-4 text-sm text-ink-2">
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4 text-sm text-ink-2">
             <p>No accounts exist yet. A person on this machine creates them on the command line:</p>
             <pre className="rounded-md bg-surface-2 p-2 text-xs break-all whitespace-pre-wrap text-ink">
               npm run dashboard:users -- add &lt;username&gt; --name "&lt;name&gt;" --role test_lead
@@ -60,7 +60,7 @@ export function SignInDialog({ onClose }: { onClose: () => void }) {
             <p>Roles: test_lead, senior_qa, tester.</p>
           </div>
         ) : (
-          <form className="space-y-3 p-4" onSubmit={(e) => void submit(e)}>
+          <form className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4" onSubmit={(e) => void submit(e)}>
             <label className="block text-sm">
               <span className="mb-1 block text-ink-2">Username</span>
               <Input

@@ -80,8 +80,47 @@ export function runnableCases(cases: TestCaseSummary[]): RunnerCase[] {
     }));
 }
 
+/** A Requirement Studio ID in a case's "Requirement:" field (e.g. "REQ-2026-001"), or null. */
+const studioReqId = (requirement: string | null | undefined) =>
+  requirement?.match(/\bREQ-\d{4}-\d{3,6}\b/)?.[0] ?? null;
+
+/**
+ * The URL the selected cases run against: their requirement's Application URL, or null for .env's BASE_URL.
+ * One run has one BASE_URL, so cases whose requirements point at different builds are refused together.
+ */
+export function runBaseUrl(
+  caseIds: string[],
+  cases: TestCaseSummary[],
+  appUrlOf: ((reqId: string) => string | null) | undefined,
+): string | null {
+  const byId = new Map(cases.map((c) => [c.id, c]));
+  const groups = new Map<string, string[]>(); // URL ('' = .env) -> case IDs
+  for (const id of caseIds) {
+    const reqId = studioReqId(byId.get(id)?.requirement);
+    const url = (reqId && appUrlOf?.(reqId)) || '';
+    groups.set(url, [...(groups.get(url) ?? []), id]);
+  }
+  if (groups.size > 1)
+    throw new HttpError(
+      400,
+      `these cases are tested against different Application URLs; run them separately: ${[...groups]
+        .map(
+          ([url, ids]) =>
+            `${url || 'BASE_URL from .env'} (${ids.slice(0, 5).join(', ')}${ids.length > 5 ? ', …' : ''})`,
+        )
+        .join('; ')}`,
+    );
+  return [...groups.keys()][0] || null;
+}
+
 /** Validate a request and say exactly what would run. Throws 400 with the reason when the request is not allowed. */
-export function planRun(req: unknown, cases: TestCaseSummary[], projects: string[], tests: LinkedTest[]): RunPlan {
+export function planRun(
+  req: unknown,
+  cases: TestCaseSummary[],
+  projects: string[],
+  tests: LinkedTest[],
+  appUrlOf?: (reqId: string) => string | null,
+): RunPlan {
   if (!req || typeof req !== 'object') throw new HttpError(400, 'expected a JSON object');
   const r = req as Record<string, unknown>;
   const project = r.project;
@@ -125,8 +164,12 @@ export function planRun(req: unknown, cases: TestCaseSummary[], projects: string
     'A run clears allure-results/ and rewrites playwright-report/ and reports/ (the previous run is kept in the dashboard).',
   );
   if (!toRun.length) throw new HttpError(400, `nothing to run: ${warnings[0]}`);
+  const baseUrl = runBaseUrl(caseIds, cases, appUrlOf);
+  if (baseUrl)
+    warnings.unshift(`Runs against ${baseUrl} (the requirement's Application URL), not the BASE_URL in .env.`);
 
   return {
+    baseUrl,
     project,
     caseIds,
     command: commandLine(argsFor({ project, caseIds, allowDataChanges: allowData })),
@@ -239,11 +282,13 @@ export class TestRunner extends EventEmitter<{ update: [{ dashboardRunId: string
       'tests.run.start',
       id,
       'running',
-      `${info.command} · ${plan.tests.length} test(s) · data changes ${info.allowData ? `ALLOWED (${plan.dataTests.length})` : 'excluded'}`,
+      `${info.command} · ${plan.tests.length} test(s) · data changes ${info.allowData ? `ALLOWED (${plan.dataTests.length})` : 'excluded'}${plan.baseUrl ? ` · against ${plan.baseUrl}` : ''}`,
     );
 
     const env: NodeJS.ProcessEnv = { ...this.deps.env, FORCE_COLOR: '0', NO_COLOR: '1' };
     delete env.DASHBOARD_TOKEN;
+    // Wins over .env (src/config/env.ts never overrides a set variable); the run then records this URL as its base URL.
+    if (plan.baseUrl) env.BASE_URL = plan.baseUrl;
     this.output = [];
     this.cancelled = false;
     this.active = info;

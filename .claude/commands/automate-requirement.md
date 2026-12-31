@@ -14,8 +14,12 @@ a passing quality run, and approving stages exactly the reviewed content (`git a
 2. Find the cases of this requirement: every case in `test-cases/**` with `- **Requirement:** $ARGUMENTS`.
    Only cases with `- **Status:** Approved` are automated. Cases that are Draft, Needs-update or Deprecated are
    not: list them and say they need approval in the dashboard first. If there are no approved cases, stop.
-   Cases already `Automated` are left alone unless a review note (below) names them.
+   Cases already `Automated` are left alone unless a review note (below) names them. When a Test Lead has locked the
+   scope in the dashboard, Draft cases of this requirement are deferred on purpose — do not flag them as blocking.
 3. Read `test-plans/$ARGUMENTS.md` (the approved plan, for context and priorities) and `requirements/$ARGUMENTS.md`.
+   If the requirement names an **Application URL**, tests must run against that build: a dashboard-started run already
+   has it as `BASE_URL`; when run by hand and `BASE_URL` (`.env`) differs, say so before running any test. Never put
+   the URL in a spec or page object (specs use relative paths; the base URL comes from the config).
 4. Read `## Review history` at the end of the plan: lines such as "… requested changes on code tests/…" or
    "… rejected code src/…" are reviewer notes on earlier generated code. Apply every requested change; for a rejected
    file, rethink the approach the note criticises instead of writing the same code again.

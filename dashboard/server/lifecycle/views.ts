@@ -17,7 +17,15 @@ import { decisionsOf } from './reviews.ts';
 import { labelOf, stagesOf, type StageKey } from './stages.ts';
 import { caseContent, findCaseBlock, PLAN_SECTIONS, planRel, readIfExists, repoFile, snapshotRel } from './files.ts';
 import { requirementChangeSet } from '../automation/changeset.ts';
-import { approvedPlanHash, caseSettled, commandFor, ingestCases, ingestPlan, linkedRuns } from './sync.ts';
+import {
+  approvedPlanHash,
+  caseSettled,
+  commandFor,
+  ingestCases,
+  ingestPlan,
+  linkedRuns,
+  scopeLockInfo,
+} from './sync.ts';
 
 export function runsWithDetail(db: Db, reqId: string, command?: string): LinkedAgentRun[] {
   return linkedRuns(db, reqId, command).map((r) => ({
@@ -154,6 +162,7 @@ export function casesView(db: Db, root: string, reqId: string): CasesView {
     },
     runs: runsWithDetail(db, reqId, '/write-cases'),
     decisions: decisionsOf(db, reqId, 'case'),
+    scopeLock: scopeLockInfo(db, reqId),
   };
 }
 

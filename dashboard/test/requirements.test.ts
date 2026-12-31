@@ -281,6 +281,47 @@ describe('Requirement Studio API', () => {
     expect(list.map((x) => x.reqId)).toEqual([d.reqId]);
   });
 
+  it('keeps an Application URL per requirement: checked, editable with a reason, audited', async () => {
+    const t = await start();
+    const cookie = await t.login('lead');
+    const create = (appUrl: unknown, text: string) =>
+      t.call('POST', '/api/requirements', { cookie, body: { title: 'Build', appUrl, source: { kind: 'text', text } } });
+    for (const [bad, msg] of [
+      ['not a url', /full address/],
+      ['ftp://build.example.com', /http:\/\/ or https:\/\//],
+      ['javascript:alert(1)', /http:\/\/ or https:\/\//],
+      ['https://user:secret@build.example.com', /user name or password/],
+      [`https://${'a'.repeat(300)}.example.com`, /at most 300/],
+    ] as const) {
+      const r = await create(bad, `rejected ${bad}`);
+      expect(r.status, bad).toBe(400);
+      expect(r.text).toMatch(msg);
+    }
+    const r = await create('https://build-42.example.com/', 'Approver sees the request');
+    expect(r.status, r.text).toBe(201);
+    const d = r.json<RequirementDetail>();
+    expect(d.appUrl).toBe('https://build-42.example.com'); // trailing slash dropped
+    expect(d.activity[0].detail).toContain('Application URL https://build-42.example.com');
+    expect((await t.call('GET', '/api/requirements')).json<RequirementSummary[]>()[0].appUrl).toBe(
+      'https://build-42.example.com',
+    );
+    // Without one it stays empty (runs use .env's BASE_URL).
+    expect((await create(undefined, 'Another requirement')).json<RequirementDetail>().appUrl).toBeNull();
+
+    const edit = (body: Record<string, unknown>) =>
+      t.call('POST', `/api/requirements/${d.reqId}/details`, { cookie, body });
+    expect((await edit({ appUrl: 'https://build-43.example.com' })).status).toBe(400); // a reason is required
+    const e = await edit({ appUrl: 'https://build-43.example.com', reason: 'build 43 deployed' });
+    expect(e.status, e.text).toBe(200);
+    const after = e.json<RequirementDetail>();
+    expect(after.appUrl).toBe('https://build-43.example.com');
+    expect(after.activity[0]).toMatchObject({ action: 'requirement.edit', reason: 'build 43 deployed' });
+    expect(after.activity[0].prevState).toContain('build-42');
+    expect(after.activity[0].newState).toContain('build-43');
+    // Clearing it goes back to .env.
+    expect((await edit({ appUrl: null, reason: 'back to the default' })).json<RequirementDetail>().appUrl).toBeNull();
+  });
+
   it('reads PDF and Word documents', async () => {
     const t = await start();
     const cookie = await t.login('lead');

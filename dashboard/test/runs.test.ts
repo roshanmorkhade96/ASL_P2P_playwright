@@ -395,6 +395,48 @@ describe('run planning', () => {
     expect(plan({ project: 'chromium', caseIds: ['SGN-02'], allowDataChanges: false })).toThrow(/nothing to run/);
   });
 
+  it("runs against the requirement's Application URL, and refuses cases that need different builds", () => {
+    const withReq = (c: TestCaseSummary, requirement: string | null) => ({ ...c, requirement }) as TestCaseSummary;
+    const urls: Record<string, string> = { 'REQ-2026-001': 'https://build-42.example.com' };
+    const appUrlOf = (id: string) => urls[id] ?? null;
+    const cases = [
+      withReq(CASES[0], 'REQ-2026-001'),
+      withReq(CASES[1], 'REQ-2026-002 — no URL set'),
+      withReq(CASES[2], null),
+    ];
+    const one = planRun(
+      { project: 'chromium', caseIds: ['SGN-01'], allowDataChanges: false },
+      cases,
+      PROJECTS,
+      TESTS,
+      appUrlOf,
+    );
+    expect(one.baseUrl).toBe('https://build-42.example.com');
+    expect(one.warnings[0]).toMatch(/Runs against https:\/\/build-42\.example\.com/);
+    // A requirement without a URL, or no lookup at all: .env's BASE_URL, as before.
+    const dflt = planRun(
+      { project: 'chromium', caseIds: ['SGN-02'], allowDataChanges: true },
+      cases,
+      PROJECTS,
+      TESTS,
+      appUrlOf,
+    );
+    expect(dflt.baseUrl).toBeNull();
+    expect(plain().baseUrl).toBeNull();
+    // One run has one BASE_URL.
+    expect(() =>
+      planRun(
+        { project: 'chromium', caseIds: ['SGN-01', 'SGN-02'], allowDataChanges: true },
+        cases,
+        PROJECTS,
+        TESTS,
+        appUrlOf,
+      ),
+    ).toThrow(
+      /different Application URLs; run them separately: .*build-42.*\(SGN-01\); BASE_URL from \.env \(SGN-02\)/,
+    );
+  });
+
   it('builds a fixed argument list', () => {
     expect(argsFor({ project: 'firefox', caseIds: ['AB-01', 'AB-02'], allowDataChanges: false })).toEqual([
       'test',
@@ -413,6 +455,7 @@ const path = require('path');
 const args = process.argv.slice(2);
 console.log('Running 1 test using 1 worker');
 console.log('args ' + JSON.stringify(args));
+console.log('base ' + (process.env.BASE_URL || '(unset)'));
 if (process.env.FAKE_SLOW) { setTimeout(() => {}, 60000); return; }
 const dir = path.join(process.cwd(), 'allure-results');
 fs.mkdirSync(dir, { recursive: true });
@@ -429,6 +472,7 @@ function runnerSetup(opts: { enabled?: boolean; slow?: boolean } = {}) {
   const cli = path.join(h.root, 'fake-cli.cjs');
   fs.writeFileSync(cli, FAKE_CLI);
   const audits: string[] = [];
+  const auditDetails: string[] = [];
   const runner = new TestRunner({
     db: h.db,
     root: h.root,
@@ -437,11 +481,14 @@ function runnerSetup(opts: { enabled?: boolean; slow?: boolean } = {}) {
     enabled: opts.enabled ?? true,
     disabledReason: opts.enabled === false ? 'off for the test' : null,
     git: () => Promise.resolve({ branch: 'feat/run', headSha: 'abc1234def' }),
-    audit: (action, _s, state) => audits.push(`${action}:${state}`),
+    audit: (action, _s, state, detail) => {
+      audits.push(`${action}:${state}`);
+      auditDetails.push(detail ?? '');
+    },
     command: { executable: process.execPath, prefixArgs: [cli] },
   });
   const done = () => new Promise<void>((resolve) => runner.on('update', (u) => u.status !== 'running' && resolve()));
-  return { ...h, runner, audits, done };
+  return { ...h, runner, audits, auditDetails, done };
 }
 
 const plain = () =>
@@ -470,6 +517,25 @@ describe('test runner', () => {
     expect(run).toMatchObject({ trigger: 'dashboard', branch: 'feat/run', commitSha: 'abc1234def', passed: 1 });
     expect(s.last!.runId).toBe(run.runId);
     expect(h.audits).toEqual(['tests.run.start:running', 'tests.run.end:finished']);
+  });
+
+  it("passes the plan's Application URL to Playwright as BASE_URL, and audits it", async () => {
+    const h = runnerSetup();
+    const finished = h.done();
+    await h.runner.start(start, { ...plain(), baseUrl: 'https://build-42.example.com' });
+    await finished;
+    expect(h.runner.state().last!.output.join('\n')).toContain('base https://build-42.example.com');
+    expect(h.auditDetails[0]).toContain('against https://build-42.example.com');
+  });
+
+  it("leaves the dashboard's BASE_URL alone when the plan has no Application URL", async () => {
+    const h = runnerSetup();
+    const finished = h.done();
+    await h.runner.start(start, plain());
+    await finished;
+    const expected = process.env.BASE_URL || '(unset)';
+    expect(h.runner.state().last!.output.join('\n')).toContain(`base ${expected}`);
+    expect(h.auditDetails[0]).not.toContain('against');
   });
 
   it('refuses when disabled, unconfirmed, already running, or data tests are not confirmed exactly', async () => {

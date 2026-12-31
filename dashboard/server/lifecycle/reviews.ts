@@ -52,7 +52,14 @@ function decisionOf(v: unknown): Decision {
 
 export function activeRequirement(db: Db, reqId: string) {
   const r = db.prepare('SELECT * FROM requirement WHERE req_id = ?').get(reqId) as
-    | { state: string; title: string; feature: string | null; jira_key: string | null; current_version: number }
+    | {
+        state: string;
+        title: string;
+        feature: string | null;
+        jira_key: string | null;
+        app_url: string | null;
+        current_version: number;
+      }
     | undefined;
   if (!r) throw new HttpError(404, `requirement ${reqId} not found`);
   if (r.state !== 'active') throw new HttpError(409, `${reqId} is ${r.state}`);
@@ -180,6 +187,7 @@ export function approveAnalysis(
           sourceKind: v.source_kind,
           feature: r.feature,
           jiraKey: r.jira_key,
+          appUrl: r.app_url,
           approver: user.displayName,
           at,
           text: v.text,
@@ -361,6 +369,57 @@ export function decideCases(
     }
     return writes;
   });
+}
+
+/**
+ * Lock the current Approved set as the scope for automation. Lets case_approval complete and
+ * /automate-requirement start even while some cases are still Draft (they stay Draft, deferred
+ * to a future cycle). Requires at least one case already Approved on its current content. Append-only:
+ * once locked, scope cannot be changed from the dashboard; a new scope needs a new requirement cycle.
+ */
+export function lockScope(db: Db, root: string, user: SessionUser, reqId: string) {
+  activeRequirement(db, reqId);
+  const st = stageStatus(db, reqId, 'case_approval');
+  if (st !== 'waiting_approval')
+    throw new HttpError(409, `Scope can be locked only while test cases are waiting for review (stage is ${st}).`);
+  const already = db.prepare('SELECT scope_locked_at FROM requirement WHERE req_id = ?').get(reqId) as {
+    scope_locked_at: string | null;
+  };
+  if (already.scope_locked_at) throw new HttpError(409, 'The scope is already locked for this requirement.');
+  const at = new Date().toISOString();
+  const cases = ingestCases(db, root, reqId, at);
+  const approved = cases.filter(
+    (c) => (c.status === 'Approved' || c.status === 'Automated') && !c.changedAfterApproval && !!c.approvedHash,
+  );
+  if (!approved.length) throw new HttpError(409, 'Approve at least one case before locking the scope.');
+  const deferred = cases.filter(
+    (c) => c.status !== 'Approved' && c.status !== 'Automated' && c.status !== 'Deprecated',
+  );
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.prepare('UPDATE requirement SET scope_locked_at = ?, scope_locked_by = ?, updated_at = ? WHERE req_id = ?').run(
+      at,
+      user.userId,
+      at,
+      reqId,
+    );
+    db.prepare(
+      `INSERT INTO audit_event (ts, action, actor, actor_kind, source, workflow_id, subject, prev_state, new_state, detail, actor_user_id, reason)
+       VALUES (?, 'scope.lock', ?, 'human', 'dashboard', ?, ?, NULL, NULL, ?, ?, NULL)`,
+    ).run(
+      at,
+      user.displayName,
+      reqId,
+      reqId,
+      `${approved.length} approved, ${deferred.length} deferred as Draft`,
+      user.userId,
+    );
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  return { lockedAt: at, lockedBy: user.displayName, approved: approved.length, deferred: deferred.length };
 }
 
 /** All decisions for a requirement, newest first, with the person's name. */

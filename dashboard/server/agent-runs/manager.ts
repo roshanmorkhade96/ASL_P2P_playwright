@@ -24,6 +24,7 @@ import { HttpError } from '../http.ts';
 import { redact } from '../integrations.ts';
 import { classifyPath } from '../repo/changes.ts';
 import { git, sha256 } from '../repo/git-index.ts';
+import { appUrlFor } from '../requirements/store.ts';
 import { COMMANDS, eligibility, REQ_ID, type AgentCommand, type Phase } from './commands.ts';
 import { approvedPlanRel, ingestProposals, planBody, prepareRunFiles, proposalsRel, RUN_ID } from './proposals.ts';
 
@@ -621,6 +622,7 @@ export class AgentRunManager extends EventEmitter<{
     if (phase === 'build' && (!plan || planText === null))
       throw new HttpError(409, 'The approved automation plan could not be found: start step 1 again.');
 
+    const appUrl = appUrlFor(db, reqId);
     const id = `ar-${crypto.randomUUID()}`;
     const sessionId = crypto.randomUUID();
     const now = new Date().toISOString();
@@ -659,11 +661,14 @@ export class AgentRunManager extends EventEmitter<{
       'agents.run.start',
       id,
       'running',
-      `${command} ${reqId}${phase ? ` (${el.phaseLabel})` : ''}${plan ? ` · builds automation plan #${plan.proposalId}` : ''} · session ${sessionId}`,
+      `${command} ${reqId}${phase ? ` (${el.phaseLabel})` : ''}${plan ? ` · builds automation plan #${plan.proposalId}` : ''}${appUrl ? ` · against ${appUrl}` : ''} · session ${sessionId}`,
     );
 
     const env: NodeJS.ProcessEnv = { ...this.deps.env, FORCE_COLOR: '0', NO_COLOR: '1' };
     delete env.DASHBOARD_TOKEN;
+    // The requirement's Application URL wins over .env (src/config/env.ts never overrides a set variable), so the
+    // agent, its Playwright MCP server and the seed test all open that build.
+    if (appUrl) env.BASE_URL = appUrl;
     const args = claudeArgs({
       command,
       reqId,
@@ -682,7 +687,7 @@ export class AgentRunManager extends EventEmitter<{
     push(
       stream,
       new Date(),
-      `Started ${command} ${reqId}${phase ? ` — ${el.phaseLabel}` : ''} for ${user.displayName}`,
+      `Started ${command} ${reqId}${phase ? ` — ${el.phaseLabel}` : ''} for ${user.displayName}${appUrl ? ` against ${appUrl}` : ''}`,
     );
     let child: ChildProcess;
     try {

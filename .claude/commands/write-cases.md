@@ -12,7 +12,9 @@ hook blocks anything else anyway.
 1. `$ARGUMENTS` must look like `REQ-2026-001`. Otherwise stop and say so.
 2. Read `test-plans/$ARGUMENTS.md`. Its header must say `- **Status:** Approved`. If not, stop: the plan is not
    approved yet (Requirement Studio → **Test plan**). Do not work from an unapproved plan.
-3. Read `requirements/$ARGUMENTS.md` (the requirement text and clarifications).
+3. Read `requirements/$ARGUMENTS.md` (the requirement text and clarifications). If its header names an
+   **Application URL**, that is the build to explore; a dashboard-started run already has it as `BASE_URL`. When run by
+   hand and `BASE_URL` (`.env`) differs from it, say so in your report.
 4. Read `## Review history` at the end of the plan: lines about cases ("requested changes on case …", "rejected
    case …", "approved change request CR-n … on case …") are reviewer notes. Apply every "requested changes" note
    and every approved change request to that case (keep its ID, Status `Needs-update`); do not bring a rejected case

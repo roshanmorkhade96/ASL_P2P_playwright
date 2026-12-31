@@ -272,6 +272,24 @@ export const caseSettled = (c: CaseOfRequirement) =>
   c.status === 'Deprecated' ||
   ((c.status === 'Approved' || c.status === 'Automated') && !c.changedAfterApproval && !!c.approvedHash);
 
+/** True when a Test Lead has locked the scope for this requirement (ok to proceed with partial approval). */
+export function scopeLocked(db: Db, reqId: string): boolean {
+  const r = db.prepare('SELECT scope_locked_at FROM requirement WHERE req_id = ?').get(reqId) as
+    { scope_locked_at: string | null } | undefined;
+  return !!r?.scope_locked_at;
+}
+
+/** Scope lock details (when and by whom), or null. */
+export function scopeLockInfo(db: Db, reqId: string): { lockedAt: string; lockedBy: string | null } | null {
+  const r = db
+    .prepare(
+      `SELECT r.scope_locked_at, u.display_name FROM requirement r
+       LEFT JOIN app_user u ON u.user_id = r.scope_locked_by WHERE r.req_id = ?`,
+    )
+    .get(reqId) as { scope_locked_at: string | null; display_name: string | null } | undefined;
+  return r?.scope_locked_at ? { lockedAt: r.scope_locked_at, lockedBy: r.display_name } : null;
+}
+
 /**
  * Apply the rules above. Returns true when anything changed (so the caller can push a live update).
  * Stage moves are skipped (not forced) when the requirement is paused or cancelled.
@@ -405,16 +423,21 @@ function applyRules(
   if (done('case_generation') && !done('case_approval') && cases.length) {
     const settled = cases.filter(caseSettled);
     const approved = settled.filter((c) => c.status !== 'Deprecated');
+    const rejected = settled.length - approved.length;
+    const deferred = cases.length - settled.length;
     const changed = cases.filter((c) => c.changedAfterApproval).length;
-    if (settled.length === cases.length && approved.length > 0) {
-      move('case_approval', 'completed', `${approved.length} approved, ${cases.length - approved.length} rejected`);
+    const locked = scopeLocked(db, reqId);
+    if ((settled.length === cases.length || locked) && approved.length > 0) {
+      const note = locked
+        ? `${approved.length} approved (scope locked)${rejected ? `, ${rejected} rejected` : ''}${deferred ? `, ${deferred} deferred as Draft` : ''}`
+        : `${approved.length} approved, ${rejected} rejected`;
+      move('case_approval', 'completed', note);
       noteStage(db, reqId, 'automation', `Run /automate-requirement ${reqId} in Claude Code`, at);
     } else {
-      const open = cases.length - settled.length;
       move(
         'case_approval',
         'waiting_approval',
-        `${open} of ${cases.length} case(s) to review${changed ? `; ${changed} changed after approval` : ''}`,
+        `${deferred} of ${cases.length} case(s) to review${changed ? `; ${changed} changed after approval` : ''}`,
       );
     }
   }
@@ -456,6 +479,15 @@ function applyRules(
     if (running) move('automation', 'running', 'The generator is running');
     else if (props.plan?.status === 'pending')
       move('automation', 'waiting_approval', 'The automation plan waits for review (Automation tab)');
+    // A build run that ended as needs_human never marks plan.built, so plan.ready stays true. If every approved case
+    // already has a spec and no generator proposals are pending, the build is de-facto done — complete the stage.
+    else if (
+      props.plan?.ready &&
+      approvedIds.length > 0 &&
+      covered.length === approvedIds.length &&
+      !props.pending.generator
+    )
+      move('automation', 'completed', `${covered.length} of ${approvedIds.length} approved case(s) have a test`);
     else if (props.plan?.ready)
       move(
         'automation',

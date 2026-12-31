@@ -36,6 +36,7 @@ export interface RequirementInput {
   project?: unknown;
   feature?: unknown;
   jiraKey?: unknown;
+  appUrl?: unknown;
   testLeadUserId?: unknown;
 }
 
@@ -69,6 +70,32 @@ function jiraKeyOf(v: unknown): string | null {
   const s = str(v, 'Jira key', 20, false)?.toUpperCase() ?? null;
   if (s && !JIRA_KEY.test(s)) throw new HttpError(400, 'the Jira key must look like ABC-123');
   return s;
+}
+
+/**
+ * The build a requirement is tested against: an http(s) URL without user name or password (it is passed to agent and
+ * test processes as BASE_URL and shown in the UI, so it must never carry credentials). Empty = .env's BASE_URL.
+ */
+export function appUrlOf(v: unknown): string | null {
+  const s = str(v, 'Application URL', 300, false);
+  if (!s) return null;
+  let u: URL;
+  try {
+    u = new URL(s);
+  } catch {
+    throw new HttpError(400, 'the Application URL must be a full address such as https://p2p.example.com');
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new HttpError(400, 'the Application URL must start with http:// or https://');
+  if (u.username || u.password) throw new HttpError(400, 'the Application URL must not contain a user name or password');
+  if (/\s/.test(s)) throw new HttpError(400, 'the Application URL must not contain spaces');
+  return s.replace(/\/+$/, '');
+}
+
+/** The requirement's Application URL, or null (unknown requirement or none set: the process keeps .env's BASE_URL). */
+export function appUrlFor(db: Db, reqId: string | null | undefined): string | null {
+  if (!reqId) return null;
+  const r = db.prepare('SELECT app_url FROM requirement WHERE req_id = ?').get(reqId) as { app_url: string | null } | undefined;
+  return r?.app_url ?? null;
 }
 
 function testLeadOf(db: Db, v: unknown, fallback: SessionUser): number | null {
@@ -205,6 +232,7 @@ export async function createRequirement(
   const project = str(body.project, 'project', 80, false) ?? 'ASL P2P';
   const feature = str(body.feature, 'feature', 80, false);
   let jiraKey = jiraKeyOf(body.jiraKey);
+  const appUrl = appUrlOf(body.appUrl);
   const testLead = testLeadOf(db, body.testLeadUserId, user);
   const doc = await readSource(deps, body.source);
   if (!doc.text) throw new HttpError(422, doc.note ?? 'No text found in the document.');
@@ -216,16 +244,16 @@ export async function createRequirement(
     const at = new Date().toISOString();
     const id = nextReqId(db, new Date(at).getUTCFullYear());
     db.prepare(
-      `INSERT INTO requirement (req_id, title, project, feature, jira_key, test_lead_user_id, created_by, created_at, updated_at, current_version)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-    ).run(id, title, project, feature, jiraKey, testLead, user.userId, at, at);
+      `INSERT INTO requirement (req_id, title, project, feature, jira_key, app_url, test_lead_user_id, created_by, created_at, updated_at, current_version)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+    ).run(id, title, project, feature, jiraKey, appUrl, testLead, user.userId, at, at);
     insertVersion(db, id, 1, doc, sha, storeOriginal(deps.root, id, 1, doc, sha, written), user, at, null);
     createStages(db, id, user.displayName, at);
     audit(db, user, {
       action: 'requirement.create',
       reqId: id,
       next: 'v1',
-      detail: `${doc.docName} (${doc.sourceKind}, ${doc.bytes.length} bytes, sha256 ${sha.slice(0, 12)})`,
+      detail: `${doc.docName} (${doc.sourceKind}, ${doc.bytes.length} bytes, sha256 ${sha.slice(0, 12)})${appUrl ? ` · Application URL ${appUrl}` : ''}`,
     });
     return id;
   });
@@ -298,6 +326,7 @@ export function editRequirement(deps: StoreDeps, user: SessionUser, reqId: strin
   if (body.project !== undefined) next.project = str(body.project, 'project', 80, true);
   if (body.feature !== undefined) next.feature = str(body.feature, 'feature', 80, false);
   if (body.jiraKey !== undefined) next.jira_key = jiraKeyOf(body.jiraKey);
+  if (body.appUrl !== undefined) next.app_url = appUrlOf(body.appUrl);
   if (body.testLeadUserId !== undefined)
     next.test_lead_user_id = body.testLeadUserId === null ? null : testLeadOf(db, body.testLeadUserId, user);
   const changed = Object.keys(next).filter((k) => next[k] !== row[k]);
@@ -351,6 +380,7 @@ interface ReqRow {
   project: string;
   feature: string | null;
   jira_key: string | null;
+  app_url: string | null;
   state: RequirementState;
   current_version: number;
   test_lead_user_id: number | null;
@@ -378,6 +408,7 @@ function summarize(db: Db, r: ReqRow, who: Map<number, PersonRef>, stages: Stage
     project: r.project,
     feature: r.feature,
     jiraKey: r.jira_key,
+    appUrl: r.app_url,
     state: r.state,
     currentVersion: r.current_version,
     testLead: r.test_lead_user_id ? (who.get(r.test_lead_user_id) ?? unknownPerson(r.test_lead_user_id)) : null,

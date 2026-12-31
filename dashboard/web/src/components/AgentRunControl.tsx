@@ -100,10 +100,10 @@ function ConfirmStart({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-lg rounded-xl border border-border bg-surface shadow-lg"
+        className="flex max-h-[calc(100vh-6rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center border-b border-border px-4 py-3">
+        <div className="flex shrink-0 items-center border-b border-border px-4 py-3">
           <h2 id={titleId} className="text-sm font-semibold">
             Start the {el.label.toLowerCase()} for {reqId}?
           </h2>
@@ -111,7 +111,7 @@ function ConfirmStart({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="space-y-3 p-4 text-sm">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-sm">
           {el.phaseLabel && <p className="font-medium">{el.phaseLabel}</p>}
           <p>
             Runs <code className="rounded bg-surface-2 px-1">{`${el.command} ${reqId}`}</code> in Claude Code on this
@@ -139,12 +139,12 @@ function ConfirmStart({
               {error}
             </p>
           )}
-          <div className="flex justify-end gap-2">
-            <Button onClick={onClose}>Cancel</Button>
-            <Button variant="primary" disabled={busy} onClick={start}>
-              <Play className="h-4 w-4" aria-hidden /> {busy ? 'Starting…' : `Start ${el.label.toLowerCase()}`}
-            </Button>
-          </div>
+        </div>
+        <div className="flex shrink-0 justify-end gap-2 border-t border-border bg-surface px-4 py-3">
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" disabled={busy} onClick={start}>
+            <Play className="h-4 w-4" aria-hidden /> {busy ? 'Starting…' : `Start ${el.label.toLowerCase()}`}
+          </Button>
         </div>
       </div>
     </div>

@@ -505,6 +505,8 @@ export interface RunPlan {
   excludedDataTests: { title: string; file: string }[]; // left out because data changes were not allowed
   dataTests: { title: string; file: string }[]; // will change shared demo data (only when allowed)
   warnings: string[];
+  /** The Application URL of the cases' requirement, passed to the run as BASE_URL. Null/absent = .env's BASE_URL. */
+  baseUrl?: string | null;
 }
 
 export interface RunAnalytics {
@@ -1084,6 +1086,8 @@ export interface RequirementSummary {
   project: string;
   feature: string | null;
   jiraKey: string | null;
+  /** The build this requirement is tested against; dashboard-started runs use it as BASE_URL. Null = .env's BASE_URL. */
+  appUrl: string | null;
   state: RequirementState;
   currentVersion: number;
   testLead: PersonRef | null;
@@ -1379,6 +1383,8 @@ export interface CasesView {
   counts: { total: number; approved: number; rejected: number; open: number; changedAfterApproval: number };
   runs: LinkedAgentRun[];
   decisions: ReviewDecisionInfo[];
+  /** Null until a Test Lead locks the scope. Once set, /automate-requirement can start with the open cases left as Draft. */
+  scopeLock: { lockedAt: string; lockedBy: string | null } | null;
 }
 
 export interface CaseVersionText {

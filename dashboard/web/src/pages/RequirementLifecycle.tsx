@@ -632,6 +632,90 @@ function CaseRow({
   );
 }
 
+function ScopeLockCard({
+  reqId,
+  view,
+  canLock,
+  onLocked,
+}: {
+  reqId: string;
+  view: CasesView;
+  canLock: boolean;
+  onLocked: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const lock = view.scopeLock;
+  const hasApproved = view.counts.approved > 0;
+  const hasOpen = view.counts.open > 0;
+  // Nothing to show when the stage is not waiting (completed naturally, or earlier stage failed).
+  if (view.stageStatus !== 'waiting_approval' && !lock) return null;
+  if (!lock && !hasOpen) return null; // every case settled: automation already unblocks naturally
+  return (
+    <Card>
+      <CardHeader
+        title={lock ? 'Scope is locked' : 'Lock scope to proceed with fewer cases'}
+        subtitle={
+          lock
+            ? 'Automation runs on the cases that were Approved at the time of the lock. Deferred Drafts stay Draft for a future cycle.'
+            : 'Approve the cases you want to automate now, then lock the scope. The remaining Draft cases stay Draft and are not sent to the generator; you can approve them in a later cycle.'
+        }
+      />
+      <CardBody className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Lock className="h-4 w-4 text-ink-3" aria-hidden />
+          <span className="text-ink-2">
+            {view.counts.approved} approved · {view.counts.open} deferred as Draft · {view.counts.rejected} rejected
+          </span>
+        </div>
+        {lock ? (
+          <p className="text-sm text-ink-2">
+            Locked by <span className="font-medium text-ink-1">{lock.lockedBy ?? 'a signed-in Test Lead'}</span> on{' '}
+            {formatDateTime(lock.lockedAt)}.
+          </p>
+        ) : (
+          <>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={!canLock || !hasApproved || busy}
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    `Lock scope for ${reqId}? Automation will run on the ${view.counts.approved} Approved case(s). ` +
+                      `The ${view.counts.open} Draft case(s) stay Draft and are not automated. This is a one-shot ` +
+                      `decision for this cycle.`,
+                  )
+                )
+                  return;
+                setBusy(true);
+                setError(null);
+                apiPost(`/api/requirements/${reqId}/cases/lock-scope`, {})
+                  .then(() => onLocked())
+                  .catch((e: unknown) => setError(e instanceof ApiError ? e.message : String(e)))
+                  .finally(() => setBusy(false));
+              }}
+            >
+              <Lock className="mr-1 h-4 w-4" aria-hidden /> Lock scope and proceed
+            </Button>
+            {!canLock && (
+              <p className="text-xs text-ink-3">
+                Only a signed-in Test Lead (or a role granted case.decide) can lock scope.
+              </p>
+            )}
+            {!hasApproved && <p className="text-xs text-ink-3">Approve at least one case before locking.</p>}
+            {error && (
+              <p role="alert" className="text-sm text-critical-ink">
+                {error}
+              </p>
+            )}
+          </>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
 export function CasesPanel({ detail, onDone }: { detail: RequirementDetail; onDone: () => void }) {
   const { can } = useAuth();
   const state = useApi<CasesView>(`/api/requirements/${detail.reqId}/cases`);
@@ -693,6 +777,17 @@ export function CasesPanel({ detail, onDone }: { detail: RequirementDetail; onDo
               </CardBody>
             </Card>
 
+            {v.cases.length > 0 && (
+              <ScopeLockCard
+                reqId={detail.reqId}
+                view={v}
+                canLock={can('case.decide') && detail.state === 'active'}
+                onLocked={() => {
+                  state.reload();
+                  onDone();
+                }}
+              />
+            )}
             {v.cases.length > 0 && (
               <Card>
                 <CardHeader

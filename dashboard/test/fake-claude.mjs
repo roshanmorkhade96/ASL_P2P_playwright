@@ -9,12 +9,13 @@
 //   crash  exit 3 without a result
 //   propose  write control.files (path -> text), then control.proposals to the run's proposals file (the path named in
 //            --append-system-prompt), and finish
-// It also records the arguments it was given in .fake-claude-args.json.
+// It also records the arguments it was given in .fake-claude-args.json, and the BASE_URL it got in .fake-claude-env.json.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const args = process.argv.slice(2);
 fs.writeFileSync('.fake-claude-args.json', JSON.stringify(args));
+fs.writeFileSync('.fake-claude-env.json', JSON.stringify({ BASE_URL: process.env.BASE_URL ?? null }));
 const control = JSON.parse(fs.readFileSync('.fake-claude.json', 'utf8'));
 const prompt = args[args.indexOf('-p') + 1] ?? '';
 const reqId = prompt.split(' ')[1];

@@ -65,6 +65,8 @@ export function snapshotText(r: {
   sourceKind: string;
   feature: string | null;
   jiraKey: string | null;
+  /** Optional so older callers keep working; absent or null = "—" (runs use .env's BASE_URL). */
+  appUrl?: string | null;
   approver: string;
   at: Date;
   text: string;
@@ -78,6 +80,7 @@ export function snapshotText(r: {
     `- **Source:** ${r.docName} (${r.sourceKind})`,
     `- **Feature:** ${r.feature ?? '—'}`,
     `- **Jira:** ${r.jiraKey ?? '—'}`,
+    `- **Application URL:** ${r.appUrl ?? '— (BASE_URL from .env)'}`,
     `- **Analysis approved:** ${approvedField(r.approver, r.at)}`,
     '',
     '<!-- Written by the QA Command Center when the Test Lead approved the analysis. This is exactly the text that',

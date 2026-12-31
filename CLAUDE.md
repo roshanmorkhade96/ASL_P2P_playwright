@@ -57,6 +57,7 @@ everyone sees, so say so in the case and never assume fixed counts.
 - Agents never approve, retire or delete cases; any change into Approved / Automated / Deprecated asks the user.
 - Changing or removing an **existing** locator in `src/pages/**` asks the user; adding new ones does not.
 - The healer only proposes fixes; the main thread applies them after approval.
+- A Test Lead can **lock the scope** in Requirement Studio → Test cases so `/automate-requirement` runs on just the Approved cases while the rest stay Draft (not Deprecated). One-shot per cycle; a new scope needs a new requirement cycle.
 - The git index is the last approved state: review with `git diff`, accept with `git add`. Never commit
   unless asked; for a Jira-key run, Gate 5 ("Open PR") is that ask and Gate 6 ("Merge") approves the merge.
 - Jira board (once a project exists): To Do → In Progress (Claude, at the start of `/new-requirement`) →
@@ -75,7 +76,8 @@ everyone sees, so say so in the case and never assume fixed counts.
 - After a run: `npm run report:teams` posts the summary card to Teams (`TEAMS_WEBHOOK_URL`) and
   `npm run report:sheets` updates the Google Sheets tracker tabs Dashboard / Run history / Case status
   (`GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`). Both skip quietly when not configured; `-- --dry-run` prints.
-- Environments: `TEST_ENV=qa` reads `.env.qa` before `.env`.
+- Environments: `TEST_ENV=qa` reads `.env.qa` before `.env`. A Requirement Studio requirement may name an
+  **Application URL**: agent and test runs the dashboard starts for it get that as `BASE_URL` (see `dashboard/README.md`).
 - `npm run cases:check` — every test maps to an approved case; lists cases awaiting automation.
 - Dashboard (`dashboard/`, own `package.json`): `npm run dashboard` (local QA Command Center on 127.0.0.1:4317;
   read-only except its confirmed Run tests control, which `DASHBOARD_RUNS=off` removes; it records runs from `allure-results/`,

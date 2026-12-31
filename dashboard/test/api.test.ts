@@ -88,7 +88,7 @@ describe('API', () => {
   it('GET /api/health reports the schema', async () => {
     const r = await request(ctx.port(), { path: '/api/health' });
     expect(r.status).toBe(200);
-    expect(r.json()).toMatchObject({ ok: true, schema: '016_agent_proposals.sql' });
+    expect(r.json()).toMatchObject({ ok: true, schema: '017_requirement_app_url.sql' });
   });
 
   it('GET /api/overview returns real case metrics and says what is not available', async () => {

@@ -335,6 +335,36 @@ describe('Agent Execution Manager (API)', () => {
     expect(before.commands.find((c) => c.command === '/heal-tests')!.reasons.join(' ')).toMatch(/no automated tests/);
   });
 
+  it("starts the agent with the requirement's Application URL as BASE_URL, over the dashboard's own", async () => {
+    const s = await setup({ BASE_URL: 'https://from-dotenv.example' });
+    s.control({ mode: 'plan', text: PLAN() });
+    await s.t.json('POST', `/api/requirements/${s.reqId}/details`, {
+      cookie: s.lead,
+      body: { appUrl: 'https://build-42.example.com/', reason: 'new build' },
+    });
+    await s.t.json('POST', `/api/requirements/${s.reqId}/analysis`, { cookie: s.lead, body: { version: 1 } });
+    // The requirement file the agents read names the build.
+    expect(read(s.t.root, `requirements/${s.reqId}.md`)).toContain(
+      '- **Application URL:** https://build-42.example.com',
+    );
+    const r = await s.startRun('/plan-requirement');
+    expect(r.status, r.text).toBe(202);
+    const done = await s.waitDone((JSON.parse(r.text) as AgentRunInfo).agentRunId);
+    expect(done.status).toBe('completed');
+    expect(JSON.parse(read(s.t.root, '.fake-claude-env.json'))).toEqual({ BASE_URL: 'https://build-42.example.com' });
+    expect(done.log.join('\n')).toContain('against https://build-42.example.com');
+  });
+
+  it('keeps the dashboard BASE_URL for a requirement without an Application URL', async () => {
+    const s = await setup({ BASE_URL: 'https://from-dotenv.example' });
+    s.control({ mode: 'plan', text: PLAN() });
+    await s.t.json('POST', `/api/requirements/${s.reqId}/analysis`, { cookie: s.lead, body: { version: 1 } });
+    expect(read(s.t.root, `requirements/${s.reqId}.md`)).toContain('- **Application URL:** — (BASE_URL from .env)');
+    const r = await s.startRun('/plan-requirement');
+    await s.waitDone((JSON.parse(r.text) as AgentRunInfo).agentRunId);
+    expect(JSON.parse(read(s.t.root, '.fake-claude-env.json'))).toEqual({ BASE_URL: 'https://from-dotenv.example' });
+  });
+
   it('runs the planner end to end: fixed command, plan written, stage moved, files tracked, history kept', async () => {
     const s = await setup();
     s.control({ mode: 'plan', text: PLAN() });

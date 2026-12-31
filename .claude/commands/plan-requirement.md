@@ -13,6 +13,9 @@ not here: never set the plan's Status to anything but `Draft`, and never approve
 2. Read `requirements/$ARGUMENTS.md`. It is written by the dashboard when the Test Lead approves the analysis and
    holds the exact requirement text plus the Test Lead's clarifications. If it does not exist, stop: the analysis is
    not approved yet ("Approve for planning" in Requirement Studio).
+   If its header names an **Application URL**, that is the build to explore. A run started from the dashboard already
+   has it as `BASE_URL`; when run by hand, compare it with `BASE_URL` (`.env`) and, if they differ, say so in your report
+   instead of quietly exploring another build.
 3. If `test-plans/$ARGUMENTS.md` exists, read it, especially `## Review history` at the end: each "requested
    changes", "rejected" or "approved change request CR-n … on the plan" line is a reviewer note you must apply in this
    new version. Keep the review history as it is. An Approved plan is locked: rewrite it only when its Status is

@@ -165,7 +165,10 @@ export function eligibility(db: Db, root: string, reqId: string, command: AgentC
     phase = plan?.ready ? 'build' : 'plan';
     phaseLabel =
       phase === 'build' ? 'Step 2 of 2: build the approved automation plan' : 'Step 1 of 2: write the automation plan';
-    if (!done('case_approval')) reasons.push('The test cases are not all reviewed yet (Test cases tab).');
+    if (!done('case_approval'))
+      reasons.push(
+        'The test cases are not all reviewed yet (Test cases tab). To proceed with the Approved ones only, lock the scope.',
+      );
     const a = st('automation');
     const openNotes = done('automation')
       ? toReview(requirementChangeSet(db, root, reqId)).filter(

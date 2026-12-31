@@ -202,12 +202,16 @@ function FeatureList() {
   );
 }
 
+const APP_URL_HINT =
+  'The build this requirement is tested against. Agent and test runs started here use it instead of BASE_URL in .env.';
+
 // --- new requirement -------------------------------------------------------------------------------------------------
 function NewRequirement({ onCancel }: { onCancel: () => void }) {
   const [title, setTitle] = useState('');
   const [feature, setFeature] = useState('');
   const [project, setProject] = useState('ASL P2P');
   const [jiraKey, setJiraKey] = useState('');
+  const [appUrl, setAppUrl] = useState('');
   const [lead, setLead] = useState('');
   const [getSource, setGetSource] = useState<() => Promise<unknown>>(
     () => () => Promise.reject(new Error('Choose a file.')),
@@ -226,6 +230,7 @@ function NewRequirement({ onCancel }: { onCancel: () => void }) {
         feature: feature || undefined,
         project,
         jiraKey: jiraKey || undefined,
+        appUrl: appUrl.trim() || undefined,
         testLeadUserId: lead ? Number(lead) : undefined,
         source,
       });
@@ -260,6 +265,15 @@ function NewRequirement({ onCancel }: { onCancel: () => void }) {
           </Field>
           <Field label="Assigned Test Lead">
             <TestLeadSelect value={lead} onChange={setLead} />
+          </Field>
+          <Field label="Application URL (optional)" hint={APP_URL_HINT}>
+            <Input
+              type="url"
+              value={appUrl}
+              onChange={(e) => setAppUrl(e.target.value)}
+              placeholder="https://build.example.com"
+              maxLength={300}
+            />
           </Field>
           <div className="md:col-span-2">
             <SourcePicker onChange={(g) => setGetSource(() => g)} />
@@ -523,6 +537,7 @@ function Actions({ detail, onDone }: { detail: RequirementDetail; onDone: () => 
     feature: detail.feature ?? '',
     project: detail.project,
     jiraKey: detail.jiraKey ?? '',
+    appUrl: detail.appUrl ?? '',
     lead: detail.testLead ? String(detail.testLead.userId) : '',
   });
 
@@ -562,6 +577,7 @@ function Actions({ detail, onDone }: { detail: RequirementDetail; onDone: () => 
           feature: edit.feature || null,
           project: edit.project,
           jiraKey: edit.jiraKey || null,
+          appUrl: edit.appUrl.trim() || null,
           testLeadUserId: edit.lead ? Number(edit.lead) : null,
           reason,
         }),
@@ -641,6 +657,15 @@ function Actions({ detail, onDone }: { detail: RequirementDetail; onDone: () => 
                 </Field>
                 <Field label="Assigned Test Lead">
                   <TestLeadSelect value={edit.lead} onChange={(v) => setEdit({ ...edit, lead: v })} />
+                </Field>
+                <Field label="Application URL" hint={APP_URL_HINT}>
+                  <Input
+                    type="url"
+                    value={edit.appUrl}
+                    onChange={(e) => setEdit({ ...edit, appUrl: e.target.value })}
+                    placeholder="https://build.example.com"
+                    maxLength={300}
+                  />
                 </Field>
               </>
             )}
@@ -723,6 +748,7 @@ function RequirementView({ reqId, tab }: { reqId: string; tab: Tab }) {
                       ['Project', d.project],
                       ['Feature', d.feature ?? '—'],
                       ['Jira', d.jiraKey ?? '—'],
+                      ['Application URL', d.appUrl ?? 'BASE_URL from .env'],
                       ['Test Lead', d.testLead?.displayName ?? 'Not assigned'],
                       ['Created by', d.createdBy.displayName],
                       ['Created', formatDateTime(d.createdAt)],

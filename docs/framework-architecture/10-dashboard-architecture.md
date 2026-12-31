@@ -107,7 +107,7 @@ flowchart LR
 
 ## 4. Database design
 
-Migrations in [`server/db/migrations/`](../../dashboard/server/db/migrations/) run in order at start (`001` … `016`).
+Migrations in [`server/db/migrations/`](../../dashboard/server/db/migrations/) run in order at start (`001` … `017`).
 
 | Migration | Tables (main) | Purpose |
 |---|---|---|
@@ -125,6 +125,7 @@ Migrations in [`server/db/migrations/`](../../dashboard/server/db/migrations/) r
 | 013 | `release_decision` | Final release decisions (append-only) |
 | 014 | `defect_link`, `notification_rule`, `notification`, `notification_delivery`, `dashboard_setting` | Defects and notifications |
 | 015 / 016 | `agent_run`, `agent_proposal` | Dashboard-started agent runs and their proposals (`automation_plan`, `edit`, `case_status`) |
+| 017 | `requirement.app_url` (column) | Application URL per requirement: dashboard-started agent and test runs get it as `BASE_URL` |
 
 **Append-only is enforced in SQL**, not only in code: `BEFORE UPDATE` / `BEFORE DELETE` triggers raise errors on
 `audit_event`, `review_decision`, `permission_change`, `code_review_decision`, `manual_result`, and others; some

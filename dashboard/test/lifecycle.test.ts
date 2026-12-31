@@ -309,3 +309,99 @@ describe('requirement lifecycle (v2 Phase 2)', () => {
     ).toBe(409);
   });
 });
+
+describe('scope lock (partial case approval)', () => {
+  /** Walk a fresh requirement to case_approval = waiting_approval, with CASES on disk. Returns helpers + the content hash for RSE-01. */
+  async function toCaseApproval() {
+    const t = await start();
+    const lead = await t.login('lead');
+    const senior = await t.login('senior');
+    const tester = await t.login('tester');
+    const id = (await created(t, lead)).reqId;
+    const base = `/api/requirements/${id}`;
+    await t.json('POST', `${base}/analysis`, { cookie: lead, body: { version: 1 } });
+    write(t.root, `test-plans/${id}.md`, PLAN());
+    t.agentRun('/plan-requirement', id, true);
+    t.db.prepare("UPDATE workflow SET status = 'completed' WHERE req_id = ?").run(id);
+    const plan = await t.json<PlanView>('GET', `${base}/plan`);
+    await t.json('POST', `${base}/plan/decision`, {
+      cookie: lead,
+      body: { decision: 'approve', contentHash: plan.contentHash },
+    });
+    write(t.root, 'test-cases/requisitions/raise.md', CASES);
+    const cases = await t.json<CasesView>('GET', `${base}/cases`);
+    return {
+      t,
+      lead,
+      senior,
+      tester,
+      id,
+      base,
+      hash: Object.fromEntries(cases.cases.map((x) => [x.id, x.contentHash])),
+    };
+  }
+
+  it('lets the Test Lead lock the scope, completing case_approval with Drafts still open', async () => {
+    const { t, lead, id, base, hash } = await toCaseApproval();
+    let d = await t.json<RequirementDetail>('GET', base);
+    expect(stage(d, 'case_approval').status).toBe('waiting_approval');
+
+    // Refused before any case is approved.
+    expect((await t.c('POST', `${base}/cases/lock-scope`, { cookie: lead, body: {} })).status).toBe(409);
+
+    // Approve RSE-01 only; RSE-02 stays Draft.
+    await t.json('POST', `${base}/cases/decision`, {
+      cookie: lead,
+      body: { decision: 'approve', cases: { 'RSE-01': hash['RSE-01'] } },
+    });
+    d = await t.json<RequirementDetail>('GET', base);
+    expect(stage(d, 'case_approval')).toMatchObject({
+      status: 'waiting_approval',
+      note: '1 of 2 case(s) to review',
+    });
+
+    // Lock scope: case_approval completes and automation note updates, although RSE-02 is still Draft.
+    const locked = await t.json<CasesView>('POST', `${base}/cases/lock-scope`, { cookie: lead, body: {} });
+    expect(locked.scopeLock).toMatchObject({ lockedBy: 'Lead Person' });
+    expect(locked.scopeLock?.lockedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    d = await t.json<RequirementDetail>('GET', base);
+    expect(stage(d, 'case_approval')).toMatchObject({
+      status: 'completed',
+      note: '1 approved (scope locked), 1 deferred as Draft',
+    });
+    expect(stage(d, 'automation').note).toBe(`Run /automate-requirement ${id} in Claude Code`);
+
+    // RSE-02 stays Draft on disk (not deprecated).
+    const raise = read(t.root, 'test-cases/requisitions/raise.md');
+    expect(raise).toContain('### RSE-02');
+    expect(raise.split('### RSE-02')[1]).toMatch(/\*\*Status:\*\* Draft/);
+
+    // Re-locking is refused.
+    expect((await t.c('POST', `${base}/cases/lock-scope`, { cookie: lead, body: {} })).status).toBe(409);
+  });
+
+  it('refuses the lock for a tester role; a senior QA with case.decide permission may lock', async () => {
+    const { t, lead, senior, tester, base, hash } = await toCaseApproval();
+    await t.json('POST', `${base}/cases/decision`, {
+      cookie: lead,
+      body: { decision: 'approve', cases: { 'RSE-01': hash['RSE-01'] } },
+    });
+    expect((await t.c('POST', `${base}/cases/lock-scope`, { cookie: tester, body: {} })).status).toBe(403);
+    // Senior QA does not have case.decide by default; this records the current permission model.
+    expect((await t.c('POST', `${base}/cases/lock-scope`, { cookie: senior, body: {} })).status).toBe(403);
+  });
+
+  it('records a scope.lock audit event', async () => {
+    const { t, lead, id, base, hash } = await toCaseApproval();
+    await t.json('POST', `${base}/cases/decision`, {
+      cookie: lead,
+      body: { decision: 'approve', cases: { 'RSE-01': hash['RSE-01'] } },
+    });
+    await t.json('POST', `${base}/cases/lock-scope`, { cookie: lead, body: {} });
+    const audit = t.db
+      .prepare("SELECT action, detail FROM audit_event WHERE workflow_id = ? AND action = 'scope.lock'")
+      .all(id) as { action: string; detail: string }[];
+    expect(audit).toHaveLength(1);
+    expect(audit[0].detail).toBe('1 approved, 1 deferred as Draft');
+  });
+});

@@ -306,6 +306,12 @@ pdf.js (`unpdf`) or `mammoth`; nothing in the document is run. A document with n
 The requirement gets the ID `REQ-<year>-<nnn>`, which is also its **workflow ID**: later phases link the plan, cases,
 files, builds, runs and the release decision to it. The same document (same SHA-256) cannot be uploaded twice.
 
+- **Application URL (optional):** the build the requirement is tested against (`http`/`https`, no user name or
+  password, at most 300 characters). It is written into `requirements/<REQ-ID>.md` when the analysis is approved, and
+  every agent run and test run the dashboard starts for the requirement gets it as `BASE_URL`, over the one in `.env`
+  (`src/config/env.ts` never overrides a variable that is already set). A test run whose cases belong to requirements
+  with different URLs is refused ("run them separately"); the run preview says which URL it will use. Empty = `.env`'s
+  `BASE_URL`, as before. Changing it is a details edit: it needs a reason and is audited. GitHub CI is not affected.
 - **Versions:** every upload is kept with its original file (`.dashboard/requirements/<REQ-ID>/`, download only) and
   the text the reviewer saw. A new version needs a note on what changed and sends the requirement back to analysis.
   Once planning has started, a plain new upload is refused: the change goes through a change request (Phase 3).
@@ -345,6 +351,11 @@ started by a person in Claude Code; the dashboard follows them through the event
   "Changed after approval" and no longer counts as approved.
 - **Rework.** Request changes or reject on the plan sends planning back (pending) with the note; the next
   `/plan-requirement` run applies it. Review decisions cannot be changed or deleted (database triggers).
+- **Partial scope (lock scope).** Case approval normally only completes when every case is Approved or Deprecated.
+  A Test Lead can click **Lock scope and proceed** in **Test cases** to complete it on just the cases already
+  Approved (at least one required). Remaining Drafts stay Draft — not retired — and are not sent to the generator.
+  One-shot per cycle (recorded in `requirement.scope_locked_at` and an `audit_event` with action `scope.lock`);
+  automation then runs on the scope snapshot. To widen the scope later, start a new requirement cycle.
 
 ## Governance: roles, change requests, approval audit (v2 Phase 3)
 

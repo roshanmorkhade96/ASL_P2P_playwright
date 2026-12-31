@@ -7,6 +7,7 @@ import { asyncRoute, HttpError, pathId, q, qDate, qEnum, qInt } from '../http.ts
 import { CASE_ID } from '../repo/cases.ts';
 import { analytics, artifactOf, artifactUrl, caseHistory, listRuns, resultDetail, runDetail } from '../runs/queries.ts';
 import { reportFiles } from '../runs/reports.ts';
+import { appUrlFor } from '../requirements/store.ts';
 import { planRun, runnableCases, type StartRequest, type TestRunner } from '../runs/runner.ts';
 import { assignBuilds, codeState } from '../builds/builds.ts';
 import { assertExecutable, SUITE_ID } from '../suites/suites.ts';
@@ -159,7 +160,7 @@ export function runRoutes(app: Express, deps: RunRouteDeps) {
     asyncRoute(async (req, res) => {
       const ct = await deps.casesAndTests();
       if (ct.error) throw new HttpError(503, `the test list is unavailable: ${ct.error}`);
-      const plan = planRun(req.body, ct.cases, ct.projects, ct.tests);
+      const plan = planRun(req.body, ct.cases, ct.projects, ct.tests, (id) => appUrlFor(db, id));
       // v2 Phase 5: unreviewed code does not run once accounts exist; before that, say so in the preview.
       const gate = assertExecutable(db, root);
       if (gate.unreviewed.length)
@@ -175,7 +176,7 @@ export function runRoutes(app: Express, deps: RunRouteDeps) {
     asyncRoute(async (req, res) => {
       const ct = await deps.casesAndTests();
       if (ct.error) throw new HttpError(503, `the test list is unavailable: ${ct.error}`);
-      const plan = planRun(req.body, ct.cases, ct.projects, ct.tests);
+      const plan = planRun(req.body, ct.cases, ct.projects, ct.tests, (id) => appUrlFor(db, id));
       assertExecutable(db, root);
       const suite = (req.body as { suiteId?: unknown }).suiteId;
       const suiteId = typeof suite === 'string' && SUITE_ID.test(suite) ? suite : null;

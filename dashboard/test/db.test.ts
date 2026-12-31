@@ -27,8 +27,10 @@ describe('database migrations', () => {
       '014_intelligence.sql',
       '015_agent_runs.sql',
       '016_agent_proposals.sql',
+      '017_requirement_app_url.sql',
+      '018_scope_lock.sql',
     ]);
-    expect(migrations.current).toBe('016_agent_proposals.sql');
+    expect(migrations.current).toBe('018_scope_lock.sql');
     for (const t of [
       'agent_event',
       'ci_import',

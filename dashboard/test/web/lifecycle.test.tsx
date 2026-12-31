@@ -51,6 +51,7 @@ const detail = (over: Record<string, LifecycleStage['status']>): RequirementDeta
   project: 'ASL P2P',
   feature: null,
   jiraKey: null,
+  appUrl: null,
   state: 'active',
   currentVersion: 1,
   testLead: person,
@@ -181,6 +182,7 @@ const CASES: CasesView = {
   counts: { total: 2, approved: 0, rejected: 0, open: 2, changedAfterApproval: 1 },
   runs: [],
   decisions: [],
+  scopeLock: null,
 };
 
 describe('Test cases tab', () => {

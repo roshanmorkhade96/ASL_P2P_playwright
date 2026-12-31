@@ -38,6 +38,7 @@ const SUMMARY: RequirementSummary = {
   project: 'ASL P2P',
   feature: 'requisitions',
   jiraKey: null,
+  appUrl: null,
   state: 'active',
   currentVersion: 1,
   testLead: person,
