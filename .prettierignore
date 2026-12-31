@@ -8,3 +8,5 @@ test-cases/
 requirements/
 specs/
 *.md
+dashboard/dist/
+.dashboard/

@@ -1,4 +1,5 @@
-import { test as base, expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test as base } from './runtime-info';
 import { LoginPage } from '@pages/LoginPage';
 import { WorkspacePage } from '@pages/WorkspacePage';
 import { SupplierPortalPage } from '@pages/SupplierPortalPage';
@@ -17,8 +18,12 @@ type Options = {
 type Pages = {
   loginPage: LoginPage;
   workspacePage: WorkspacePage;
-  /** Login page in a second browser tab of the same context (sessionStorage is per tab). */
+  /** A second browser tab of the same context, opened blank (sessionStorage is per tab). */
+  secondTab: Page;
+  /** Login page in the second tab. */
   secondTabLoginPage: LoginPage;
+  /** Workspace page in the same second tab. */
+  secondTabWorkspacePage: WorkspacePage;
   supplierPortalPage: SupplierPortalPage;
   /** A requisition's record page (/app/pr/REQ-2026-nnnn) with the role-specific action panels. */
   requisitionPage: RequisitionPage;
@@ -46,7 +51,9 @@ export const test = base.extend<Options & Pages>({
   supplier: [users.supplier, { option: true }],
 
   loginPage: async ({ page }, use) => use(new LoginPage(page)),
-  secondTabLoginPage: async ({ context }, use) => use(new LoginPage(await context.newPage())),
+  secondTab: async ({ context }, use) => use(await context.newPage()),
+  secondTabLoginPage: async ({ secondTab }, use) => use(new LoginPage(secondTab)),
+  secondTabWorkspacePage: async ({ secondTab }, use) => use(new WorkspacePage(secondTab)),
   workspacePage: async ({ page }, use) => use(new WorkspacePage(page)),
   supplierPortalPage: async ({ page }, use) => use(new SupplierPortalPage(page)),
   requisitionPage: async ({ page }, use) => use(new RequisitionPage(page)),

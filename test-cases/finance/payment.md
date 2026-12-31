@@ -1,132 +1,110 @@
-# Payment stages
+# Posting and payment (SSC/AP and Treasury, API only) — test cases
 
-Posting belongs to SSC/AP, and scheduling, release and confirmation belong to Treasury. Neither role can sign in this release, so payment is a display-only area. The seed carries records at every payment state.
+Source: REQ-2026-001 (release 0.1.3), approved plan `test-plans/REQ-2026-001.md`. Use the interactive API docs
+(https://api-p2p.dnt.publicvm.com/docs) and set X-Role for each step. These cases move money records in the shared
+demo data. After a reset, seeded records exist at every stage; otherwise prepare a matched invoice as in
+`finance/invoice-match.md` case MATCH-01.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Payment stages"
-Spec: tests/finance/payment.spec.ts
-
-## Cases
-
-### PAY-01 — Payment states exist in the seed; settled records read "Purchase order released"
-- **Status:** Draft
-- **Priority:** Medium
-- **Requirement:** REQ-01
-- **Pack ID:** PAY-01
-- **Data impact:** Read-only
-- **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
-
-**Starting point:** Signed in as Procurement, on "My tasks".
-
-**Steps:**
-1. Open "Purchase orders".
-2. Look for records at each stage: "Approved for payment", "Payment scheduled", "Payment released" and "Payment failed".
-3. Open a settled (paid) record and read its status and the action offered.
-
-**Expected:**
-- The four payment states exist in the seeded data, each with its own status wording.
-- There is no "Paid" status. A settled record reads "Purchase order released" for Procurement (and "Approved" for the Requester; see PAY-03).
-- Procurement is offered "Renew contract" on the settled record; this is intended.
-- Reviewer decision (2026-12-11): "Paid" is dropped from this case.
-
-### PAY-02 — Procurement sees a paid record as "Purchase order released"
-- **Status:** Draft
-- **Priority:** Medium
-- **Requirement:** REQ-01
-- **Pack ID:** PAY-02
-- **Data impact:** Read-only
-- **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
-
-**Starting point:** Signed in as Procurement. Uses a seeded record at "Paid".
-
-**Steps:**
-1. Open "Purchase orders" and open a record at "Paid".
-2. Read its status.
-
-**Expected:**
-- The status reads "Purchase order released" (Procurement's wording for a settled request).
-
-### PAY-03 — Requester sees the same paid record as "Approved"
-- **Status:** Draft
-- **Priority:** Medium
-- **Requirement:** REQ-01
-- **Pack ID:** PAY-03
-- **Data impact:** Read-only
-- **Automation:** Manual only — until a seeded paid record owned by the Requester exists (reviewer, 2026-12-11)
-- **Automated in:** —
-- **Approved:** —
-
-**Starting point:** Signed in as Requester. A seeded paid record raised by the Requester is needed (see open questions).
-
-**Steps:**
-1. Open "My requests" and open that paid record.
-2. Read its status.
-
-**Expected:**
-- The status reads "Approved" (the requester's word for a request that is granted and closed).
-
-### PAY-04 — No payment actions for any demo role
+### PMT-01 — SSC/AP posts an approved invoice to the ledger (S-65)
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
-- **Pack ID:** PAY-04
-- **Data impact:** Read-only
-- **Automation:** Candidate
+- **Criticality:** Critical
+- **Requirement:** REQ-2026-001
 - **Automated in:** —
-- **Approved:** —
 
-**Starting point:** Seeded records at each payment state. Sign in once per role: Requester, Budget Holder, Procurement, Supplier.
+**Starting point:** A record "Approved for payment" that has not been posted.
 
 **Steps:**
-1. As each role, open a record at each payment state that the role can reach and look at the actions.
+1. Send "post" with X-Role "SSC/AP".
+2. Read the record.
 
 **Expected:**
-- No payment action (post, schedule, release, confirm) is offered anywhere to any of the four roles.
+- The action succeeds, a locally generated ledger reference is recorded and the history shows "Post to ledger" by SSC/AP.
 
-### PAY-05 — Supplier portal has no payment status
+### PMT-02 — Treasury schedules payment (S-66)
+- **Status:** Draft
+- **Priority:** High
+- **Criticality:** Critical
+- **Requirement:** REQ-2026-001
+- **Automated in:** —
+
+**Starting point:** A posted record with no payment scheduled.
+
+**Steps:**
+1. Send "schedule" with X-Role "Treasury".
+2. Read the record.
+
+**Expected:**
+- The status is "Payment scheduled" and the history shows "Schedule payment" by Treasury.
+
+### PMT-03 — Treasury releases a scheduled payment (S-67)
+- **Status:** Draft
+- **Priority:** High
+- **Criticality:** Critical
+- **Requirement:** REQ-2026-001
+- **Automated in:** —
+
+**Starting point:** A record "Payment scheduled".
+
+**Steps:**
+1. Send "release" with X-Role "Treasury".
+2. Read the record.
+
+**Expected:**
+- The status is "Payment released" and the history shows "Release payment" by Treasury.
+
+### PMT-04 — Treasury confirms a released payment (S-68)
+- **Status:** Draft
+- **Priority:** High
+- **Criticality:** Critical
+- **Requirement:** REQ-2026-001
+- **Automated in:** —
+
+**Starting point:** A record "Payment released".
+
+**Steps:**
+1. Send "pay" (confirm payment) with X-Role "Treasury".
+2. Read the record with X-Role "SSC/AP".
+
+**Expected:**
+- The status is "Paid" and the history shows "Confirm payment" by Treasury.
+
+### PMT-05 — The role that posts cannot schedule the payment (S-69)
+- **Status:** Draft
+- **Priority:** High
+- **Criticality:** Critical
+- **Requirement:** REQ-2026-001
+- **Automated in:** —
+
+**Starting point:** A record "Approved for payment" that has not been posted.
+
+**Steps:**
+1. Send "post" with X-Role "SSC/AP".
+2. Send "schedule" for the same record with X-Role "SSC/AP".
+3. Read the record.
+
+**Expected:**
+- Posting succeeds; scheduling is refused with a 4xx error.
+- No payment is scheduled.
+
+### PMT-06 — A failed payment can be retried and then succeeds (S-70)
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
-- **Pack ID:** PAY-05
-- **Data impact:** Read-only
-- **Automation:** Candidate
+- **Criticality:** Normal
+- **Requirement:** REQ-2026-001
 - **Automated in:** —
-- **Approved:** —
 
-**Starting point:** Signed out. Sign in as Supplier, supplier organisation AerLynx Cargo Systems.
+**Starting point:** A record "Payment released".
 
 **Steps:**
-1. Read the sidebar.
-2. Look through the Overview, "My purchase orders" and "My invoices" for any payment status page or column.
+1. Send "fail" (record payment failure) with X-Role "Treasury" and read the record.
+2. Send "retry" with X-Role "Treasury".
+3. Complete whatever steps the record then offers (release, confirm) as Treasury.
 
 **Expected:**
-- There is no payment status page and no payment-status column.
-- The sidebar reads "Overview", "My purchase orders", "My invoices", "My profile & registration".
-
-### PAY-06 — Paid order shows only the order's own status to the supplier
-- **Status:** Draft
-- **Priority:** Medium
-- **Requirement:** REQ-01
-- **Pack ID:** PAY-06
-- **Data impact:** Read-only
-- **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
-
-**Starting point:** A seeded paid order and its supplier name (read as Procurement). Signed out.
-
-**Steps:**
-1. Sign in as Supplier with that supplier organisation.
-2. Open the paid order from "My purchase orders".
-
-**Expected:**
-- The order's own status is shown.
-- Nothing on the page claims to tell the supplier when they will be paid.
+- After step 1 the status is "Payment failed".
+- The retry is accepted and the payment ends as "Paid".
 
 ## Notes for automation
-- Display-only area on seeded data; identify records by stage filter, not by number.
-- Seeded dates move with the calendar; do not assert on them.
-- Data resets on every deploy; payment states may change after a restart.
+- Confirmed by reading a seeded paid record and the reference data: action labels "Post to ledger", "Schedule payment", "Release payment", "Confirm payment", "Record payment failure", "Retry payment" and statuses "Approved for payment", "Payment scheduled", "Payment released", "Paid", "Payment failed".
+- Not confirmed: no payment action was sent. The requirement does not say what causes a failure, how many retries are allowed or which stage a retry returns to.

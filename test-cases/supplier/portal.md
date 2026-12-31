@@ -1,264 +1,173 @@
-# Supplier portal and registration
+# Supplier portal — test cases
 
-The portal is a separate site at /supplier, with its own four-item sidebar and no internal navigation. A supplier who has not finished onboarding is prompted to complete it, and cannot be awarded work until bank verification is done. Onboarding runs: invitation and profile, submitted for screening, bank verification under dual control, Procurement approval, supplier approved.
+Source: REQ-2026-001 (release 0.1.3), approved plan `test-plans/REQ-2026-001.md`.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Supplier portal and registration"
-Spec: tests/supplier/portal.spec.ts
+Answering an order changes shared demo data. "A fresh order" means: as Requester raise 4 "MacBook Pro 14" (M4)" (or
+1 "Meeting room video bar") with a unique title and submit; if it has no order yet, Procurement selects
+"AerLynx Cargo Systems" and issues the purchase order. In the portal it shows "Awaiting acknowledgement".
 
-## Cases
-
-### SUP-01 — Portal sidebar has four items
+### SUPP-01 — Supplier sees a pending order for their organisation (S-42)
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
-- **Pack ID:** SUP-01
-- **Data impact:** Read-only
-- **Automation:** Candidate
+- **Criticality:** Normal
+- **Requirement:** REQ-2026-001
 - **Automated in:** —
-- **Approved:** —
 
-**Starting point:** Signed out, on the login page.
+**Starting point:** A fresh order exists for "AerLynx Cargo Systems"; signed out.
 
 **Steps:**
-1. Choose "Supplier" in "Sign in as", choose supplier organisation AerLynx Cargo Systems and click "Continue".
-2. Read the sidebar.
+1. Sign in as Supplier with "Supplier organisation" "AerLynx Cargo Systems".
+2. Open the "To acknowledge" tab and open the order.
 
 **Expected:**
-- The sidebar shows "Overview", "My purchase orders", "My invoices" and "My profile & registration", and nothing else.
+- The order is listed with "Awaiting acknowledgement" and next step "Acknowledge PO".
+- The order page shows the "Supplier · Acknowledge PO" panel.
 
-### SUP-02 — Old payments link falls back to Overview
+### SUPP-02 — Supplier accepts an order with an Expected Date of Delivery (S-43)
+- **Status:** Draft
+- **Priority:** High
+- **Criticality:** Critical
+- **Requirement:** REQ-2026-001
+- **Automated in:** —
+
+**Starting point:** A fresh order for "AerLynx Cargo Systems"; signed in as that supplier.
+
+**Steps:**
+1. Open the order and note "Required by".
+2. In "Response" choose "Accept order".
+3. In "Expected Date of Delivery" enter a date 5 days after "Required by".
+4. Click "Acknowledge PO".
+
+**Expected:**
+- The order shows "Acknowledged".
+- "Required by" is unchanged; the Expected Date of Delivery is recorded separately.
+
+### SUPP-03 — Accepting without an Expected Date of Delivery is blocked (S-44)
+- **Status:** Draft
+- **Priority:** High
+- **Criticality:** Normal
+- **Requirement:** REQ-2026-001
+- **Automated in:** —
+
+**Starting point:** A fresh order for "AerLynx Cargo Systems"; signed in as that supplier.
+
+**Steps:**
+1. Open the order, choose "Accept order" and leave "Expected Date of Delivery" empty.
+2. Click "Acknowledge PO".
+
+**Expected:**
+- The acceptance is refused until a date is entered.
+- The order still shows "Awaiting acknowledgement".
+
+### SUPP-04 — Expected Date of Delivery is separate from Required by (S-45)
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
-- **Pack ID:** SUP-02
-- **Data impact:** Read-only
-- **Automation:** Candidate
+- **Criticality:** Normal
+- **Requirement:** REQ-2026-001
 - **Automated in:** —
-- **Approved:** —
 
-**Starting point:** Signed in as Supplier, AerLynx Cargo Systems, on the portal.
+**Starting point:** A fresh order for "AerLynx Cargo Systems"; signed in as that supplier.
 
 **Steps:**
-1. In the same tab, change the address to /supplier?view=payments.
+1. Open the order.
+2. Find "Required by" and "Expected Date of Delivery".
 
 **Expected:**
-- The portal falls back to the Overview. No empty titled page opens.
+- "Required by" is shown read-only with the date the business asked for.
+- "Expected Date of Delivery" is a separate, empty field the supplier fills in; it is not filled from "Required by".
 
-### SUP-03 — "My purchase orders" status column is headed "Status"
+### SUPP-05 — Supplier requests a change (S-46)
+- **Status:** Draft
+- **Priority:** Medium
+- **Criticality:** Normal
+- **Requirement:** REQ-2026-001
+- **Automated in:** —
+
+**Starting point:** A fresh order for "AerLynx Cargo Systems"; signed in as that supplier.
+
+**Steps:**
+1. Open the order and choose "Request a change" in "Response".
+2. In "Note" type "Delivery only possible in two batches".
+3. Click "Acknowledge PO" (fill in any other field the form requires).
+4. Sign in as Procurement and find the order in "My tasks".
+
+**Expected:**
+- The order no longer awaits acknowledgement and records that a change was requested, with the note.
+- Procurement's next step for it is "Resolve supplier response".
+
+### SUPP-06 — Supplier declines an order (S-47)
+- **Status:** Draft
+- **Priority:** Medium
+- **Criticality:** Normal
+- **Requirement:** REQ-2026-001
+- **Automated in:** —
+
+**Starting point:** A fresh order for "AerLynx Cargo Systems"; signed in as that supplier.
+
+**Steps:**
+1. Open the order and choose "Decline order" in "Response".
+2. In "Note" type "Item no longer available".
+3. Click "Acknowledge PO".
+4. Sign in as Procurement and find the order.
+
+**Expected:**
+- The order records the decline and the note, and is no longer awaiting acknowledgement.
+- Procurement is asked to resolve the supplier response.
+
+### SUPP-07 — No email is sent for any supplier response (S-48)
 - **Status:** Draft
 - **Priority:** Low
-- **Requirement:** REQ-01
-- **Pack ID:** SUP-03
-- **Data impact:** Read-only
-- **Automation:** Candidate
+- **Criticality:** Normal
+- **Requirement:** REQ-2026-001
 - **Automated in:** —
-- **Approved:** —
 
-**Starting point:** Signed in as Supplier, AerLynx Cargo Systems.
+**Starting point:** Three fresh orders for "AerLynx Cargo Systems"; signed in as that supplier.
 
 **Steps:**
-1. Open "My purchase orders" and read the column headings.
+1. Accept the first, request a change on the second and decline the third.
+2. Read every message on screen and, if you have the log key, the activity log for that time.
 
 **Expected:**
-- The status column is headed "Status", not "Payment status".
+- Nothing says an email or notification was sent, and the log shows no sending of email.
+- Other parties learn of the responses only by signing in. This is a deliberate limit.
 
-### SUP-04 — Overview shows only the supplier's own work
+### SUPP-08 — An unverified supplier has no order to acknowledge (S-105)
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
-- **Pack ID:** SUP-04
-- **Data impact:** Read-only
-- **Automation:** Candidate
+- **Criticality:** Critical
+- **Requirement:** REQ-2026-001
 - **Automated in:** —
-- **Approved:** —
 
-**Starting point:** Signed in as Supplier, AerLynx Cargo Systems, on the Overview.
+**Starting point:** Signed out. The REQ- number of an order awaiting acknowledgement that belongs to another supplier. If the call wrongly succeeds, shared data changes.
 
 **Steps:**
-1. Read the Overview: orders and what is waiting on the supplier.
-2. Compare with "My purchase orders" and, as Procurement, with the Purchase orders register filtered to this supplier.
+1. Sign in as Supplier with "Supplier organisation" "Canal ColdChain".
+2. Open "My purchase orders".
+3. In the interactive API docs, send the "acknowledge" action for the noted record with X-Role "Supplier" and X-Supplier "Canal ColdChain".
 
 **Expected:**
-- The Overview shows the supplier's own orders and what is waiting on them.
-- Nothing belonging to another supplier appears.
+- The unverified supplier has no order awaiting acknowledgement.
+- The API refuses the acknowledgement with a 4xx error and the order is unchanged.
 
-### SUP-05 — Incomplete onboarding prompt
+### SUPP-09 — X-Supplier limits API answers to that supplier (S-109)
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
-- **Pack ID:** SUP-05
-- **Data impact:** Read-only
-- **Automation:** Candidate
+- **Criticality:** Normal
+- **Requirement:** REQ-2026-001
 - **Automated in:** —
-- **Approved:** —
 
-**Starting point:** Signed out.
+**Starting point:** The interactive API docs. This case only reads data.
 
 **Steps:**
-1. Sign in as Supplier with supplier organisation "SkyBridge ULD Services" (seeded, onboarding incomplete).
+1. List records with X-Role "Supplier" and X-Supplier "AerLynx Cargo Systems".
+2. Read the supplier named on every record returned.
+3. Try to read one record of another supplier by its number with the same two headers.
 
 **Expected:**
-- A prompt shows the onboarding stage ("Invited") and how many items are outstanding (for example "14 of 19 items still need your attention").
-- The prompt has a route into the profile ("Finish registering →").
-- Reviewer decision (2026-12-11): SkyBridge ULD Services is the test supplier. Canal ColdChain shows "ASL is checking your profile" instead.
-
-### SUP-06 — Profile page for an incomplete supplier
-- **Status:** Draft
-- **Priority:** Medium
-- **Requirement:** REQ-01
-- **Pack ID:** SUP-06
-- **Data impact:** Read-only
-- **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
-
-**Starting point:** Signed in as Supplier for a supplier organisation with incomplete onboarding (as SUP-05).
-
-**Steps:**
-1. Open "My profile & registration".
-
-**Expected:**
-- The onboarding steps are listed with the current one marked.
-- The editable fields are open.
-
-### SUP-07 — An incomplete supplier is not offered for award
-- **Status:** Draft
-- **Priority:** High
-- **Requirement:** REQ-01
-- **Pack ID:** SUP-07
-- **Data impact:** Creates records
-- **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
-
-**Starting point:** Signed in as Procurement, with an "In Ordering" requisition open (create one: Requester submits about €40,000, Budget Holder approves).
-
-**Steps:**
-1. Open the "Select supplier" list.
-2. Look for "SkyBridge ULD Services" (onboarding incomplete).
-
-**Expected:**
-- SkyBridge ULD Services is not offered. A supplier can be awarded only once onboarding and bank verification are complete.
-- Reviewer decision (2026-12-11): unverified suppliers are not offered, so the refusal "The chosen supplier must complete onboarding and bank verification first." is not reached from the screen.
-
-### SUP-08 — Registration form fields
-- **Status:** Draft
-- **Priority:** Medium
-- **Requirement:** REQ-01
-- **Pack ID:** SUP-08
-- **Data impact:** Read-only
-- **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
-
-**Starting point:** Signed out. Open /register.
-
-**Steps:**
-1. Read the registration form.
-
-**Expected:**
-- It asks for the official company name, what you supply, country of registration, contact name and contact email.
-
-### SUP-09 — Registration with a missing field is refused
-- **Status:** Draft
-- **Priority:** High
-- **Requirement:** REQ-01
-- **Pack ID:** SUP-09
-- **Data impact:** Read-only
-- **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
-
-**Starting point:** Signed out, on /register.
-
-**Steps:**
-1. Fill every field except "contact email" (leave it empty) and submit.
-2. Repeat, leaving a different single field empty each time (company name, what you supply, country, contact name).
-
-**Expected:**
-- Each submission is refused, naming the missing field. The exact messages are not given in the pack; record them (see open questions).
-- No supplier is created.
-
-### SUP-10 — Complete registration creates an invited supplier
-- **Status:** Draft
-- **Priority:** High
-- **Requirement:** REQ-01
-- **Pack ID:** SUP-10
-- **Data impact:** Creates records
-- **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
-
-**Starting point:** Signed out, on /register.
-
-**Steps:**
-1. Enter a company name unique to this run (for example "Test Supplier" plus the date and time), what you supply, a country, a contact name and a contact email, and submit.
-
-**Expected:**
-- The registration is accepted.
-- The supplier appears as invited, not yet approved.
-
-### SUP-11 — Suppliers register lists the new registration, with no risk rating
-- **Status:** Draft
-- **Priority:** Medium
-- **Requirement:** REQ-01
-- **Pack ID:** SUP-11
-- **Data impact:** Creates records
-- **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
-
-**Starting point:** Register a new supplier as in SUP-10 and note its name. Then sign in as Procurement.
-
-**Steps:**
-1. Open "Suppliers" in the side menu.
-2. Find the new registration.
-
-**Expected:**
-- The new registration is listed with its onboarding stage.
-- No risk rating appears anywhere in the register or the supplier file.
-
-### SUP-12 — Supplier file opens as a full page
-- **Status:** Draft
-- **Priority:** Low
-- **Requirement:** REQ-01
-- **Pack ID:** SUP-12
-- **Data impact:** Read-only
-- **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
-
-**Starting point:** Signed in as Procurement, on the Suppliers register.
-
-**Steps:**
-1. Open a supplier (for example AerLynx Cargo Systems).
-
-**Expected:**
-- It opens as a full page, not a side panel.
-- Nothing in the app opens in a drawer.
-
-### SUP-13 — Supplier cannot reach another supplier's order by URL
-- **Status:** Draft
-- **Priority:** High
-- **Requirement:** REQ-01
-- **Pack ID:** SUP-13
-- **Data impact:** Creates records
-- **Automation:** Candidate
-- **Automated in:** —
-- **Approved:** —
-
-**Starting point:** Signed in as Requester. Submit a requisition of about €3,000 and note the PO number and supplier. Then sign in as a different supplier.
-
-**Steps:**
-1. As the other supplier, open one of their own orders and note the address.
-2. Edit the address to point to the first supplier's order (replace the order identifier).
-
-**Expected:**
-- Access is refused or the order is not found; its content is not shown.
-- Supplier actions are limited to the supplier's own issued purchase orders.
+- Every record returned belongs to "AerLynx Cargo Systems".
+- The other supplier's record is not returned (4xx refusal).
 
 ## Notes for automation
-- Supplier sign-in needs a "Supplier organisation"; default AerLynx Cargo Systems.
-- Supplier registration creates a record visible to everyone, so use unique company names per run; records disappear on a data reset.
-- The session lives in the tab (sessionStorage); navigate within the same page for URL checks.
-- Cases needing an incomplete-onboarding supplier (SUP-05..07) depend on seed data or the SUP-10 registration; confirm what exists.
+- Confirmed in the live app (0.1.3): portal tabs "All orders", "To acknowledge", "Acknowledged", "Invoices on hold", "Paid"; "Awaiting acknowledgement", "Acknowledged", "Acknowledge PO"; the panel with "Response" ("Accept order", "Request a change", "Decline order"), "Expected Date of Delivery", "Note (optional)"; "View / print purchase order"; "Order valid until"; "Resolve supplier response" in Procurement's tasks.
+- Not confirmed: any response was never sent, so validation messages and resulting wording are unknown, as is whether "Request a change" or "Decline order" require the note.
+- Seen on the supplier's order page: "Budget classification" and "Cost centre" are visible to the supplier.

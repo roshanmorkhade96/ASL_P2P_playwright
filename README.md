@@ -71,6 +71,13 @@ Jira tickets). See `.claude/workflow/gated-automation.md`.
 `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run cases:check` run in the pre-commit hook
 and in CI (`quality-gates.yml`).
 
+## QA Command Center (dashboard)
+
+A local dashboard of test cases, coverage, agent activity, test runs (local, and CI runs imported from GitHub
+Actions on request), failure intelligence, change impact, traceability, GitHub, Jira and an audit of approvals:
+`npm run dashboard:install` once, then `npm run dashboard` → http://127.0.0.1:4317. It reads the repository and never
+changes it; the only actions are its confirmed Run tests control and the read-only Refresh / Import buttons. See [dashboard/README.md](dashboard/README.md).
+
 ## Jira (later)
 
 The Jira scripts and the PR → board automation are included but switched off until a Jira project exists. To turn

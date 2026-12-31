@@ -18,7 +18,8 @@ everyone sees, so say so in the case and never assume fixed counts.
 - `src/fixtures/index.ts` — extends `test` with one fixture per page object, plus `loggedIn` and the `user`
   option (`test.use({ user: users.procurement })`). `loggedIn` signs in an internal role through the login form
   and returns the workspace page; `supplierLoggedIn` (option `supplier`) signs in a supplier and returns the
-  supplier portal page.
+  supplier portal page. It builds on `src/fixtures/runtime-info.ts`, an automatic worker fixture that writes the
+  actual browser, versions and app release to `allure-results/qa-runtime.*.json` for the dashboard (never fails a test).
 - `src/utils/` — shared helpers (e.g. `parseMoney` for "€29,700.00").
 - `src/data/` — roles (`users`), suppliers, requisition data.
 - `tests/` — specs grouped by feature; `tests/seed.spec.ts` is the agents' starting state (Requester, workspace).
@@ -27,8 +28,12 @@ everyone sees, so say so in the case and never assume fixed counts.
 - `requirements/` — requirement snapshots (docs, Jira issues) the cases were written from.
 - `.claude/agents/` — test-case-writer + Playwright planner / generator / healer (MCP server in `.mcp.json`).
 - `.claude/workflow/gated-automation.md` — the approval gates every command follows.
-- `.claude/hooks/require-approved-cases.mjs` — enforces the gates on file edits; `guard-shell-writes.mjs` asks
-  before shell commands that may change `tests/`, `test-cases/` or `src/pages/` (both wired in `.claude/settings.json`).
+- `.claude/hooks/require-approved-cases.mjs` — enforces the gates on file edits (and asks before changing the text of
+  an Approved/Automated case, an Approved `test-plans/*.md` or a `requirements/REQ-*.md` snapshot);
+  `guard-shell-writes.mjs` asks before shell commands that may change `tests/`, `test-cases/`, `test-plans/`,
+  `requirements/REQ-*` or `src/pages/` (both wired in `.claude/settings.json`).
+  `agent-events.mjs` only records agent/tool/question events for the dashboard (async, never blocks, redacted;
+  `QA_DASHBOARD_EVENTS=off` disables it).
   Change guarded files with Edit/Write, not shell commands.
 - `.githooks/pre-commit` + `.github/workflows/quality-gates.yml` — typecheck, lint, format and cases:check for
   every contributor.
@@ -52,6 +57,8 @@ everyone sees, so say so in the case and never assume fixed counts.
 - Agents never approve, retire or delete cases; any change into Approved / Automated / Deprecated asks the user.
 - Changing or removing an **existing** locator in `src/pages/**` asks the user; adding new ones does not.
 - The healer only proposes fixes; the main thread applies them after approval.
+- A Test Lead can **lock the scope** in Requirement Studio → Test cases so `/automate-requirement` runs on just the Approved cases while the rest stay Draft (not Deprecated). When Drafts remain, the same tab has a **Start new iteration** button that reopens case_approval through release so a follow-up batch can be approved and automated; the earlier cycle's decisions and release approval stay in the audit log.
+- A Test Lead opens a pull request from the dashboard's **Pull Requests** page: it lists code-review-approved files that have not shipped, grouped by requirement, and runs `gh pr create` into a chosen target branch (defaults to `master`). The dashboard never commits or pushes — commit the reviewed code first, then open the PR.
 - The git index is the last approved state: review with `git diff`, accept with `git add`. Never commit
   unless asked; for a Jira-key run, Gate 5 ("Open PR") is that ask and Gate 6 ("Merge") approves the merge.
 - Jira board (once a project exists): To Do → In Progress (Claude, at the start of `/new-requirement`) →
@@ -70,8 +77,13 @@ everyone sees, so say so in the case and never assume fixed counts.
 - After a run: `npm run report:teams` posts the summary card to Teams (`TEAMS_WEBHOOK_URL`) and
   `npm run report:sheets` updates the Google Sheets tracker tabs Dashboard / Run history / Case status
   (`GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`). Both skip quietly when not configured; `-- --dry-run` prints.
-- Environments: `TEST_ENV=qa` reads `.env.qa` before `.env`.
+- Environments: `TEST_ENV=qa` reads `.env.qa` before `.env`. A Requirement Studio requirement may name an
+  **Application URL**: agent and test runs the dashboard starts for it get that as `BASE_URL` (see `dashboard/README.md`).
 - `npm run cases:check` — every test maps to an approved case; lists cases awaiting automation.
+- Dashboard (`dashboard/`, own `package.json`): `npm run dashboard` (local QA Command Center on 127.0.0.1:4317;
+  read-only except its confirmed Run tests control, which `DASHBOARD_RUNS=off` removes; it records runs from `allure-results/`,
+  shows change impact and requirement traceability from git and the case files, groups failures by rule-based signature, and audits approvals; Jira only on Refresh; GitHub runs and CI results on Refresh/Import and by an hourly update while it runs, `DASHBOARD_CI_SYNC=off` stops it), `dashboard:dev`, `dashboard:test`, `dashboard:typecheck`, `dashboard:lint`. `npm run dashboard:users -- add <username> --name "<name>" --role test_lead|senior_qa|tester` makes its sign-in accounts (command line only; `-- role <username> <role>` changes a role). Permissions per role are server-checked and a Test Lead can adjust them in Settings; once any account exists, the v1 actions (Run tests, Refresh, Import, connection checks) need sign-in too. It parses cases with
+  `scripts/case-catalog.mjs`, so keep that parser's exports stable. Root lint ignores `dashboard/`. See `dashboard/README.md`.
 - Jira (not set up yet): set `JIRA_*` in `.env` and the `JIRA_PROJECT` repo variable; until then the Jira
   scripts and the `jira-pr-status.yml` job do nothing. `npm run jira:move -- "<status>" <KEY>` moves a card by hand.
 - CI (`.github/workflows/`): `quality-gates.yml` runs only the gates on push/PR (its e2e job runs only when
@@ -87,3 +99,22 @@ everyone sees, so say so in the case and never assume fixed counts.
 - `/new-requirement <file | Jira key | text>` — same gates from a written requirement; for a Jira key also
   open PR (Gate 5, card In Review) → merge after checks pass (Gate 6, card Done).
 - `/heal-tests [spec | case ID]` — diagnose failures; each fix applied only after approval.
+- Dashboard lifecycle (Requirement Studio, v2): a Test Lead adds a requirement and approves its analysis in the QA
+  Command Center, then `/plan-requirement <REQ-ID>` writes `test-plans/<REQ-ID>.md` (Draft) and, after the plan is approved
+  in the dashboard, `/write-cases <REQ-ID>` writes Draft cases; once they are approved, `/automate-requirement <REQ-ID>`
+  writes the automation (no `git add`). All four commands can also be started from the dashboard (Agent Execution
+  Manager: background `claude -p`, `dontAsk` with a per-command allow-list, so prompts are refused, never answered;
+  `DASHBOARD_AGENTS=off` disables it). There the generator and healer write their gate decisions as proposals: the Gate 2
+  plan (`/automate-requirement` runs as plan, then build after approval), changed locators, fixes and Automated
+  status. People approve each one in the dashboard, which applies it; never treat a proposal as approved. The rest of this step: the code is reviewed in the dashboard (Code Changes & Review), where approval
+  after a passing quality run stages exactly the reviewed content. `/heal-tests <REQ-ID>` heals that requirement's tests.
+  The Suite Control Center runs suites only through the guarded Run tests, and once accounts exist it refuses to run
+  unreviewed code under `tests/` or `src/`; the requirement's Build stage waits for a person to commit the reviewed code. Approvals for these happen in the dashboard (it writes the
+  Status / Approved lines); never set them from Claude Code. Approved plans and cases are locked: a change goes through
+  a change request in the dashboard, and an approved request writes a new version that needs approval again.
+  After CI passes, Manual Validation samples the critical-flow cases (`Criticality: Critical`) for testers to check by
+  hand; results, evidence and release exceptions are recorded only in the dashboard, by signed-in people.
+  The final release decision (approve only when the dashboard computes READY FOR RELEASE, or reject) is a Test
+  Lead's, recorded in the dashboard only; never infer or record it from Claude Code.
+  Defect links (Jira key or URL, never creating issues) and notification rules are also set only in the dashboard by
+  signed-in people; email and Teams notifications stay off until a Test Lead turns them on per event.

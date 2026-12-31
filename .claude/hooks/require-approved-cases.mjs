@@ -5,8 +5,12 @@
 //                            and the file references at least one case ID.
 //  2. test-cases/**/*.md  -> ASK (human confirms) when a case moves into Approved or Automated
 //                            from any other status, so an agent can never approve its own cases.
+//                            Also ASK when the text of an Approved or Automated case changes: an approved
+//                            version is locked (change it through a change request in the QA Command Center).
 //  3. src/pages/**/*.ts   -> ASK when an existing locator line is changed or removed.
 //                            Adding new locators/methods is allowed without a prompt.
+//  4. test-plans/*.md     -> ASK when the plan's Status is Approved before the edit (approved plans are locked).
+//  5. requirements/REQ-*.md -> ASK on any change: the QA Command Center writes these snapshots on approval.
 //
 // Any other file: no opinion (exit 0, no output).
 import fs from 'node:fs';
@@ -43,6 +47,36 @@ function contentAfter(tool, input, before) {
   return text;
 }
 
+// A case's text without its Status / Approved / Automated in lines (what approval locks).
+const FIELD = (name) => new RegExp(`^\\s*-\\s*\\*\\*${name}:\\*\\*`);
+const UNLOCKED = [FIELD('Status'), FIELD('Approved'), FIELD('Automated in')];
+function caseBodies(text) {
+  const out = new Map();
+  let id = null;
+  for (const line of text.split(/\r?\n/)) {
+    const h = line.match(/^###\s+([A-Z][A-Z0-9]{1,9}-\d{2,})\b/);
+    if (h) {
+      id = h[1];
+      out.set(id, [line.trimEnd()]);
+      continue;
+    }
+    if (/^#{1,3}\s/.test(line)) {
+      id = null;
+      continue;
+    }
+    if (id && !UNLOCKED.some((re) => re.test(line))) out.get(id).push(line.trimEnd());
+  }
+  return new Map([...out].map(([k, v]) => [k, v.join('\n').trim()]));
+}
+const planStatus = (text) => {
+  for (const line of text.split(/\r?\n/)) {
+    if (/^##\s/.test(line)) return null;
+    const m = line.match(/^\s*-\s*\*\*Status:\*\*\s*(.*?)\s*$/);
+    if (m) return m[1];
+  }
+  return null;
+};
+
 const LOCATOR_LINE = /getBy[A-Z]\w*\(|\.locator\(|\.filter\(|\.nth\(|\.first\(\)|\.last\(\)/;
 const locatorLines = (text) =>
   text
@@ -68,11 +102,32 @@ process.stdin.on('end', async () => {
     const isSpec = /^tests\/.+\.spec\.ts$/.test(rel) && rel !== 'tests/seed.spec.ts';
     const isCaseFile = /^test-cases\/.+\.md$/.test(rel) && !rel.endsWith('README.md');
     const isPage = /^src\/pages\/.+\.ts$/.test(rel);
-    if (!isSpec && !isCaseFile && !isPage) process.exit(0);
+    const isPlan = /^test-plans\/.+\.md$/.test(rel);
+    const isSnapshot = /^requirements\/REQ-\d{4}-\d{3,6}\.md$/.test(rel);
+    if (!isSpec && !isCaseFile && !isPage && !isPlan && !isSnapshot) process.exit(0);
 
     const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
     const after = contentAfter(tool, input, before);
     if (after === null) process.exit(0); // edit cannot apply; let the tool report it
+
+    if (isSnapshot) {
+      if (before !== null && before !== after)
+        decide(
+          'ask',
+          `${rel} is the requirement text a Test Lead approved in the QA Command Center. Change the requirement ` +
+            `there (a new version), not this file. Confirm only if a person asked for this edit.`,
+        );
+      process.exit(0);
+    }
+    if (isPlan) {
+      if (before !== null && before !== after && planStatus(before) === 'Approved')
+        decide(
+          'ask',
+          `${rel} is an approved test plan and is locked. Changes go through a change request in the QA Command ` +
+            `Center. Confirm only if a person approved this edit.`,
+        );
+      process.exit(0);
+    }
 
     const lib = await import(pathToFileURL(path.join(root, 'scripts', 'case-catalog.mjs')).href);
 
@@ -115,6 +170,12 @@ process.stdin.on('end', async () => {
       for (const [id, prev] of was) {
         if (!now.has(id) && lib.AUTOMATABLE.has(prev)) gated.push(`${id}: ${prev} -> deleted`);
       }
+      const bodiesBefore = caseBodies(before ?? '');
+      const bodiesAfter = caseBodies(after);
+      for (const [id, prev] of was) {
+        if (lib.AUTOMATABLE.has(prev) && bodiesAfter.has(id) && bodiesAfter.get(id) !== bodiesBefore.get(id))
+          gated.push(`${id}: the text of an ${prev} case changes (approved versions are locked)`);
+      }
       if (gated.length) {
         decide(
           'ask',
@@ -140,7 +201,11 @@ process.stdin.on('end', async () => {
     process.exit(0);
   } catch (err) {
     // Never let a hook bug silently open the gate on guarded files.
-    if (/^(tests\/.+\.spec\.ts|test-cases\/.+\.md|src\/pages\/.+\.ts)$/.test(rel)) {
+    if (
+      /^(tests\/.+\.spec\.ts|test-cases\/.+\.md|src\/pages\/.+\.ts|test-plans\/.+\.md|requirements\/REQ-.+\.md)$/.test(
+        rel,
+      )
+    ) {
       decide('ask', `Approval hook could not check ${rel} (${err?.message ?? err}). Review this edit manually.`);
     }
     process.exit(0);

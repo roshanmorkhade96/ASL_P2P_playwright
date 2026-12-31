@@ -40,5 +40,5 @@
       "rules": { "pom/no-css-or-xpath-locator": "error" }
     }
   ],
-  "ignorePatterns": ["node_modules/**", "playwright-report/**", "test-results/**", "reports/**"]
+  "ignorePatterns": ["node_modules/**", "playwright-report/**", "test-results/**", "reports/**", "dashboard/**"]
 }

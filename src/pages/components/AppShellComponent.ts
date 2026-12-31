@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import type { Role } from '@data/users';
 
 /**
  * Frame around every internal (Requester / Budget Holder / Procurement) page: side navigation, search and
@@ -33,6 +34,11 @@ export class AppShellComponent {
   /** A side-navigation link by its visible name, e.g. "My requests" (the count after it is ignored). */
   navLink(name: string): Locator {
     return this.sideNavigation.getByRole('link', { name: new RegExp(`^${name}\\b`) });
+  }
+
+  /** The signed-in role shown as plain text in the top bar. */
+  signedInRole(role: Role): Locator {
+    return this.page.getByRole('banner').getByText(role, { exact: true });
   }
 
   async signOut(): Promise<void> {
