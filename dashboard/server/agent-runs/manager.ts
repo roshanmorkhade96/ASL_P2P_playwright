@@ -97,6 +97,19 @@ export interface RunContext {
   agentRunId: string | null;
 }
 
+/**
+ * Strip the CLI `claude --resume <uuid>` footer that Claude Code appends to every background run's result,
+ * plus any surrounding "continue this session by hand in a terminal" guidance. Dashboard-started runs ship
+ * on servers that have no terminal, so the footer is misleading. The rest of the result is kept as-is.
+ */
+export function stripCliResumeFooter(text: string): string {
+  const stripped = text
+    .replace(/(^|\n)[ \t]*claude\s+--resume\s+[A-Za-z0-9_-]+[^\n]*\n?/gi, '\n')
+    .replace(/(^|\n)[^\n]*continue this session by hand[^\n]*(?:\n[ \t]*[•\-*][^\n]*)*\n?/gi, '\n')
+    .replace(/\n{3,}/g, '\n\n');
+  return stripped.trim();
+}
+
 /** What each command (and step) may do. A tool or path that is not listed is refused (and recorded). */
 export function allowedTools(
   command: AgentCommand,
@@ -911,7 +924,7 @@ export class AgentRunManager extends EventEmitter<{
       num(usage.input_tokens),
       num(usage.output_tokens),
       typeof r?.subtype === 'string' ? r.subtype : null,
-      typeof r?.result === 'string' ? redact(r.result, env).slice(0, 20_000) : null,
+      typeof r?.result === 'string' ? stripCliResumeFooter(redact(r.result, env)).slice(0, 20_000) : null,
       o.error ? redact(o.error, env).slice(0, 1000) : null,
       JSON.stringify(o.denials ?? []),
       JSON.stringify(files),

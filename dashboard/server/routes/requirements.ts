@@ -226,6 +226,25 @@ export function requirementRoutes(app: Express, deps: RequirementRouteDeps) {
     res.json(casesView(db, deps.root, reqId));
   });
 
+  app.post('/api/requirements/:reqId/shared-data-policy', (req, res) => {
+    const user = requirePermission(req, 'case.decide');
+    const body = (req.body ?? {}) as { policy?: unknown };
+    const policy = body.policy;
+    if (policy !== 'allow' && policy !== 'deny' && policy !== null)
+      throw new HttpError(400, "policy must be 'allow', 'deny' or null");
+    const reqId = synced(req.params.reqId);
+    const at = new Date().toISOString();
+    db.prepare(
+      `UPDATE requirement SET shared_data_policy = ?, shared_data_policy_at = ?, shared_data_policy_by = ?, updated_at = ? WHERE req_id = ?`,
+    ).run(policy, policy ? at : null, policy ? user.userId : null, at, reqId);
+    db.prepare(
+      `INSERT INTO audit_event (ts, action, actor, actor_kind, source, workflow_id, subject, prev_state, new_state, detail, actor_user_id, reason)
+       VALUES (?, 'shared-data.policy', ?, 'human', 'dashboard', ?, ?, NULL, ?, NULL, ?, NULL)`,
+    ).run(at, user.displayName, reqId, reqId, policy ?? 'unset', user.userId);
+    after(reqId, 'shared-data-policy');
+    res.json({ policy, policyAt: policy ? at : null, policyBy: policy ? user.displayName : null });
+  });
+
   app.post('/api/requirements/:reqId/cases/lock-scope', (req, res) => {
     const user = requirePermission(req, 'case.decide');
     const reqId = synced(req.params.reqId);

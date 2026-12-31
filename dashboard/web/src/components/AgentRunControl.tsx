@@ -1,6 +1,6 @@
 // Agent Execution Manager in the UI: start a fixed agent command for a requirement, follow it live, stop it, and
 // read what it did. The server decides everything (eligibility, permission, one run at a time); this only shows it.
-import { AlertTriangle, Bot, Check, Copy, ExternalLink, Play, RotateCcw, Square, X } from 'lucide-react';
+import { AlertTriangle, Bot, ExternalLink, Play, RotateCcw, Square, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { AgentCommandEligibility, AgentRunInfo, AgentRunStatus, RequirementAgentCommands } from '@shared/types';
 import { apiPost, ApiError, useApi, useNow } from '../lib/api';
@@ -38,23 +38,6 @@ function Elapsed({ run }: { run: AgentRunInfo }) {
   const now = useNow(1000);
   if (run.status !== 'running' || !run.startedAt) return <>{duration(run.durationMs)}</>;
   return <>{duration(now - Date.parse(run.startedAt))}</>;
-}
-
-function CopyText({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <span className="inline-flex max-w-full items-center gap-1.5">
-      <code className="truncate rounded bg-surface-2 px-2 py-1 font-mono text-xs text-ink">{text}</code>
-      <Button
-        size="icon"
-        variant="ghost"
-        aria-label={label}
-        onClick={() => void navigator.clipboard?.writeText(text).then(() => setCopied(true))}
-      >
-        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-      </Button>
-    </span>
-  );
 }
 
 /** Where to review a file the run changed. */
@@ -152,48 +135,93 @@ function ConfirmStart({
 }
 
 // --- what needs a person ---------------------------------------------------------------------------------------------------
-function NeedsPerson({ run, onRerun }: { run: AgentRunInfo; onRerun?: () => void }) {
+/** Parse a markdown "## Needs a person" section into enumerated items. */
+function parseNeedsItems(text: string | null): { title: string; body: string }[] {
+  if (!text) return [];
+  const section = /^#*\s*needs a person\b[\s\S]*$/im.exec(text)?.[0];
+  if (!section) return [];
+  const items: { title: string; body: string }[] = [];
+  const re = /(^|\n)\s*(?:\d+\.|[-*])\s+\*\*([^*]+?)\*\*[.:]?\s*([^\n]*(?:\n(?!\s*(?:\d+\.|[-*])).+)*)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(section)) !== null) items.push({ title: m[2].trim(), body: m[3].trim() });
+  return items;
+}
+
+/** Infer which lifecycle tab resolves a Needs-a-person item, so we can offer a direct link. */
+function targetTab(title: string): { label: string; tab: string } | null {
+  const t = title.toLowerCase();
+  if (/plan|replan/.test(t)) return { label: 'Open Test Plan tab', tab: 'plan' };
+  if (/case|approve|scope/.test(t)) return { label: 'Open Test Cases tab', tab: 'cases' };
+  if (/shared data|demo data|unattended/.test(t)) return { label: 'Open Overview tab', tab: 'overview' };
+  if (/review|locator|automation|proposal/.test(t)) return { label: 'Open Automation tab', tab: 'automation' };
+  return null;
+}
+
+function NeedsPerson({ run, onRerun, reqId }: { run: AgentRunInfo; onRerun?: () => void; reqId?: string }) {
   const needs = run.permissionDenials.filter((d) => d.needsPerson);
   const other = run.permissionDenials.filter((d) => !d.needsPerson);
-  const section = /^#*\s*needs a person\b[\s\S]*$/im.exec(run.resultText ?? '')?.[0] ?? null;
+  const items = parseNeedsItems(run.resultText);
   return (
-    <div className="space-y-2 rounded-md border border-warning/40 bg-warning-tint/40 p-3 text-sm">
+    <div className="space-y-3 rounded-md border border-warning/40 bg-warning-tint/40 p-3 text-sm">
       <p className="flex items-center gap-2 font-semibold text-warning-ink">
         <AlertTriangle className="h-4 w-4" aria-hidden /> The run stopped where a person is needed
       </p>
       {needs.length > 0 && (
-        <ul className="space-y-1">
+        <ul className="space-y-1 text-xs">
           {needs.map((d, i) => (
             <li key={i}>
               <span className="font-medium">{d.tool}</span> {d.target && <code className="text-xs">{d.target}</code>}
-              {d.reason && <span className="block text-xs text-ink-2">{d.reason}</span>}
+              {d.reason && <span className="block text-ink-2">{d.reason}</span>}
             </li>
           ))}
         </ul>
       )}
-      {section && <pre className="max-h-48 overflow-auto text-xs whitespace-pre-wrap text-ink">{section}</pre>}
+      {items.length > 0 ? (
+        <ol className="space-y-2">
+          {items.map((it, i) => {
+            const link = reqId ? targetTab(it.title) : null;
+            return (
+              <li key={i} className="rounded-md bg-surface p-2">
+                <div className="flex flex-wrap items-start gap-2">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-warning-ink text-xs font-bold text-white">
+                    {i + 1}
+                  </span>
+                  <div className="flex-1">
+                    <p className="font-medium text-ink">{it.title}</p>
+                    {it.body && <p className="mt-1 text-xs text-ink-2">{it.body}</p>}
+                  </div>
+                  {link && reqId && (
+                    <a
+                      className="shrink-0 text-xs text-accent hover:underline"
+                      href={`#/requirements?id=${encodeURIComponent(reqId)}&tab=${link.tab}`}
+                    >
+                      → {link.label}
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        /^#*\s*needs a person\b[\s\S]*$/im.exec(run.resultText ?? '') && (
+          <pre className="max-h-48 overflow-auto text-xs whitespace-pre-wrap text-ink">
+            {/^#*\s*needs a person\b[\s\S]*$/im.exec(run.resultText ?? '')?.[0]}
+          </pre>
+        )
+      )}
       {other.length > 0 && (
         <p className="text-xs text-ink-2">
           Also refused (outside this command’s allow-list): {other.map((d) => d.tool).join(', ')}.
         </p>
       )}
-      <div className="space-y-1 text-xs text-ink-2">
-        <p>Nothing was approved for you. To go on, either:</p>
-        <p>
-          • continue this session by hand in a terminal in the repository, where Claude Code asks you each prompt:{' '}
-          <CopyText text={run.resumeCommand} label="Copy the resume command" />
-        </p>
-        <p>
-          • or do what it needs here (an approval, a review decision), then{' '}
-          {onRerun ? (
-            <Button size="sm" onClick={onRerun}>
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden /> start a new run
-            </Button>
-          ) : (
-            'start a new run'
-          )}
-          .
-        </p>
+      <div className="flex flex-wrap items-center gap-2 border-t border-border/50 pt-2 text-xs text-ink-2">
+        <span>Everything you need to do is in the dashboard. When you are ready:</span>
+        {onRerun && (
+          <Button size="sm" variant="primary" onClick={onRerun}>
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Start a new run
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -253,7 +281,7 @@ export function AgentRunView({ run, onRerun }: { run: AgentRunInfo; onRerun?: ()
           {run.error}
         </p>
       )}
-      {run.status === 'needs_human' && <NeedsPerson run={run} onRerun={onRerun} />}
+      {run.status === 'needs_human' && <NeedsPerson run={run} onRerun={onRerun} reqId={run.reqId ?? undefined} />}
       {run.status !== 'needs_human' && run.permissionDenials.length > 0 && (
         <details className="text-xs">
           <summary className="cursor-pointer text-ink-2">
@@ -459,6 +487,17 @@ export function AgentCommandControl({ reqId, command }: { reqId: string; command
           ))}
         </ul>
       )}
+      {!mine &&
+        command === '/automate-requirement' &&
+        blockedBy.some((r) => /approved plan does not cover/i.test(r)) && (
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning-tint/40 p-2 text-xs">
+            <AlertTriangle className="h-4 w-4 text-warning-ink" aria-hidden />
+            <span className="text-ink">The plan is out of date for your newly approved cases.</span>
+            <a className="text-accent hover:underline" href={href('/requirements', { id: reqId, tab: 'plan' })}>
+              → Open Test Plan tab to request changes and re-run the planner
+            </a>
+          </div>
+        )}
       {stopError && (
         <p role="alert" className="text-sm text-critical-ink">
           {stopError}
@@ -482,6 +521,7 @@ export function AgentCommandControl({ reqId, command }: { reqId: string; command
             <NeedsPerson
               run={last}
               onRerun={canStartNow ? () => setConfirm({ rerunOf: last.agentRunId }) : undefined}
+              reqId={reqId}
             />
           )}
           {(last.status === 'failed' || last.status === 'interrupted') && last.error && (

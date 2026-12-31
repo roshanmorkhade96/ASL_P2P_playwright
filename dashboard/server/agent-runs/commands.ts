@@ -97,6 +97,30 @@ export interface Eligibility {
 const DONE = new Set<StageStatus>(['completed', 'skipped']);
 
 /** Whether `command` may start for `reqId` now, and why not. Reads the files and the lifecycle; changes nothing else. */
+/**
+ * Approved case IDs whose scenario ID (the S-NN in the case title) does not appear in the approved plan file.
+ * Used to block /automate-requirement Start when the plan is out of date for cases approved after planning.
+ * Returns the case IDs (e.g. ["RAISE-01", "RAISE-02"]), newest-plan-first order.
+ */
+export function casesMissingFromApprovedPlan(db: Db, root: string, reqId: string): string[] {
+  const planText = readIfExists(path.join(root, planRel(reqId)));
+  if (!planText) return [];
+  const parsed = parsePlan(planText);
+  if (parsed.status !== 'Approved') return [];
+  const planSIds = new Set(Array.from(planText.matchAll(/\|\s*(S-\d{1,4})\s*\|/g), (m) => m[1].toUpperCase()));
+  if (!planSIds.size) return [];
+  const cases = ingestCases(db, root, reqId, new Date().toISOString());
+  const approved = cases.filter((c) => (c.status === 'Approved' || c.status === 'Automated') && caseSettled(c));
+  const missing: string[] = [];
+  for (const c of approved) {
+    const match = c.title.match(/\((S-\d{1,4})\)\s*$/i);
+    const sid = match?.[1]?.toUpperCase();
+    if (!sid) continue; // no scenario ID in title: can't tell, assume covered
+    if (!planSIds.has(sid)) missing.push(c.id);
+  }
+  return missing;
+}
+
 export function eligibility(db: Db, root: string, reqId: string, command: AgentCommand): Eligibility {
   const info = COMMANDS[command];
   const reasons: string[] = [];
@@ -169,6 +193,19 @@ export function eligibility(db: Db, root: string, reqId: string, command: AgentC
       reasons.push(
         'The test cases are not all reviewed yet (Test cases tab). To proceed with the Approved ones only, lock the scope.',
       );
+    // Plan-staleness detector: a plan the person approved earlier may not list cases that were approved since.
+    // Automation would generate nothing for those cases (Gate 2 refuses it), so we block Start here with a clear
+    // reason instead of letting the user discover it after a needs_human run. Fix: re-run /plan-requirement.
+    if (phase === 'build' && done('case_approval')) {
+      const missing = casesMissingFromApprovedPlan(db, root, reqId);
+      if (missing.length) {
+        const list = missing.slice(0, 8).join(', ') + (missing.length > 8 ? ` and ${missing.length - 8} more` : '');
+        reasons.push(
+          `The approved plan does not cover ${missing.length} Approved case(s): ${list}. ` +
+            'Request changes on the Test Plan tab and run the planner again before starting the generator.',
+        );
+      }
+    }
     const a = st('automation');
     const openNotes = done('automation')
       ? toReview(requirementChangeSet(db, root, reqId)).filter(

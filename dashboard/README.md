@@ -361,6 +361,16 @@ started by a person in Claude Code; the dashboard follows them through the event
   scope lock and reopen case_approval through release so a follow-up batch can be approved and automated.
   The earlier cycle's review decisions, commits, release approval and audit events are preserved; a
   `scope.iterate` audit event is appended. Refused while an agent run is in flight.
+- **Dashboard-only approvals (Phase 15).** The agent's `claude --resume <uuid>` footer is stripped from the
+  stored `result_text` so the production dashboard never shows a CLI command users cannot run. The Needs a
+  person panel parses the agent's `## Needs a person` section and shows each item with a direct link to the
+  tab that resolves it (Test Plan, Test Cases, Automation, Overview). A **plan staleness detector** blocks
+  Start on `/automate-requirement` with a clear message when the approved plan does not cover one or more
+  Approved cases (parses `S-NN` scenario IDs from the plan and compares with case titles); a shortcut links
+  to the Test Plan tab for a replan. A **shared-data policy** per requirement (`requirement.shared_data_policy`
+  = `allow` / `deny` / NULL) is recorded by a Test Lead via `POST /api/requirements/:reqId/shared-data-policy`
+  so unattended runs can decide whether data-mutating tests may run (migration `020_shared_data_policy.sql`;
+  audited as `shared-data.policy`).
 - **Select & Proceed on the Automation tab.** The Cases table in the Automation tab now has filters (Status,
   Criticality, Priority, text search), a select-all checkbox for the visible rows, and quick actions
   (**Select Approved/Automated**, **Clear**). A sticky action bar at the bottom shows how many
