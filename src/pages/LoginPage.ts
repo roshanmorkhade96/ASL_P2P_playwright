@@ -9,6 +9,10 @@ export class LoginPage extends BasePage {
   readonly roleSelect: Locator;
   /** Shown only when the role is Supplier. */
   readonly supplierOrganisationSelect: Locator;
+  /** The choices offered by "Supplier organisation". */
+  readonly supplierOrganisationOptions: Locator;
+  /** Any blank, "none" or "Select…" choice among them. */
+  readonly emptySupplierOrganisationOptions: Locator;
   readonly continueButton: Locator;
   readonly registerOrganisationLink: Locator;
   readonly releaseLabel: Locator;
@@ -17,6 +21,10 @@ export class LoginPage extends BasePage {
     super(page);
     this.roleSelect = page.getByRole('combobox', { name: 'Sign in as' });
     this.supplierOrganisationSelect = page.getByRole('combobox', { name: 'Supplier organisation' });
+    this.supplierOrganisationOptions = this.supplierOrganisationSelect.getByRole('option');
+    this.emptySupplierOrganisationOptions = this.supplierOrganisationOptions.filter({
+      hasText: /^\s*(none|select\b.*|choose\b.*|please\b.*|[-–—]+)?\s*$/i,
+    });
     this.continueButton = page.getByRole('button', { name: 'Continue' });
     this.registerOrganisationLink = page.getByRole('link', { name: 'Register your organisation' });
     this.releaseLabel = page.getByText(/^Release \d/);

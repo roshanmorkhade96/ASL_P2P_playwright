@@ -16,3 +16,4 @@ allure-report-single/
 # QA Command Center (dashboard/): local database and event spool, built UI
 .dashboard/
 dashboard/dist/
+.claude/settings.local.json

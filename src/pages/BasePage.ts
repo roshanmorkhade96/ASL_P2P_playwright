@@ -33,6 +33,11 @@ export abstract class BasePage {
     await this.page.goBack();
   }
 
+  /** Closes this browser tab. */
+  async close(): Promise<void> {
+    await this.page.close();
+  }
+
   /**
    * A toast (a `role="status"` box holding a title and a description) whose text contains `text`.
    * Toasts disappear after a few seconds: assert right after the action that raised them.

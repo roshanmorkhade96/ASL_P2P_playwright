@@ -43,6 +43,14 @@ export class SupplierPortalPage extends BasePage {
     this.submitInvoiceButton = main.getByRole('button', { name: 'Submit invoice' });
   }
 
+  /** The signed-in organisation's name in the sidebar, above the menu (the top bar repeats it). */
+  organisationName(name: string): Locator {
+    return this.page
+      .getByRole('complementary')
+      .filter({ has: this.page.getByRole('navigation') })
+      .getByText(name, { exact: true });
+  }
+
   /** A side-menu entry, e.g. "My purchase orders" (the portal's menu entries are buttons, not links). */
   /** Text on the printed purchase order (`/print/po/REQ-…`, opened with `printOrderLink`); the page has no landmark. */
   printedOrderText(text: string | RegExp): Locator {

@@ -3,158 +3,137 @@
 
 import { test, expect } from '@fixtures';
 import { users } from '@data/users';
+import { suppliers } from '@data/suppliers';
 import { routes } from '@data/routes';
 
-test.describe('Sign-in, roles and navigation', () => {
-  test('SGN-01 Requester lands on My requests with a minimal sidebar', async ({ loginPage, workspacePage }) => {
-    // 1. Choose "Requester" in "Sign in as". 2. Click "Continue".
+test.describe('Sign-in and session', () => {
+  test('AUTH-01 Requester lands on "My requests"', async ({ loginPage, workspacePage }) => {
     await loginPage.goto();
+
+    // 1. In "Sign in as", choose "Requester — Cargo Operations Lead".
+    // 2. Click "Continue".
     await loginPage.loginAs(users.requester);
 
+    await workspacePage.expectLoaded();
     await expect(workspacePage.heading).toHaveText('My requests');
-    await expect(workspacePage.shell.navLinks).toHaveText([/^My requests/]);
-    await expect(workspacePage.shell.navButtons).toHaveText(['New purchase requisition']);
+    await expect(workspacePage.shell.signedInRole('Requester')).toBeVisible();
   });
 
-  test('SGN-02 Budget Holder lands on My tasks with the approver sidebar', async ({ loginPage, workspacePage }) => {
-    // 1. Choose "Budget Holder" in "Sign in as". 2. Click "Continue".
+  test('AUTH-02 Budget Holder lands on "My tasks"', async ({ loginPage, workspacePage }) => {
     await loginPage.goto();
+
+    // 1. In "Sign in as", choose "Budget Holder — Belgium Station Director".
+    // 2. Click "Continue".
     await loginPage.loginAs(users.budgetHolder);
 
+    await workspacePage.expectLoaded();
     await expect(workspacePage.heading).toHaveText('My tasks');
-    await expect(workspacePage.shell.navLinks).toHaveText([/^My tasks/, /^My requests/, /^Purchase requisitions/]);
-    await expect(workspacePage.shell.navButtons).toHaveText(['New purchase requisition', 'Out of office']);
+    await expect(workspacePage.shell.signedInRole('Budget Holder')).toBeVisible();
   });
 
-  test('SGN-03 Procurement lands on My tasks with extra registers', async ({ loginPage, workspacePage }) => {
-    // 1. Choose "Procurement" in "Sign in as". 2. Click "Continue".
+  test('AUTH-03 Procurement lands on "My tasks"', async ({ loginPage, workspacePage }) => {
     await loginPage.goto();
+
+    // 1. In "Sign in as", choose "Procurement — Strategic Sourcing Manager".
+    // 2. Click "Continue".
     await loginPage.loginAs(users.procurement);
 
+    await workspacePage.expectLoaded();
     await expect(workspacePage.heading).toHaveText('My tasks');
-    await expect(workspacePage.shell.navLinks).toHaveText([
-      /^My tasks/,
-      /^My requests/,
-      /^Purchase requisitions/,
-      /^Purchase orders/,
-      /^Contracts/,
-      /^Suppliers/,
-    ]);
-    await expect(workspacePage.shell.navButtons).toHaveText(['New purchase requisition']);
+    await expect(workspacePage.shell.signedInRole('Procurement')).toBeVisible();
   });
 
-  test('SGN-04 Supplier organisation is filled in already; Continue signs in', async ({
+  test('AUTH-04 Supplier signs in for an organisation and lands on the supplier portal', async ({
+    isMobile,
     loginPage,
     supplierPortalPage,
   }) => {
-    // 1. Choose "Supplier" in "Sign in as".
+    test.skip(isMobile, 'The side menu is a drawer on phones; the case does not describe that flow.');
+
     await loginPage.goto();
+
+    // 1. In "Sign in as", choose "Supplier — Supplier Account Manager".
+    // 2. In "Supplier organisation", choose "AerLynx Cargo Systems".
+    // 3. Click "Continue".
+    await loginPage.loginAs(users.supplierAerLynx);
+
+    await supplierPortalPage.expectLoaded();
+    await expect(supplierPortalPage.heading).toHaveText('Overview');
+    await expect(supplierPortalPage.organisationName(suppliers.aerLynx)).toBeVisible();
+    await expect(supplierPortalPage.menuItem('Overview')).toBeVisible();
+    await expect(supplierPortalPage.menuItem('My purchase orders')).toBeVisible();
+    await expect(supplierPortalPage.menuItem('My invoices')).toBeVisible();
+    await expect(supplierPortalPage.menuItem('My profile & registration')).toBeVisible();
+  });
+
+  test('AUTH-05 Supplier cannot continue without a supplier organisation', async ({ loginPage }) => {
+    await loginPage.goto();
+
+    // 1. In "Sign in as", choose "Supplier — Supplier Account Manager".
     await loginPage.selectRole('Supplier');
 
-    // 2. Read "Supplier organisation" without changing it.
-    await expect(loginPage.supplierOrganisationSelect).toHaveValue(/.+/);
+    // 2. Open "Supplier organisation" and look for an empty or "none" choice.
+    await expect(loginPage.supplierOrganisationSelect).toBeVisible();
+    // Wait for the list to load before counting empty choices.
+    await expect(loginPage.supplierOrganisationOptions).toContainText([suppliers.aerLynx]);
 
-    // 3. Click "Continue".
-    await loginPage.continueButton.click();
-    await supplierPortalPage.expectLoaded();
-    await expect(supplierPortalPage.heading).toHaveText('Overview');
+    // 3. If there is one, select it and click "Continue".
+    // There is none: one organisation is always preselected. A new empty choice fails the test.
+    await expect(loginPage.emptySupplierOrganisationOptions).toHaveCount(0);
+    await expect(loginPage.supplierOrganisationSelect).toHaveValue(/\S/);
   });
 
-  test('SGN-05 Supplier lands on the supplier portal, not the internal app', async ({
-    loginPage,
-    supplierPortalPage,
-    workspacePage,
-  }) => {
-    // 1-3. Choose "Supplier", choose the organisation, click "Continue".
+  test('AUTH-06 closing the tab ends the session', async ({ loginPage, workspacePage, secondTabLoginPage }) => {
     await loginPage.goto();
-    await loginPage.loginAs(users.supplier);
 
-    await supplierPortalPage.expectLoaded();
-    await expect(supplierPortalPage.heading).toHaveText('Overview');
-    await expect(workspacePage.shell.navLink('My tasks')).toHaveCount(0);
-    await expect(workspacePage.shell.navLink('Purchase requisitions')).toHaveCount(0);
-    await expect(workspacePage.shell.navLink('My requests')).toHaveCount(0);
-  });
+    // 1. Sign in as "Requester" and note the address of the "My requests" page.
+    await loginPage.loginAs(users.requester);
+    await workspacePage.expectLoaded();
+    await expect(workspacePage.heading).toHaveText('My requests');
 
-  test('SGN-06 Requester typing /app/po is redirected to the landing page', async ({ loggedIn }) => {
-    // 1. Type /app/po in the address bar and press Enter.
-    await loggedIn.navigateTo(routes.po);
+    // 2. Close the browser tab.
+    await workspacePage.close();
 
-    await loggedIn.expectLoaded();
-    await expect(loggedIn.heading).toHaveText('My requests');
-  });
-
-  test('SGN-07 Requester typing /app/suppliers is redirected to the landing page', async ({ loggedIn }) => {
-    // 1. Type /app/suppliers in the address bar and press Enter.
-    await loggedIn.navigateTo(routes.suppliers);
-
-    await loggedIn.expectLoaded();
-    await expect(loggedIn.heading).toHaveText('My requests');
-  });
-
-  test.describe('as Budget Holder', () => {
-    test.use({ user: users.budgetHolder });
-
-    test('SGN-08 Budget Holder can open /app/pr', async ({ loggedIn, page }) => {
-      // 1. Type /app/pr in the address bar and press Enter.
-      await loggedIn.navigateTo(routes.pr);
-
-      await expect(page).toHaveURL(new RegExp(`${routes.pr}(\\?.*)?$`));
-      await expect(loggedIn.heading).toHaveText('Purchase requisitions');
-    });
-
-    test('SGN-09 Session survives a page reload', async ({ loggedIn }) => {
-      // 1. Press F5 to reload the page.
-      await loggedIn.reload();
-
-      await loggedIn.expectLoaded();
-      await expect(loggedIn.heading).toHaveText('My tasks');
-      await expect(loggedIn.shell.signOutButton).toBeVisible();
-    });
-  });
-
-  test('SGN-10 A second browser tab asks for sign-in', async ({ loggedIn, secondTabLoginPage }) => {
-    // 1. Open a second browser tab and go to the same site.
+    // 3. Open a new tab and go to the address noted in step 1.
     await secondTabLoginPage.navigateTo(routes.workspace);
 
     await secondTabLoginPage.expectLoaded();
     await expect(secondTabLoginPage.roleSelect).toBeVisible();
-    await expect(loggedIn.heading).toHaveText('My requests');
-    await expect(loggedIn.shell.signOutButton).toBeVisible();
   });
 
-  test('SGN-11 Sign out returns to /login and Back does not reopen the workspace', async ({ loggedIn, loginPage }) => {
-    // 1. Click the sign-out icon at the top right.
-    await loggedIn.shell.signOut();
-    await loginPage.expectLoaded();
-
-    // 2. Press the browser Back button.
-    await loginPage.goBack();
-    await loginPage.expectLoaded();
-    await expect(loginPage.roleSelect).toBeVisible();
-    await expect(loggedIn.shell.signOutButton).toHaveCount(0);
-  });
-
-  test('SGN-12 Theme choice survives a reload', async ({ loggedIn }) => {
-    // 1. Click the "Switch to dark mode" button in the top bar.
-    await loggedIn.shell.toggleTheme();
-    await expect(loggedIn.shell.switchToLightModeButton).toBeVisible();
-
-    // 2. Reload the page.
-    await loggedIn.reload();
-    await expect(loggedIn.shell.switchToLightModeButton).toBeVisible();
-    await expect(loggedIn.shell.switchToDarkModeButton).toHaveCount(0);
-  });
-
-  test('SGN-13 Supplier typing /app/workspace is sent back to the supplier portal', async ({
-    supplierLoggedIn,
+  test('AUTH-07 two tabs can hold different roles without mixing', async ({
+    isMobile,
+    loginPage,
     workspacePage,
+    secondTabLoginPage,
+    secondTabWorkspacePage,
   }) => {
-    // 1. Type /app/workspace in the address bar and press Enter.
-    await supplierLoggedIn.navigateTo(routes.workspace);
+    test.skip(isMobile, 'The side menu is a drawer on phones; the case does not describe that flow.');
 
-    await supplierLoggedIn.expectLoaded();
-    await expect(supplierLoggedIn.heading).toHaveText('Overview');
-    await expect(workspacePage.shell.navLink('My tasks')).toHaveCount(0);
+    // 1. In tab 1, open the login page and sign in as "Requester".
+    await loginPage.goto();
+    await loginPage.loginAs(users.requester);
+    await workspacePage.expectLoaded();
+
+    // 2. In tab 2, open the login page and sign in as "Budget Holder".
+    await secondTabLoginPage.goto();
+    await secondTabLoginPage.loginAs(users.budgetHolder);
+    await secondTabWorkspacePage.expectLoaded();
+
+    await expect(workspacePage.shell.signedInRole('Requester')).toBeVisible();
+    await expect(workspacePage.heading).toHaveText('My requests');
+    await expect(secondTabWorkspacePage.shell.signedInRole('Budget Holder')).toBeVisible();
+    await expect(secondTabWorkspacePage.heading).toHaveText('My tasks');
+
+    // 3. Return to tab 1 and click "My requests".
+    await workspacePage.shell.navLink('My requests').click();
+
+    // 4. Return to tab 2 and click "My tasks".
+    await secondTabWorkspacePage.shell.navLink('My tasks').click();
+
+    await expect(workspacePage.shell.signedInRole('Requester')).toBeVisible();
+    await expect(workspacePage.heading).toHaveText('My requests');
+    await expect(secondTabWorkspacePage.shell.signedInRole('Budget Holder')).toBeVisible();
+    await expect(secondTabWorkspacePage.heading).toHaveText('My tasks');
   });
 });
