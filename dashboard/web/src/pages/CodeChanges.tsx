@@ -25,6 +25,7 @@ import {
   Card,
   CardBody,
   CardHeader,
+  Input,
   Select,
   Table,
   Td,
@@ -652,6 +653,274 @@ export function CodeChangesPage({ params }: { params: URLSearchParams }) {
 }
 
 // --- the requirement's Automation tab ----------------------------------------------------------------------------------
+type AutomationCase = AutomationView['cases'][number];
+const AUTOMATABLE = new Set(['Approved', 'Automated']);
+
+function CasesSelectionCard({
+  reqId,
+  cases,
+  covered,
+  approved,
+  testsError,
+  onStarted,
+}: {
+  reqId: string;
+  cases: AutomationCase[];
+  covered: number;
+  approved: AutomationCase[];
+  testsError: string | null;
+  onStarted: () => void;
+}) {
+  const { can } = useAuth();
+  const canLock = can('case.decide');
+  const canStart = can('agents.start');
+  const [statusFilter, setStatusFilter] = useState<Set<string>>(new Set(['Approved', 'Automated']));
+  const [criticalityFilter, setCriticalityFilter] = useState('');
+  const [priorityFilter, setPriorityFilter] = useState('');
+  const [q, setQ] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const statusOptions = ['Approved', 'Automated', 'Draft', 'Needs-update', 'Deprecated'];
+  const criticalityOptions = ['Critical', 'Normal'];
+  const priorityOptions = ['High', 'Medium', 'Low'];
+  const qLower = q.trim().toLowerCase();
+  const visible = cases.filter((c) => {
+    if (statusFilter.size > 0 && !statusFilter.has(c.status ?? '')) return false;
+    if (criticalityFilter && (c.criticality ?? '') !== criticalityFilter) return false;
+    if (priorityFilter && (c.priority ?? '') !== priorityFilter) return false;
+    if (qLower && !(c.id.toLowerCase().includes(qLower) || c.title.toLowerCase().includes(qLower))) return false;
+    return true;
+  });
+  const visibleIds = visible.map((c) => c.id);
+  const allVisibleSelected = visible.length > 0 && visible.every((c) => selected.has(c.id));
+  const selectedCases = cases.filter((c) => selected.has(c.id));
+  const selectedApproved = selectedCases.filter((c) => AUTOMATABLE.has(c.status ?? ''));
+  const selectedAutomated = selectedCases.filter((c) => c.status === 'Automated').length;
+
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const selectAllVisible = () => setSelected((prev) => new Set([...prev, ...visibleIds]));
+  const selectApprovedVisible = () =>
+    setSelected(
+      (prev) => new Set([...prev, ...visible.filter((c) => AUTOMATABLE.has(c.status ?? '')).map((c) => c.id)]),
+    );
+  const clearSelection = () => setSelected(new Set());
+
+  const start = () => {
+    if (!selectedApproved.length) {
+      setError('Select at least one Approved or Automated case to run the generator on.');
+      return;
+    }
+    const newRun = selectedApproved.length - selectedAutomated;
+    if (
+      !window.confirm(
+        `Start automation for ${selectedApproved.length} case(s) (${newRun} new, ${selectedAutomated} already Automated)?\n\n` +
+          `If scope is not locked yet, the dashboard locks it over the current Approved set and then starts the generator in the background. ` +
+          `Draft cases of this requirement stay Draft.`,
+      )
+    )
+      return;
+    setBusy(true);
+    setError(null);
+    void (async () => {
+      try {
+        const casesView = await (await fetch(`/api/requirements/${encodeURIComponent(reqId)}/cases`)).json();
+        if (!casesView.scopeLock && casesView.stageStatus === 'waiting_approval' && casesView.counts.approved > 0) {
+          await apiPost(`/api/requirements/${encodeURIComponent(reqId)}/cases/lock-scope`, {});
+        }
+        await apiPost('/api/agent-runs', { reqId, command: '/automate-requirement', confirm: true });
+        onStarted();
+      } catch (e: unknown) {
+        setError(e instanceof ApiError ? e.message : String(e));
+      } finally {
+        setBusy(false);
+      }
+    })();
+  };
+
+  return (
+    <Card>
+      <CardHeader
+        title="Cases and their tests"
+        subtitle={`${covered} of ${approved.length} approved case(s) have a test whose title starts with the case ID.`}
+      />
+      <CardBody className="space-y-3">
+        {testsError && <p className="text-sm text-warning-ink">Tests could not be listed: {testsError}</p>}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-ink-2">Status:</span>
+          {statusOptions.map((s) => {
+            const on = statusFilter.has(s);
+            return (
+              <button
+                key={s}
+                type="button"
+                className={cn(
+                  'rounded-md border px-2 py-1 transition',
+                  on ? 'border-primary bg-primary/10 text-primary-ink' : 'border-border text-ink-2 hover:bg-surface-2',
+                )}
+                onClick={() =>
+                  setStatusFilter((prev) => {
+                    const n = new Set(prev);
+                    if (n.has(s)) n.delete(s);
+                    else n.add(s);
+                    return n;
+                  })
+                }
+              >
+                {s}
+              </button>
+            );
+          })}
+          <span className="ml-2 text-ink-2">Criticality:</span>
+          <Select value={criticalityFilter} onChange={(e) => setCriticalityFilter(e.target.value)} className="h-8">
+            <option value="">All</option>
+            {criticalityOptions.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </Select>
+          <span className="ml-2 text-ink-2">Priority:</span>
+          <Select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} className="h-8">
+            <option value="">All</option>
+            {priorityOptions.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </Select>
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search case ID or title…"
+            className="ml-2 h-8 min-w-[16rem] flex-1"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-ink-2">
+            Showing {visible.length} of {cases.length} · {selected.size} selected
+          </span>
+          <Button size="sm" variant="ghost" onClick={selectAllVisible} disabled={!visible.length}>
+            Select all shown
+          </Button>
+          <Button size="sm" variant="ghost" onClick={selectApprovedVisible} disabled={!visible.length}>
+            Select Approved/Automated
+          </Button>
+          <Button size="sm" variant="ghost" onClick={clearSelection} disabled={!selected.size}>
+            Clear
+          </Button>
+        </div>
+        {cases.length === 0 ? (
+          <p className="text-sm text-ink-2">This requirement has no cases yet.</p>
+        ) : (
+          <Table>
+            <thead>
+              <tr>
+                <Th>
+                  <input
+                    type="checkbox"
+                    aria-label="Select all visible cases"
+                    checked={allVisibleSelected}
+                    onChange={(e) => {
+                      if (e.target.checked) selectAllVisible();
+                      else setSelected((prev) => new Set([...prev].filter((id) => !visibleIds.includes(id))));
+                    }}
+                  />
+                </Th>
+                <Th>Case</Th>
+                <Th>Status</Th>
+                <Th>Priority</Th>
+                <Th>Criticality</Th>
+                <Th>Tests</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((c) => (
+                <tr key={c.id}>
+                  <Td>
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${c.id}`}
+                      checked={selected.has(c.id)}
+                      onChange={() => toggle(c.id)}
+                    />
+                  </Td>
+                  <Td>
+                    <span className="font-mono text-xs">{c.id}</span> <span className="text-sm">{c.title}</span>
+                  </Td>
+                  <Td>
+                    <CaseStatusBadge status={c.status} />
+                  </Td>
+                  <Td className="text-xs">{c.priority ?? '—'}</Td>
+                  <Td className="text-xs">{c.criticality ?? '—'}</Td>
+                  <Td className="text-xs">
+                    {c.tests.length
+                      ? c.tests.map((t) => (
+                          <div key={`${t.file}|${t.title}`}>
+                            <code>{t.file}</code> — {t.title}
+                          </div>
+                        ))
+                      : c.status === 'Approved'
+                        ? 'not automated yet'
+                        : '—'}
+                  </Td>
+                </tr>
+              ))}
+              {visible.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-3 py-2">
+                    <p className="text-sm text-ink-2">No cases match the current filters.</p>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </Table>
+        )}
+        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-surface px-4 py-3">
+          <span className="text-sm">
+            <span className="font-medium">{selectedApproved.length}</span> Approved/Automated selected
+            {selectedAutomated > 0 && (
+              <span className="text-ink-3"> (of which {selectedAutomated} already Automated)</span>
+            )}
+          </span>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={busy || !canStart || !canLock || selectedApproved.length === 0}
+            onClick={start}
+          >
+            <Play className="h-4 w-4" aria-hidden />{' '}
+            {busy ? 'Starting…' : `Start automation for ${selectedApproved.length} case(s)`}
+          </Button>
+          <a className="text-xs text-accent hover:underline" href={href('/requirements', { id: reqId, tab: 'cases' })}>
+            Open Test Cases tab to approve more
+          </a>
+          {error && (
+            <p role="alert" className="w-full text-sm text-critical-ink">
+              {error}
+            </p>
+          )}
+          {!canStart && (
+            <p className="w-full text-xs text-ink-3">Sign in with a role that has agents.start to kick off the run.</p>
+          )}
+          {!canLock && (
+            <p className="w-full text-xs text-ink-3">
+              Scope lock needs case.decide (Test Lead). Without it, ask a Test Lead to click Start.
+            </p>
+          )}
+        </div>
+      </CardBody>
+    </Card>
+  );
+}
+
 export function AutomationPanel({ detail }: { detail: RequirementDetail }) {
   const reqId = detail.reqId;
   const state = useApi<AutomationView>(`/api/requirements/${encodeURIComponent(reqId)}/automation`);
@@ -698,55 +967,14 @@ export function AutomationPanel({ detail }: { detail: RequirementDetail }) {
               </CardBody>
             </Card>
 
-            <Card>
-              <CardHeader
-                title="Cases and their tests"
-                subtitle={`${covered} of ${approved.length} approved case(s) have a test whose title starts with the case ID.`}
-              />
-              <CardBody>
-                {v.testsError && (
-                  <p className="mb-2 text-sm text-warning-ink">Tests could not be listed: {v.testsError}</p>
-                )}
-                {v.cases.length === 0 ? (
-                  <p className="text-sm text-ink-2">This requirement has no cases yet.</p>
-                ) : (
-                  <Table>
-                    <thead>
-                      <tr>
-                        <Th>Case</Th>
-                        <Th>Status</Th>
-                        <Th>Criticality</Th>
-                        <Th>Tests</Th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {v.cases.map((c) => (
-                        <tr key={c.id}>
-                          <Td>
-                            <span className="font-mono text-xs">{c.id}</span> <span className="text-sm">{c.title}</span>
-                          </Td>
-                          <Td>
-                            <CaseStatusBadge status={c.status} />
-                          </Td>
-                          <Td className="text-xs">{c.criticality ?? '—'}</Td>
-                          <Td className="text-xs">
-                            {c.tests.length
-                              ? c.tests.map((t) => (
-                                  <div key={`${t.file}|${t.title}`}>
-                                    <code>{t.file}</code> — {t.title}
-                                  </div>
-                                ))
-                              : c.status === 'Approved'
-                                ? 'not automated yet'
-                                : '—'}
-                          </Td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                )}
-              </CardBody>
-            </Card>
+            <CasesSelectionCard
+              reqId={reqId}
+              cases={v.cases}
+              covered={covered}
+              approved={approved}
+              testsError={v.testsError}
+              onStarted={reload}
+            />
 
             <Card>
               <CardHeader

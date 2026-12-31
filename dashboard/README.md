@@ -361,6 +361,14 @@ started by a person in Claude Code; the dashboard follows them through the event
   scope lock and reopen case_approval through release so a follow-up batch can be approved and automated.
   The earlier cycle's review decisions, commits, release approval and audit events are preserved; a
   `scope.iterate` audit event is appended. Refused while an agent run is in flight.
+- **Select & Proceed on the Automation tab.** The Cases table in the Automation tab now has filters (Status,
+  Criticality, Priority, text search), a select-all checkbox for the visible rows, and quick actions
+  (**Select Approved/Automated**, **Clear**). A sticky action bar at the bottom shows how many
+  Approved/Automated cases are selected and offers **Start automation for N case(s)** — one click locks
+  scope over the current Approved set if needed (via POST /cases/lock-scope) and then starts
+  `/automate-requirement` in the background (via POST /api/agent-runs). Needs both `case.decide` and
+  `agents.start`; the selection is informational — the generator only writes specs for Approved cases
+  without a spec yet.
 
 ## Pull Requests (v2 Phase 11)
 

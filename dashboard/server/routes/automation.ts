@@ -234,6 +234,7 @@ export function automationRoutes(app: Express, deps: AutomationRouteDeps) {
           .get(id) as { file_path: string } | undefined;
         let status: string | null = null;
         let criticality: string | null = null;
+        let priority: string | null = null;
         if (fromFile) {
           const textOnDisk = fs.existsSync(path.join(root, fromFile.file_path))
             ? fs.readFileSync(path.join(root, fromFile.file_path), 'utf8')
@@ -242,9 +243,10 @@ export function automationRoutes(app: Express, deps: AutomationRouteDeps) {
           const start = block.findIndex((l) => new RegExp(`^###\\s+${id}\\b`).test(l));
           if (start >= 0)
             for (let i = start + 1; i < block.length && !/^#{1,3}\s/.test(block[i]); i++) {
-              const m = block[i].match(/^\s*-\s*\*\*(Status|Criticality):\*\*\s*(.*?)\s*$/);
+              const m = block[i].match(/^\s*-\s*\*\*(Status|Criticality|Priority):\*\*\s*(.*?)\s*$/);
               if (m?.[1] === 'Status') status = m[2];
               if (m?.[1] === 'Criticality') criticality = m[2];
+              if (m?.[1] === 'Priority') priority = m[2];
             }
         }
         return {
@@ -252,6 +254,7 @@ export function automationRoutes(app: Express, deps: AutomationRouteDeps) {
           title,
           status,
           criticality,
+          priority,
           tests: tests
             .filter((t) => new RegExp(`^${id}\\b`).test(t.title))
             .map((t) => ({ file: t.file, title: t.title, projects: t.projects })),

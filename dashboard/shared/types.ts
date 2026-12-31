@@ -1631,6 +1631,7 @@ export interface AutomationView {
     title: string;
     status: string | null;
     criticality: string | null;
+    priority: string | null;
     tests: { file: string; title: string; projects: string[] }[];
   }[];
   testsError: string | null;
