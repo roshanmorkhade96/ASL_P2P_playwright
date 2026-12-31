@@ -361,6 +361,13 @@ started by a person in Claude Code; the dashboard follows them through the event
   scope lock and reopen case_approval through release so a follow-up batch can be approved and automated.
   The earlier cycle's review decisions, commits, release approval and audit events are preserved; a
   `scope.iterate` audit event is appended. Refused while an agent run is in flight.
+- **Plan-freshness check (Phase 16).** `casesApprovedAfterPlan()` compares each case's latest approve
+  decision time with the latest plan approval. When any currently-Approved case was approved AFTER the plan,
+  `/automate-requirement` Start is blocked with a clear reason listing the case IDs, and the Automation
+  tab offers a one-click **Replan for new cases** button: it posts `request_changes` on the plan with a
+  canned comment and immediately starts `/plan-requirement` in the background. The user approves the new
+  plan afterwards and then clicks Start automation. Cases already marked `Automated` are excluded from the
+  check — they went through the pipeline successfully with the old plan.
 - **Dashboard-only approvals (Phase 15).** The agent's `claude --resume <uuid>` footer is stripped from the
   stored `result_text` so the production dashboard never shows a CLI command users cannot run. The Needs a
   person panel parses the agent's `## Needs a person` section and shows each item with a direct link to the

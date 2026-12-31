@@ -10,7 +10,7 @@ import type { Db } from '../db/index.ts';
 import { HttpError } from '../http.ts';
 import { parsePlan, planRel, readIfExists, snapshotRel } from '../lifecycle/files.ts';
 import { stagesOf, type StageKey, type StageStatus } from '../lifecycle/stages.ts';
-import { approvedPlanHash, caseSettled, ingestCases } from '../lifecycle/sync.ts';
+import { approvedPlanHash, caseSettled, casesApprovedAfterPlan, ingestCases } from '../lifecycle/sync.ts';
 import { requirementChangeSet, toReview } from '../automation/changeset.ts';
 import { proposalSummary, type PlanState } from './proposal-state.ts';
 
@@ -193,16 +193,20 @@ export function eligibility(db: Db, root: string, reqId: string, command: AgentC
       reasons.push(
         'The test cases are not all reviewed yet (Test cases tab). To proceed with the Approved ones only, lock the scope.',
       );
-    // Plan-staleness detector: a plan the person approved earlier may not list cases that were approved since.
-    // Automation would generate nothing for those cases (Gate 2 refuses it), so we block Start here with a clear
-    // reason instead of letting the user discover it after a needs_human run. Fix: re-run /plan-requirement.
+    // Plan-staleness detector (two checks, honest reason either way):
+    //  (1) cases approved AFTER the latest plan approval — the plan's automation commitment pre-dates them;
+    //  (2) approved cases whose scenario ID is not in the plan file at all.
+    // Either way the generator will refuse (Gate 2), so Start is blocked with a clear message that tells the
+    // user to replan.
     if (phase === 'build' && done('case_approval')) {
+      const newer = casesApprovedAfterPlan(db, root, reqId);
       const missing = casesMissingFromApprovedPlan(db, root, reqId);
-      if (missing.length) {
-        const list = missing.slice(0, 8).join(', ') + (missing.length > 8 ? ` and ${missing.length - 8} more` : '');
+      const names = [...new Set([...newer, ...missing])].sort();
+      if (names.length) {
+        const list = names.slice(0, 8).join(', ') + (names.length > 8 ? ` and ${names.length - 8} more` : '');
         reasons.push(
-          `The approved plan does not cover ${missing.length} Approved case(s): ${list}. ` +
-            'Request changes on the Test Plan tab and run the planner again before starting the generator.',
+          `The approved plan is out of date for ${names.length} Approved case(s): ${list}. ` +
+            'Open the Test Plan tab and start a re-plan (Request changes + re-run the planner) before starting the generator.',
         );
       }
     }

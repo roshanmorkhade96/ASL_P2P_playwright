@@ -40,6 +40,68 @@ function Elapsed({ run }: { run: AgentRunInfo }) {
   return <>{duration(now - Date.parse(run.startedAt))}</>;
 }
 
+/** One-click re-plan for a requirement whose plan is stale for cases approved after it. */
+function StalePlanReplan({ reqId, canStart, onDone }: { reqId: string; canStart: boolean; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const replan = async () => {
+    const confirmed = window.confirm(
+      `Replan ${reqId} for the newly approved cases?\n\n` +
+        `This will:\n` +
+        `• Request changes on the current approved plan with reason "Cases approved after plan — update coverage."\n` +
+        `• Start /plan-requirement in the background to rewrite the plan.\n\n` +
+        `Afterwards you will approve the new plan on the Test Plan tab, then Start automation again.`,
+    );
+    if (!confirmed) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const planView = (await (await fetch(`/api/requirements/${encodeURIComponent(reqId)}/plan`)).json()) as {
+        contentHash: string | null;
+        status: string | null;
+      };
+      if (!planView.contentHash) throw new Error('Cannot read the current plan hash.');
+      await apiPost(`/api/requirements/${encodeURIComponent(reqId)}/plan/decision`, {
+        decision: 'request_changes',
+        comment: 'Cases approved after this plan — update coverage so automation can proceed.',
+        contentHash: planView.contentHash,
+      });
+      await apiPost('/api/agent-runs', { reqId, command: '/plan-requirement', confirm: true });
+      setDone(true);
+      onDone();
+    } catch (e: unknown) {
+      setError(e instanceof ApiError ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (done)
+    return (
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-good/40 bg-good/10 p-2 text-xs text-good-ink">
+        ✓ Plan sent back and planner started. Watch its progress below; approve the new plan when it finishes, then
+        Start automation again.
+      </div>
+    );
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning-tint/40 p-2 text-xs">
+      <AlertTriangle className="h-4 w-4 text-warning-ink" aria-hidden />
+      <span className="text-ink">The plan is out of date for your newly approved cases.</span>
+      <Button size="sm" variant="primary" disabled={!canStart || busy} onClick={() => void replan()}>
+        <RotateCcw className="h-3.5 w-3.5" aria-hidden /> {busy ? 'Replanning…' : 'Replan for new cases'}
+      </Button>
+      <a className="text-accent hover:underline" href={href('/requirements', { id: reqId, tab: 'plan' })}>
+        or open the Test Plan tab
+      </a>
+      {error && (
+        <p role="alert" className="w-full text-critical-ink">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Where to review a file the run changed. */
 function reviewLink(reqId: string, p: string): string | null {
   if (/^(tests|src)\//.test(p)) return href('/code', { req: reqId, file: p });
@@ -487,17 +549,9 @@ export function AgentCommandControl({ reqId, command }: { reqId: string; command
           ))}
         </ul>
       )}
-      {!mine &&
-        command === '/automate-requirement' &&
-        blockedBy.some((r) => /approved plan does not cover/i.test(r)) && (
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning-tint/40 p-2 text-xs">
-            <AlertTriangle className="h-4 w-4 text-warning-ink" aria-hidden />
-            <span className="text-ink">The plan is out of date for your newly approved cases.</span>
-            <a className="text-accent hover:underline" href={href('/requirements', { id: reqId, tab: 'plan' })}>
-              → Open Test Plan tab to request changes and re-run the planner
-            </a>
-          </div>
-        )}
+      {!mine && command === '/automate-requirement' && blockedBy.some((r) => /plan is out of date/i.test(r)) && (
+        <StalePlanReplan reqId={reqId} canStart={d.canStart} onDone={state.reload} />
+      )}
       {stopError && (
         <p role="alert" className="text-sm text-critical-ink">
           {stopError}

@@ -279,6 +279,46 @@ export function scopeLocked(db: Db, reqId: string): boolean {
   return !!r?.scope_locked_at;
 }
 
+/**
+ * Approved cases whose latest approve decision is newer than the latest plan approval, filtered to cases
+ * that are still Approved (not yet Automated). The plan is "stale for the new cases" in this situation:
+ * even if the plan file mentions those scenario IDs, the planner's commitment to automate was made before
+ * those cases existed as approved. The generator will refuse to write specs that weren't in the plan at the
+ * time of plan approval (Gate 2), so Start on /automate-requirement is blocked and the user is sent to
+ * replan. Cases already marked `Automated` are excluded — they went through the pipeline successfully.
+ */
+export function casesApprovedAfterPlan(db: Db, root: string, reqId: string): string[] {
+  const planApproval = db
+    .prepare(
+      `SELECT decided_at FROM review_decision
+       WHERE req_id = ? AND artifact_kind = 'plan' AND decision = 'approve'
+       ORDER BY decision_id DESC LIMIT 1`,
+    )
+    .get(reqId) as { decided_at: string } | undefined;
+  if (!planApproval) return [];
+  const rows = db
+    .prepare(
+      `SELECT d.artifact_id FROM review_decision d
+       WHERE d.req_id = ? AND d.artifact_kind = 'case' AND d.decision = 'approve'
+         AND d.decided_at > ?
+         AND d.decision_id = (
+           SELECT MAX(x.decision_id) FROM review_decision x
+           WHERE x.req_id = d.req_id AND x.artifact_kind = 'case'
+             AND x.artifact_id = d.artifact_id AND x.decision <> 'comment'
+         )
+       ORDER BY d.artifact_id`,
+    )
+    .all(reqId, planApproval.decided_at) as { artifact_id: string }[];
+  const candidates = new Set(rows.map((r) => r.artifact_id));
+  if (!candidates.size) return [];
+  // Keep only cases whose on-disk status is Approved (not Automated / Deprecated / Draft).
+  const cases = ingestCases(db, root, reqId, new Date().toISOString());
+  return cases
+    .filter((c) => candidates.has(c.id) && c.status === 'Approved')
+    .map((c) => c.id)
+    .sort();
+}
+
 /** Scope lock details (when and by whom), or null. */
 export function scopeLockInfo(db: Db, reqId: string): { lockedAt: string; lockedBy: string | null } | null {
   const r = db
