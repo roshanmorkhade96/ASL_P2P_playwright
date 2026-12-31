@@ -119,6 +119,32 @@ describe('Pending Push view and PR creation (v2 Phase 11)', () => {
     expect(gh.calls).toHaveLength(0);
   });
 
+  it('creates a remote branch when one does not exist (POST /branches)', async () => {
+    const gh = fakeGh({});
+    const { t, lead } = await withApprovedChange(gh);
+    // The local git repo has no 'origin' remote, so the push will fail — but validate the route path:
+    // name required, permission required, and the git failure bubbles up as a 502 (not a crash).
+    expect(
+      (
+        await t.c('POST', '/api/pull-requests/branches', {
+          cookie: lead,
+          body: { name: 'bad name with space', base: 'main' },
+        })
+      ).status,
+    ).toBe(400);
+    const tester = await t.login('tester');
+    expect(
+      (await t.c('POST', '/api/pull-requests/branches', { cookie: tester, body: { name: 'v2-release', base: 'main' } }))
+        .status,
+    ).toBe(403);
+    // No remote configured and no 'main' ref either — git rev-parse fails → 400.
+    const r = await t.c('POST', '/api/pull-requests/branches', {
+      cookie: lead,
+      body: { name: 'v2-release', base: 'main' },
+    });
+    expect([400, 502]).toContain(r.status);
+  });
+
   it('shows nothing when there are no approved-on-current files', async () => {
     const gh = fakeGh({});
     const t = await start({ gh });

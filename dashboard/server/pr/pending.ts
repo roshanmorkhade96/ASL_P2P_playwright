@@ -3,6 +3,7 @@
 import type { Db } from '../db/index.ts';
 import { allCodeChanges, toReview, type ChangeFile } from '../automation/changeset.ts';
 import { git, headOf } from '../repo/git-index.ts';
+import { HttpError } from '../http.ts';
 
 export interface PendingPushFile {
   path: string;
@@ -64,6 +65,34 @@ function approvedOnCurrent(db: Db, reqId: string, files: ChangeFile[]): PendingP
     }
   }
   return out;
+}
+
+/** Create a new remote branch on `origin` from `base`, which can be an existing remote branch name
+ * (e.g. 'main') or a commit SHA. Throws HttpError on invalid input or git failure. */
+export function createRemoteBranch(root: string, name: string, base: string): void {
+  if (!/^[A-Za-z0-9._/-]{1,120}$/.test(name)) throw new HttpError(400, 'invalid branch name');
+  if (!base.trim()) throw new HttpError(400, 'base is required');
+  const existing = remoteBranches(root);
+  if (existing.includes(name)) throw new HttpError(409, `remote branch ${name} already exists`);
+  // Resolve the base to a commit SHA: 'main' → origin/main, 'origin/main' kept, a SHA kept.
+  const ref = /^[0-9a-f]{7,40}$/i.test(base)
+    ? base
+    : base.startsWith('origin/')
+      ? base
+      : existing.includes(base)
+        ? `origin/${base}`
+        : base;
+  let sha: string;
+  try {
+    sha = git(root, ['rev-parse', '--verify', `${ref}^{commit}`]).trim();
+  } catch (err) {
+    throw new HttpError(400, `base ${base} not found: ${(err as Error).message.split('\n')[0]}`);
+  }
+  try {
+    git(root, ['push', 'origin', `${sha}:refs/heads/${name}`]);
+  } catch (err) {
+    throw new HttpError(502, `git push failed: ${(err as Error).message.split('\n')[0]}`);
+  }
 }
 
 /** Remote branches from `git branch -r`, minus HEAD aliases. Empty when `origin` is not configured. */

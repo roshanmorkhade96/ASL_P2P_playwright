@@ -1,9 +1,9 @@
 // Pending Push view: shows code-review-approved changes waiting to ship, one card per requirement, with a
 // target-branch dropdown and a Create pull request button. A successful create returns the PR URL.
-import { CheckCircle2, ExternalLink, GitBranch, GitPullRequest } from 'lucide-react';
+import { CheckCircle2, ExternalLink, GitBranch, GitPullRequest, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { PendingPushItem, PendingPushView, PullRequestCreated } from '../../../shared/types';
-import { Badge, Button, Card, CardBody, CardHeader, Input, Select } from '../components/ui/primitives';
+import { Badge, Button, Card, CardBody, CardHeader, Input } from '../components/ui/primitives';
 import { AsyncView, EmptyState, Freshness } from '../components/states';
 import { apiPost, ApiError, useApi } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -157,17 +157,15 @@ function PendingItemCard({
         ) : (
           !hasOpenPr && (
             <div className="grid gap-2 md:grid-cols-2">
-              <label className="block text-sm">
-                <span className="mb-1 block text-ink-2">Target branch</span>
-                <Select value={target} onChange={(e) => setTarget(e.target.value)} disabled={!canCreate || busy}>
-                  {targets.length === 0 && <option value="">(no remote branches)</option>}
-                  {targets.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </Select>
-              </label>
+              <TargetBranchField
+                target={target}
+                setTarget={setTarget}
+                targets={targets}
+                canCreate={canCreate}
+                busy={busy}
+                sourceBranch={item.sourceBranch}
+                onBranchCreated={onCreated}
+              />
               <label className="block text-sm md:col-span-2">
                 <span className="mb-1 block text-ink-2">Title</span>
                 <Input value={title} onChange={(e) => setTitle(e.target.value)} disabled={!canCreate || busy} />
@@ -216,6 +214,93 @@ function PendingItemCard({
         )}
       </CardBody>
     </Card>
+  );
+}
+
+function TargetBranchField({
+  target,
+  setTarget,
+  targets,
+  canCreate,
+  busy,
+  sourceBranch,
+  onBranchCreated,
+}: {
+  target: string;
+  setTarget: (v: string) => void;
+  targets: string[];
+  canCreate: boolean;
+  busy: boolean;
+  sourceBranch: string | null;
+  onBranchCreated: () => void;
+}) {
+  const [creating, setCreating] = useState(false);
+  const [base, setBase] = useState('main');
+  const [createBusy, setCreateBusy] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const datalistId = `branches-${sourceBranch ?? 'detached'}`;
+  const exists = targets.includes(target);
+  const create = () => {
+    setCreateBusy(true);
+    setCreateError(null);
+    apiPost<{ name: string }>('/api/pull-requests/branches', { name: target, base })
+      .then(() => {
+        setCreating(false);
+        onBranchCreated();
+      })
+      .catch((e: unknown) => setCreateError(e instanceof ApiError ? e.message : String(e)))
+      .finally(() => setCreateBusy(false));
+  };
+  return (
+    <div className="block text-sm md:col-span-2">
+      <span className="mb-1 block text-ink-2">Target branch</span>
+      <div className="flex flex-wrap items-start gap-2">
+        <Input
+          list={datalistId}
+          value={target}
+          onChange={(e) => setTarget(e.target.value)}
+          placeholder="main"
+          disabled={!canCreate || busy || createBusy}
+          className="min-w-[14rem] flex-1"
+        />
+        <datalist id={datalistId}>
+          {targets.map((b) => (
+            <option key={b} value={b} />
+          ))}
+        </datalist>
+        {target && !exists && !creating && (
+          <Button size="sm" disabled={!canCreate || busy} onClick={() => setCreating(true)}>
+            <Plus className="h-3.5 w-3.5" aria-hidden /> Create "{target}"
+          </Button>
+        )}
+      </div>
+      {!exists && target && (
+        <p className="mt-1 text-xs text-ink-3">
+          {creating
+            ? `Will create remote branch ${target} from ${base} on origin.`
+            : `${target} does not exist on origin yet. Click Create to make it.`}
+        </p>
+      )}
+      {creating && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-border p-2 text-xs">
+          <span className="text-ink-2">Create from</span>
+          <Input
+            list={datalistId}
+            value={base}
+            onChange={(e) => setBase(e.target.value)}
+            disabled={createBusy}
+            className="min-w-[10rem]"
+          />
+          <Button variant="primary" size="sm" disabled={createBusy || !base} onClick={create}>
+            {createBusy ? 'Creating…' : 'Create branch'}
+          </Button>
+          <Button size="sm" disabled={createBusy} onClick={() => setCreating(false)}>
+            Cancel
+          </Button>
+          {createError && <span className="w-full text-critical-ink">{createError}</span>}
+        </div>
+      )}
+    </div>
   );
 }
 

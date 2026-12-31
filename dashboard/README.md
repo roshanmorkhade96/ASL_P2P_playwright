@@ -370,6 +370,10 @@ target branch and the PR URL; re-opening an already-open PR is refused.
 - When `gh` is missing or not logged in, the view shows the fix (`gh auth login`) and the Create button is
   disabled; the server also returns a 503 if someone tries anyway.
 - Audit: an `audit_event` with action `pr.create` is written per open.
+- **Target branch flexibility.** The target-branch input is free text: you can type any name (with autocomplete
+  from existing remote branches). If the name does not exist on origin, a **Create "name"** button appears
+  that pushes a new remote branch from a chosen base (defaults to `main`) via `POST /api/pull-requests/branches`
+  — needs `pr.create` and writes an `audit_event` with action `branch.create`.
 
 ## Governance: roles, change requests, approval audit (v2 Phase 3)
 

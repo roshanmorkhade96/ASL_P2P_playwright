@@ -5,7 +5,7 @@ import type { Express, Request } from 'express';
 import { requirePermission as needs, type Permission } from '../auth/users.ts';
 import type { Db } from '../db/index.ts';
 import { HttpError } from '../http.ts';
-import { pendingPushView } from '../pr/pending.ts';
+import { createRemoteBranch, pendingPushView, remoteBranches } from '../pr/pending.ts';
 import { GhError, realGh, type GhRunner } from '../pr/github.ts';
 
 export interface PullRequestRouteDeps {
@@ -25,6 +25,21 @@ export function pullRequestRoutes(app: Express, deps: PullRequestRouteDeps) {
 
   app.get('/api/pull-requests/pending', (_req, res) => {
     res.json(pendingPushView(db, root, gh.status()));
+  });
+
+  app.post('/api/pull-requests/branches', (req, res) => {
+    const user = requirePermission(req, 'pr.create');
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const base = typeof body.base === 'string' && body.base.trim() ? body.base.trim() : 'main';
+    if (!BRANCH.test(name)) throw new HttpError(400, 'name is required (letters, digits, . _ / -; 1-120 chars)');
+    createRemoteBranch(root, name, base);
+    const at = new Date().toISOString();
+    db.prepare(
+      `INSERT INTO audit_event (ts, action, actor, actor_kind, source, workflow_id, subject, prev_state, new_state, detail, actor_user_id, reason)
+       VALUES (?, 'branch.create', ?, 'human', 'dashboard', NULL, ?, NULL, 'created', ?, ?, NULL)`,
+    ).run(at, user.displayName, name, `base: ${base}`, user.userId);
+    res.status(201).json({ name, base, branches: remoteBranches(root) });
   });
 
   app.post('/api/pull-requests', (req, res) => {
