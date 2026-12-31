@@ -361,6 +361,13 @@ started by a person in Claude Code; the dashboard follows them through the event
   scope lock and reopen case_approval through release so a follow-up batch can be approved and automated.
   The earlier cycle's review decisions, commits, release approval and audit events are preserved; a
   `scope.iterate` audit event is appended. Refused while an agent run is in flight.
+- **Playwright MCP observability (Phase 18).** The planner's `.claude/commands/plan-requirement.md` and
+  `.claude/agents/playwright-test-planner.md` now require at least one `browser_navigate` per role plus a
+  `browser_snapshot` before writing the plan; the plan report must list what was observed. Each agent run
+  card shows a Playwright MCP chip with the recorded call count, warning when the count is zero and the run
+  has ended. The Requirement Studio Overview tab has a "Playwright MCP activity" card showing per-agent
+  totals (planner / case writer / generator / healer) so a Test Lead can see at a glance whether the plan
+  was grounded in the real UI or written from the doc alone.
 - **Plan-freshness check (Phase 16).** `casesApprovedAfterPlan()` compares each case's latest approve
   decision time with the latest plan approval. When any currently-Approved case was approved AFTER the plan,
   `/automate-requirement` Start is blocked with a clear reason listing the case IDs, and the Automation

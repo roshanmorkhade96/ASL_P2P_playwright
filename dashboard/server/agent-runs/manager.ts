@@ -948,6 +948,9 @@ export class AgentRunManager extends EventEmitter<{
       .prepare(
         `SELECT ar.*, u.display_name AS requested_by_name, c.display_name AS cancelled_by_name,
            (SELECT w.workflow_id FROM workflow w WHERE w.session_id = ar.session_id ORDER BY w.started_at LIMIT 1) AS workflow_id
+           ,(SELECT COUNT(*) FROM agent_event ae WHERE ae.workflow_id = (
+             SELECT w.workflow_id FROM workflow w WHERE w.session_id = ar.session_id ORDER BY w.started_at LIMIT 1
+           ) AND ae.tool_name LIKE 'mcp__playwright-test%') AS mcp_tool_calls
          FROM agent_run ar JOIN app_user u ON u.user_id = ar.requested_by
          LEFT JOIN app_user c ON c.user_id = ar.cancelled_by WHERE ar.agent_run_id = ?`,
       )
@@ -962,6 +965,9 @@ export class AgentRunManager extends EventEmitter<{
       .prepare(
         `SELECT ar.*, u.display_name AS requested_by_name, c.display_name AS cancelled_by_name,
            (SELECT w.workflow_id FROM workflow w WHERE w.session_id = ar.session_id ORDER BY w.started_at LIMIT 1) AS workflow_id
+           ,(SELECT COUNT(*) FROM agent_event ae WHERE ae.workflow_id = (
+             SELECT w.workflow_id FROM workflow w WHERE w.session_id = ar.session_id ORDER BY w.started_at LIMIT 1
+           ) AND ae.tool_name LIKE 'mcp__playwright-test%') AS mcp_tool_calls
          FROM agent_run ar JOIN app_user u ON u.user_id = ar.requested_by
          LEFT JOIN app_user c ON c.user_id = ar.cancelled_by
          ${filter.reqId ? 'WHERE ar.req_id = ?' : ''} ORDER BY ar.requested_at DESC LIMIT ?`,
@@ -1022,6 +1028,7 @@ function toInfo(r: Record<string, unknown>, liveLog: string[] | null, liveModel:
     phase: (r.phase as AgentRunInfo['phase']) ?? null,
     planProposalId: (r.plan_proposal_id as number) ?? null,
     proposals: parseJson(r.proposals_json, null),
+    mcpToolCalls: (r.mcp_tool_calls as number) ?? 0,
   };
 }
 

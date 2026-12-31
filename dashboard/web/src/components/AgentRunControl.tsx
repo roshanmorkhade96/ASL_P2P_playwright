@@ -337,6 +337,18 @@ export function AgentRunView({ run, onRerun }: { run: AgentRunInfo; onRerun?: ()
           </dd>
         </div>
       </dl>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <Badge tone={run.mcpToolCalls > 0 ? 'good' : 'warning'}>
+          Playwright MCP · {run.mcpToolCalls} call{run.mcpToolCalls === 1 ? '' : 's'}
+        </Badge>
+        {run.mcpToolCalls === 0 &&
+          (run.status === 'completed' || run.status === 'needs_human' || run.status === 'failed') && (
+            <span className="text-warning-ink">
+              No live-app exploration recorded for this run. If this is a planner or case-writer run, the output may be
+              grounded in the requirement doc alone; review carefully.
+            </span>
+          )}
+      </div>
       {run.cancelledBy && <p className="text-xs text-ink-2">Stopped by {run.cancelledBy}.</p>}
       {run.error && (
         <p role="alert" className="rounded-md bg-critical-tint p-2 text-critical-ink">

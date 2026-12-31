@@ -1130,6 +1130,8 @@ export interface RequirementDetail extends RequirementSummary {
   versions: RequirementVersionInfo[];
   stages: LifecycleStage[];
   activity: RequirementAuditEntry[];
+  /** Playwright MCP tool calls by agent command for this requirement (from the event hook). */
+  mcpCalls: { planner: number; caseWriter: number; generator: number; healer: number };
 }
 
 export interface RequirementVersionText {
@@ -1237,6 +1239,8 @@ export interface AgentRunInfo {
   planProposalId: number | null;
   /** What it handed to people, once it ended. */
   proposals: { written: number; pending: number; invalid: number; plan: boolean } | null;
+  /** Playwright MCP tool calls recorded by the event hook for this run. Zero = no live-app exploration. */
+  mcpToolCalls: number;
 }
 
 export type AgentProposalKind = 'automation_plan' | 'edit' | 'case_status';

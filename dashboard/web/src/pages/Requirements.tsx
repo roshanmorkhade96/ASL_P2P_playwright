@@ -803,6 +803,39 @@ function RequirementView({ reqId, tab }: { reqId: string; tab: Tab }) {
                   </CardBody>
                 </Card>
 
+                <Card>
+                  <CardHeader
+                    title="Playwright MCP activity"
+                    subtitle="Live-app tool calls recorded by the event hook for each agent. Zero on the planner means the plan was written without exploring the real UI — check the plan carefully."
+                  />
+                  <CardBody>
+                    <div className="grid gap-3 sm:grid-cols-4">
+                      {[
+                        {
+                          label: 'Planner',
+                          n: d.mcpCalls.planner,
+                          tone: d.mcpCalls.planner === 0 ? 'warning' : 'good',
+                        },
+                        {
+                          label: 'Case writer',
+                          n: d.mcpCalls.caseWriter,
+                          tone: d.mcpCalls.caseWriter === 0 ? 'warning' : 'good',
+                        },
+                        { label: 'Generator', n: d.mcpCalls.generator, tone: 'neutral' as const },
+                        { label: 'Healer', n: d.mcpCalls.healer, tone: 'neutral' as const },
+                      ].map((m) => (
+                        <div key={m.label} className="rounded-md border border-border p-3">
+                          <p className="text-xs text-ink-3">{m.label}</p>
+                          <p className="mt-1 text-2xl font-semibold text-ink">{m.n}</p>
+                          <p className="text-xs text-ink-2">
+                            {m.n === 0 ? 'No live-app calls' : `MCP tool call${m.n === 1 ? '' : 's'}`}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </CardBody>
+                </Card>
+
                 <DocumentView key={d.currentVersion} detail={d} />
 
                 <div className="grid gap-4 xl:grid-cols-2">

@@ -110,6 +110,7 @@ const DETAIL: RequirementDetail = {
       reason: null,
     },
   ],
+  mcpCalls: { planner: 0, caseWriter: 0, generator: 0, healer: 0 },
 };
 
 const page = (params = '') =>

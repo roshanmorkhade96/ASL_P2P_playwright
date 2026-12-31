@@ -64,6 +64,7 @@ const detail = (over: Record<string, LifecycleStage['status']>): RequirementDeta
   versions: [],
   stages: stages(over),
   activity: [],
+  mcpCalls: { planner: 0, caseWriter: 0, generator: 0, healer: 0 },
 });
 
 const PLAN: PlanView = {

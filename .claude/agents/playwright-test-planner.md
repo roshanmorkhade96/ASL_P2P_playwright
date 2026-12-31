@@ -72,7 +72,12 @@ professional formatting suitable for sharing with development and QA teams.
   template's sections (functional and non-functional requirements, business rules, acceptance criteria, user roles,
   dependencies, missing information, ambiguities, critical business flows), break it into features and testable
   components, and list scenarios (positive, negative, boundary, edge) with the requirement rule each one covers, whether
-  it is a critical flow, and the test data it needs. Explore the live app only to confirm screens, roles and labels.
+  it is a critical flow, and the test data it needs. **Baseline live-app exploration is mandatory, not optional:**
+  before you write the plan, call `planner_setup_page` once, then `browser_navigate` to the landing screen of every
+  role named in the requirement (Requester, Budget Holder, Procurement, Supplier, etc.), and `browser_snapshot` to
+  read the real labels and primary actions. Record what you saw at the top of your report so a reviewer can tell the
+  plan is grounded in the real UI, not the requirement doc alone. A plan with zero `browser_*` calls is flagged by
+  the dashboard and should be rejected by the reviewer.
   - Never invent business rules: what the requirement does not say goes under **Missing information** or
     **Ambiguities**. Where the app and the requirement disagree, follow the requirement and list the difference.
   - Apply every reviewer note you are given.

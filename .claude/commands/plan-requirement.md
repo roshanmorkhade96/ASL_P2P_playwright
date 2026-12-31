@@ -23,8 +23,12 @@ not here: never set the plan's Status to anything but `Draft`, and never approve
 
 ## 2. Plan
 Launch the `playwright-test-planner` agent in **REQUIREMENT PLAN mode** (see its "Modes" section) with: the
-requirement file path, the REQ-ID, the reviewer notes (if any) and the template below. It may explore the live app to
-confirm screens, roles and labels. It returns the plan as Markdown and writes no files.
+requirement file path, the REQ-ID, the reviewer notes (if any) and the template below. It **must explore the live
+app** before writing the plan: at least one `browser_navigate` to the landing screen of every role named in the
+requirement, a `browser_snapshot` to read the real labels, and enough clicks to confirm the entry points the
+scenarios will touch. Record what it saw at the top of its report (role → landing URL → observed screen title and
+primary actions) so a reviewer can tell the plan is grounded in reality, not the requirement doc alone. It returns
+the plan as Markdown and writes no files.
 
 Check the result yourself before writing it:
 - every requirement rule maps to at least one scenario (the "Requirement ref" column);

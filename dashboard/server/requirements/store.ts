@@ -500,6 +500,25 @@ export function requirementDetail(db: Db, reqId: string): RequirementDetail | nu
       reason: a.reason,
     }),
   );
+  const mcpByCommand = (
+    db
+      .prepare(
+        `SELECT w.command, COUNT(ae.event_id) AS n
+         FROM agent_event ae JOIN workflow w ON w.workflow_id = ae.workflow_id
+         WHERE w.req_id = ? AND ae.tool_name LIKE 'mcp__playwright-test%'
+         GROUP BY w.command`,
+      )
+      .all(reqId) as { command: string; n: number }[]
+  ).reduce<Record<string, number>>((acc, r) => {
+    acc[r.command] = r.n;
+    return acc;
+  }, {});
+  const mcpCalls = {
+    planner: mcpByCommand['/plan-requirement'] ?? 0,
+    caseWriter: mcpByCommand['/write-cases'] ?? 0,
+    generator: mcpByCommand['/automate-requirement'] ?? 0,
+    healer: mcpByCommand['/heal-tests'] ?? 0,
+  };
   return {
     ...summarize(db, r, who, stages),
     versions,
@@ -515,6 +534,7 @@ export function requirementDetail(db: Db, reqId: string): RequirementDetail | nu
       note: s.note,
     })),
     activity,
+    mcpCalls,
   };
 }
 
