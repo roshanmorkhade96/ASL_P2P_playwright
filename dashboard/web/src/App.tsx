@@ -15,6 +15,7 @@ import { AgentRunsPage } from './pages/AgentRuns';
 import { AuditPage } from './pages/Audit';
 import { BuildsPage } from './pages/Builds';
 import { CodeChangesPage } from './pages/CodeChanges';
+import { PullRequestsPage } from './pages/PullRequests';
 import { SuitesPage } from './pages/Suites';
 import { ManualValidationPage } from './pages/ManualValidation';
 import { NotificationBell, NotificationsPage } from './pages/Notifications';
@@ -120,6 +121,7 @@ function Shell() {
   else if (route.path === '/builds') page = <BuildsPage params={route.params} />;
   else if (route.path === '/cases') page = <TestCasesPage params={route.params} />;
   else if (route.path === '/code') page = <CodeChangesPage params={route.params} />;
+  else if (route.path === '/pull-requests') page = <PullRequestsPage />;
   else if (route.path === '/suites') page = <SuitesPage params={route.params} />;
   else if (route.path === '/manual') page = <ManualValidationPage params={route.params} />;
   else if (route.path === '/settings') page = <SettingsPage />;

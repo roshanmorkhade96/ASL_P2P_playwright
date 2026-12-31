@@ -58,6 +58,7 @@ everyone sees, so say so in the case and never assume fixed counts.
 - Changing or removing an **existing** locator in `src/pages/**` asks the user; adding new ones does not.
 - The healer only proposes fixes; the main thread applies them after approval.
 - A Test Lead can **lock the scope** in Requirement Studio → Test cases so `/automate-requirement` runs on just the Approved cases while the rest stay Draft (not Deprecated). One-shot per cycle; a new scope needs a new requirement cycle.
+- A Test Lead opens a pull request from the dashboard's **Pull Requests** page: it lists code-review-approved files that have not shipped, grouped by requirement, and runs `gh pr create` into a chosen target branch (defaults to `master`). The dashboard never commits or pushes — commit the reviewed code first, then open the PR.
 - The git index is the last approved state: review with `git diff`, accept with `git add`. Never commit
   unless asked; for a Jira-key run, Gate 5 ("Open PR") is that ask and Gate 6 ("Merge") approves the merge.
 - Jira board (once a project exists): To Do → In Progress (Claude, at the start of `/new-requirement`) →

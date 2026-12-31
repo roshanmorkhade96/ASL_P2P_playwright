@@ -1387,6 +1387,46 @@ export interface CasesView {
   scopeLock: { lockedAt: string; lockedBy: string | null } | null;
 }
 
+// Pending Push view: reviewed code ready to ship as a pull request (v2 Phase 11)
+export interface PendingPushFile {
+  path: string;
+  changeType: 'added' | 'modified' | 'deleted' | 'unchanged';
+  approvedBy: string | null;
+  approvedAt: string | null;
+  comment: string | null;
+}
+
+export interface PendingPushItem {
+  reqId: string;
+  title: string;
+  sourceBranch: string | null;
+  headSha: string | null;
+  files: PendingPushFile[];
+  existingPr: {
+    prNumber: number | null;
+    url: string | null;
+    status: string;
+    targetBranch: string;
+  } | null;
+}
+
+export interface PendingPushView {
+  sourceBranch: string | null;
+  headSha: string | null;
+  targetBranches: string[];
+  defaultTarget: string | null;
+  items: PendingPushItem[];
+  ghStatus: { ok: boolean; message: string };
+}
+
+export interface PullRequestCreated {
+  prNumber: number | null;
+  url: string;
+  targetBranch: string;
+  sourceBranch: string;
+  status: 'open' | 'draft';
+}
+
 export interface CaseVersionText {
   caseId: string;
   version: number;

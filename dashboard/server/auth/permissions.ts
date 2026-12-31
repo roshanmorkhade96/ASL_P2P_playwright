@@ -84,6 +84,12 @@ export const PERMISSION_DEFS = {
     defaults: ['test_lead'],
     grantable: ['senior_qa'],
   },
+  'pr.create': {
+    label: 'Open a pull request for approved code changes (runs gh pr create)',
+    group: 'Approvals',
+    defaults: ['test_lead'],
+    grantable: ['senior_qa'],
+  },
   'release.exception': {
     label: 'Authorize a release exception for a failed, mismatched or blocked manual result',
     group: 'Approvals',

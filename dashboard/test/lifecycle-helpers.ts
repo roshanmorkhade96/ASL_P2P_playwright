@@ -137,6 +137,7 @@ export async function start(
     projects?: string[];
     notificationSenders?: AppDeps['notificationSenders'];
     agentCommand?: AppDeps['agentCommand'];
+    gh?: AppDeps['gh'];
     env?: NodeJS.ProcessEnv;
   } = {},
 ) {
@@ -163,6 +164,7 @@ export async function start(
     env: opts.env ?? {},
     qualityExec: opts.qualityExec,
     agentCommand: opts.agentCommand,
+    gh: opts.gh,
     notificationSenders: opts.notificationSenders ?? {},
   });
   const server = app.listen(0, '127.0.0.1');

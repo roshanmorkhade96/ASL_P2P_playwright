@@ -132,6 +132,13 @@ export const NAV: NavItem[] = [
     hint: 'Trends and pass rates over time',
   },
   {
+    path: '/pull-requests',
+    label: 'Pull Requests',
+    icon: GitPullRequest,
+    group: 'Lifecycle',
+    hint: 'Approved code changes ready to push — open a PR from here',
+  },
+  {
     path: '/github',
     advanced: true,
     label: 'GitHub Activity',

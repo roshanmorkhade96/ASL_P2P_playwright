@@ -357,6 +357,20 @@ started by a person in Claude Code; the dashboard follows them through the event
   One-shot per cycle (recorded in `requirement.scope_locked_at` and an `audit_event` with action `scope.lock`);
   automation then runs on the scope snapshot. To widen the scope later, start a new requirement cycle.
 
+## Pull Requests (v2 Phase 11)
+
+The **Pull Requests** page (Lifecycle group) lists every file whose last `code_review_decision` is `approve` on
+its current content, grouped by requirement, and offers to open a GitHub PR. Requires the `pr.create`
+permission (Test Lead by default; grantable to Senior QA). The dashboard runs `gh pr create` — it never pushes
+or commits for you, so commit the reviewed code to the source branch first. Each opened PR is recorded in
+`opened_pr` (separate from the GitHub-sync `pull_request` table) with the files included at open time, the
+target branch and the PR URL; re-opening an already-open PR is refused.
+
+- Default target: `master`, then `main`, then the first remote branch.
+- When `gh` is missing or not logged in, the view shows the fix (`gh auth login`) and the Create button is
+  disabled; the server also returns a 503 if someone tries anyway.
+- Audit: an `audit_event` with action `pr.create` is written per open.
+
 ## Governance: roles, change requests, approval audit (v2 Phase 3)
 
 **Roles and permissions** (Settings → Roles and permissions). The hierarchy is Test Lead → Senior QA → Tester. Each

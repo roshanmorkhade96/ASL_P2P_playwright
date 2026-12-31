@@ -22,6 +22,7 @@ import { runRoutes } from './routes/runs.ts';
 import { changeRoutes } from './routes/changes.ts';
 import { insightRoutes } from './routes/insights.ts';
 import { requirementRoutes } from './routes/requirements.ts';
+import { pullRequestRoutes } from './routes/pull_requests.ts';
 import { attachUser, currentUser, guardAction, SignIn } from './auth/users.ts';
 import { governanceRoutes } from './routes/governance.ts';
 import { fetchIssueText, jiraConfigured } from './external/jira.ts';
@@ -55,6 +56,8 @@ export interface AppDeps {
   agentCommand?: AgentManagerDeps['command'];
   /** Tests only: replace the commands the quality checks run. */
   qualityExec?: QualityDeps['exec'];
+  /** Tests only: replace the gh CLI runner that opens pull requests. */
+  gh?: import('./pr/github.ts').GhRunner;
   env?: NodeJS.ProcessEnv;
   fetchImpl?: typeof fetch;
   /** Notification channel senders; default: from SMTP_* and TEAMS_WEBHOOK_URL. Tests pass fakes. */
@@ -320,6 +323,8 @@ export function createApp(deps: AppDeps) {
     root,
     notify: (reqId, kind) => runEvents.emit('lifecycle', { kind, at: new Date().toISOString(), reqId }),
   });
+
+  pullRequestRoutes(app, { db, root, gh: deps.gh });
 
   // Phase 4: quality checks run one at a time in the background; a finished run can complete a lifecycle stage.
   const quality = new QualityRunner({ db, root, env, listTests: () => deps.lister.get(), exec: deps.qualityExec });
