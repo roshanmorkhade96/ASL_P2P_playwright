@@ -422,6 +422,81 @@ export function lockScope(db: Db, root: string, user: SessionUser, reqId: string
   return { lockedAt: at, lockedBy: user.displayName, approved: approved.length, deferred: deferred.length };
 }
 
+/** Stages that re-open when a Test Lead starts a new iteration of a locked-scope requirement. */
+const ITERATE_RESET: StageKey[] = [
+  'automation',
+  'code_review',
+  'quality',
+  'build',
+  'ci_execution',
+  'manual_validation',
+  'reconciliation',
+  'release',
+];
+
+/**
+ * Start a new iteration: clear the scope lock and reopen case_approval through release, so the Test Lead can
+ * approve more Draft cases and send a second batch through automation. Requires that there are Draft cases
+ * left (nothing to iterate on otherwise) and that no agent run is in flight for the requirement. The earlier
+ * cycle's review decisions, release decision and audit events are preserved; a scope.iterate audit event is
+ * appended.
+ */
+export function unlockScope(db: Db, root: string, user: SessionUser, reqId: string) {
+  activeRequirement(db, reqId);
+  const row = db.prepare('SELECT scope_locked_at FROM requirement WHERE req_id = ?').get(reqId) as {
+    scope_locked_at: string | null;
+  };
+  const caseApprovalStatus = stageStatus(db, reqId, 'case_approval');
+  if (caseApprovalStatus !== 'completed')
+    throw new HttpError(
+      409,
+      `Scope can only be iterated once case approval has completed (stage is ${caseApprovalStatus}).`,
+    );
+  const running = stagesOf(db, reqId).find((s) => s.status === 'running');
+  if (running) throw new HttpError(409, `Wait for "${running.stage_key}" to finish before starting a new iteration.`);
+  const at = new Date().toISOString();
+  const cases = ingestCases(db, root, reqId, at);
+  const drafts = cases.filter((c) => c.status !== 'Approved' && c.status !== 'Automated' && c.status !== 'Deprecated');
+  if (!drafts.length)
+    throw new HttpError(
+      409,
+      'No Draft cases left to approve. A new iteration needs cases that are not yet approved or retired.',
+    );
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.prepare(
+      'UPDATE requirement SET scope_locked_at = NULL, scope_locked_by = NULL, updated_at = ? WHERE req_id = ?',
+    ).run(at, reqId);
+    db.prepare(
+      `UPDATE lifecycle_stage SET status = 'waiting_approval', completed_at = NULL,
+         note = 'Iterate: approve more cases for the next automation batch', updated_at = ?
+       WHERE req_id = ? AND stage_key = 'case_approval'`,
+    ).run(at, reqId);
+    const placeholders = ITERATE_RESET.map(() => '?').join(',');
+    db.prepare(
+      `UPDATE lifecycle_stage SET status = 'pending', completed_at = NULL, note = NULL, updated_at = ?
+       WHERE req_id = ? AND stage_key IN (${placeholders})`,
+    ).run(at, reqId, ...ITERATE_RESET);
+    db.prepare(
+      `INSERT INTO audit_event (ts, action, actor, actor_kind, source, workflow_id, subject, prev_state, new_state, detail, actor_user_id, reason)
+       VALUES (?, 'scope.iterate', ?, 'human', 'dashboard', ?, ?, ?, 'iterating', ?, ?, NULL)`,
+    ).run(
+      at,
+      user.displayName,
+      reqId,
+      reqId,
+      row.scope_locked_at ? 'locked' : 'unlocked',
+      `${drafts.length} Draft case(s) available for the next batch`,
+      user.userId,
+    );
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  return { drafts: drafts.length };
+}
+
 /** All decisions for a requirement, newest first, with the person's name. */
 export function decisionsOf(db: Db, reqId: string, kind?: 'analysis' | 'plan' | 'case') {
   return (

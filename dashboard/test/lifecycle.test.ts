@@ -404,4 +404,54 @@ describe('scope lock (partial case approval)', () => {
     expect(audit).toHaveLength(1);
     expect(audit[0].detail).toBe('1 approved, 1 deferred as Draft');
   });
+
+  it('starts a new iteration: reopens case_approval through release when Draft cases remain', async () => {
+    const { t, lead, id, base, hash } = await toCaseApproval();
+    // Lock the first batch (RSE-01 approved, RSE-02 deferred as Draft).
+    await t.json('POST', `${base}/cases/decision`, {
+      cookie: lead,
+      body: { decision: 'approve', cases: { 'RSE-01': hash['RSE-01'] } },
+    });
+    await t.json('POST', `${base}/cases/lock-scope`, { cookie: lead, body: {} });
+    let d = await t.json<RequirementDetail>('GET', base);
+    expect(stage(d, 'case_approval').status).toBe('completed');
+
+    // A tester is refused; the Test Lead starts a new iteration.
+    const tester = await t.login('tester');
+    expect((await t.c('POST', `${base}/cases/unlock-scope`, { cookie: tester, body: {} })).status).toBe(403);
+    const after = await t.json<CasesView>('POST', `${base}/cases/unlock-scope`, { cookie: lead, body: {} });
+    expect(after.scopeLock).toBeNull();
+    expect(after.stageStatus).toBe('waiting_approval');
+    d = await t.json<RequirementDetail>('GET', base);
+    expect(stage(d, 'case_approval').status).toBe('waiting_approval');
+    for (const k of [
+      'automation',
+      'code_review',
+      'quality',
+      'build',
+      'ci_execution',
+      'manual_validation',
+      'reconciliation',
+      'release',
+    ]) {
+      expect(stage(d, k).status).toBe('pending');
+    }
+    const audit = t.db
+      .prepare("SELECT action, detail FROM audit_event WHERE workflow_id = ? AND action = 'scope.iterate'")
+      .all(id) as { action: string; detail: string }[];
+    expect(audit).toHaveLength(1);
+    expect(audit[0].detail).toBe('1 Draft case(s) available for the next batch');
+  });
+
+  it('refuses iteration when there are no Drafts left to approve', async () => {
+    const { t, lead, base, hash } = await toCaseApproval();
+    // Approve both RSE-01 and RSE-02; no Drafts remain.
+    await t.json('POST', `${base}/cases/decision`, {
+      cookie: lead,
+      body: { decision: 'approve', cases: hash },
+    });
+    const r = await t.c('POST', `${base}/cases/unlock-scope`, { cookie: lead, body: {} });
+    expect(r.status).toBe(409);
+    expect(r.text).toMatch(/no draft cases left/i);
+  });
 });

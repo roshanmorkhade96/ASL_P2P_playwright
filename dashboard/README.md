@@ -354,8 +354,13 @@ started by a person in Claude Code; the dashboard follows them through the event
 - **Partial scope (lock scope).** Case approval normally only completes when every case is Approved or Deprecated.
   A Test Lead can click **Lock scope and proceed** in **Test cases** to complete it on just the cases already
   Approved (at least one required). Remaining Drafts stay Draft — not retired — and are not sent to the generator.
-  One-shot per cycle (recorded in `requirement.scope_locked_at` and an `audit_event` with action `scope.lock`);
-  automation then runs on the scope snapshot. To widen the scope later, start a new requirement cycle.
+  Recorded in `requirement.scope_locked_at` and an `audit_event` with action `scope.lock`; automation then
+  runs on the scope snapshot.
+- **Iterate scope.** When Drafts remain after a scope lock (including after the whole pipeline has reached
+  **Release**), the Test Cases tab shows **Start new iteration**. Click it (needs `case.decide`) to clear the
+  scope lock and reopen case_approval through release so a follow-up batch can be approved and automated.
+  The earlier cycle's review decisions, commits, release approval and audit events are preserved; a
+  `scope.iterate` audit event is appended. Refused while an agent run is in flight.
 
 ## Pull Requests (v2 Phase 11)
 

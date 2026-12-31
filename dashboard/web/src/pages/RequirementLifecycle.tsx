@@ -648,16 +648,33 @@ function ScopeLockCard({
   const lock = view.scopeLock;
   const hasApproved = view.counts.approved > 0;
   const hasOpen = view.counts.open > 0;
-  // Nothing to show when the stage is not waiting (completed naturally, or earlier stage failed).
-  if (view.stageStatus !== 'waiting_approval' && !lock) return null;
+  const stageDone = view.stageStatus === 'completed' || view.stageStatus === 'skipped';
+  // Nothing to show when there is nothing left to decide and no lock to iterate off.
+  if (!lock && view.stageStatus !== 'waiting_approval') return null;
   if (!lock && !hasOpen) return null; // every case settled: automation already unblocks naturally
+  const iterate = () => {
+    if (
+      !window.confirm(
+        `Start a new iteration for ${reqId}? case_approval through release reopen for a follow-up batch. ` +
+          `The previous cycle's decisions, commits and release approval stay in the audit log; the ${view.counts.open} ` +
+          `Draft case(s) become reviewable again.`,
+      )
+    )
+      return;
+    setBusy(true);
+    setError(null);
+    apiPost(`/api/requirements/${reqId}/cases/unlock-scope`, {})
+      .then(() => onLocked())
+      .catch((e: unknown) => setError(e instanceof ApiError ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
   return (
     <Card>
       <CardHeader
         title={lock ? 'Scope is locked' : 'Lock scope to proceed with fewer cases'}
         subtitle={
           lock
-            ? 'Automation runs on the cases that were Approved at the time of the lock. Deferred Drafts stay Draft for a future cycle.'
+            ? 'Automation runs on the cases that were Approved at the time of the lock. Deferred Drafts stay Draft; start a new iteration below when you are ready for the next batch.'
             : 'Approve the cases you want to automate now, then lock the scope. The remaining Draft cases stay Draft and are not sent to the generator; you can approve them in a later cycle.'
         }
       />
@@ -669,10 +686,33 @@ function ScopeLockCard({
           </span>
         </div>
         {lock ? (
-          <p className="text-sm text-ink-2">
-            Locked by <span className="font-medium text-ink-1">{lock.lockedBy ?? 'a signed-in Test Lead'}</span> on{' '}
-            {formatDateTime(lock.lockedAt)}.
-          </p>
+          <>
+            <p className="text-sm text-ink-2">
+              Locked by <span className="font-medium text-ink-1">{lock.lockedBy ?? 'a signed-in Test Lead'}</span> on{' '}
+              {formatDateTime(lock.lockedAt)}.
+            </p>
+            {hasOpen && (
+              <div className="rounded-md border border-border p-3">
+                <p className="mb-2 text-sm text-ink-2">
+                  {view.counts.open} Draft case(s) left. Start a new iteration to approve more and send a follow-up
+                  batch through automation. {stageDone ? 'The current pipeline for the earlier batch is complete.' : ''}
+                </p>
+                <Button variant="primary" size="sm" disabled={!canLock || busy} onClick={iterate}>
+                  <Lock className="mr-1 h-4 w-4" aria-hidden /> Start new iteration
+                </Button>
+                {!canLock && (
+                  <p className="mt-1 text-xs text-ink-3">
+                    Only a signed-in Test Lead (or a role granted case.decide) can start a new iteration.
+                  </p>
+                )}
+                {error && (
+                  <p role="alert" className="mt-1 text-sm text-critical-ink">
+                    {error}
+                  </p>
+                )}
+              </div>
+            )}
+          </>
         ) : (
           <>
             <Button
@@ -683,8 +723,8 @@ function ScopeLockCard({
                 if (
                   !window.confirm(
                     `Lock scope for ${reqId}? Automation will run on the ${view.counts.approved} Approved case(s). ` +
-                      `The ${view.counts.open} Draft case(s) stay Draft and are not automated. This is a one-shot ` +
-                      `decision for this cycle.`,
+                      `The ${view.counts.open} Draft case(s) stay Draft and are not automated. You can start a new ` +
+                      `iteration later from this tab to approve more.`,
                   )
                 )
                   return;

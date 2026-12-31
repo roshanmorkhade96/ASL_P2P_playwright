@@ -27,7 +27,7 @@ import {
   versionText,
   type StoreDeps,
 } from '../requirements/store.ts';
-import { approveAnalysis, decideCases, decidePlan, lockScope } from '../lifecycle/reviews.ts';
+import { approveAnalysis, decideCases, decidePlan, lockScope, unlockScope } from '../lifecycle/reviews.ts';
 import { syncRequirement } from '../lifecycle/sync.ts';
 import { analysisView, caseVersions, casesView, planVersionText, planView, timeline } from '../lifecycle/views.ts';
 import { CASE_ID } from '../repo/cases.ts';
@@ -231,6 +231,14 @@ export function requirementRoutes(app: Express, deps: RequirementRouteDeps) {
     const reqId = synced(req.params.reqId);
     lockScope(db, deps.root, user, reqId);
     after(reqId, 'scope-lock');
+    res.json(casesView(db, deps.root, reqId));
+  });
+
+  app.post('/api/requirements/:reqId/cases/unlock-scope', (req, res) => {
+    const user = requirePermission(req, 'case.decide');
+    const reqId = synced(req.params.reqId);
+    unlockScope(db, deps.root, user, reqId);
+    after(reqId, 'scope-iterate');
     res.json(casesView(db, deps.root, reqId));
   });
 
