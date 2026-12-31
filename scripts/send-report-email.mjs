@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
+import { readResults } from './run-summary.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 dotenv.config({ path: path.join(root, '.env'), quiet: true });
@@ -50,19 +51,14 @@ if (!fs.existsSync(summaryFile) || !fs.existsSync(reportFile)) {
 const { stats, duration } = JSON.parse(fs.readFileSync(summaryFile, 'utf8'));
 const problems = stats.failed + stats.broken;
 
-// Failed and broken tests, with their browser, for the mail body.
-const failures = [];
-if (fs.existsSync(resultsDir)) {
-  for (const name of fs.readdirSync(resultsDir)) {
-    if (!name.endsWith('-result.json')) continue;
-    const r = JSON.parse(fs.readFileSync(path.join(resultsDir, name), 'utf8'));
-    if (r.status !== 'failed' && r.status !== 'broken') continue;
-    const project = r.parameters?.find((p) => p.name === 'Project')?.value ?? '';
-    const message = (r.statusDetails?.message ?? '').split('\n')[0].slice(0, 200);
-    failures.push({ name: r.name, project, status: r.status, message });
-  }
-  failures.sort((a, b) => a.name.localeCompare(b.name) || a.project.localeCompare(b.project));
-}
+// Failed and broken tests, with their browser, for the mail body: one row per test and browser. CI retries
+// failures, and each attempt writes its own result file; readResults keeps the last attempt (like Teams).
+const failures = readResults(resultsDir)
+  .filter((r) => r.status === 'failed' || r.status === 'broken')
+  .map((r) => ({
+    ...r,
+    message: r.message.slice(0, 200) + (r.attempts > 1 ? ` (failed on all ${r.attempts} attempts)` : ''),
+  }));
 
 const escape = (s) =>
   String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
