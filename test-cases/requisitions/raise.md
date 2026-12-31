@@ -6,7 +6,8 @@ The app runs on shared demo data. Cases that save or submit add records everyone
 unique ending (your initials and the time) so you can find your own.
 
 ### RAISE-01 — Requester raises a requisition and saves it as a draft (S-08)
-- **Status:** Draft
+- **Status:** Approved
+- **Approved:** Roshan Morkhade, 2026-12-31
 - **Priority:** High
 - **Criticality:** Normal
 - **Requirement:** REQ-2026-001
@@ -31,7 +32,8 @@ unique ending (your initials and the time) so you can find your own.
 - The record is saved and appears in "My requests" with status "Draft" and a number starting "PR-".
 
 ### RAISE-02 — Submitted requisition appears in the workspace with its new status (S-09)
-- **Status:** Draft
+- **Status:** Approved
+- **Approved:** Roshan Morkhade, 2026-12-31
 - **Priority:** High
 - **Criticality:** Normal
 - **Requirement:** REQ-2026-001
@@ -51,7 +53,8 @@ unique ending (your initials and the time) so you can find your own.
 - It is no longer shown as "Draft".
 
 ### RAISE-03 — A company in "Other group companies" cannot raise (S-10)
-- **Status:** Draft
+- **Status:** Approved
+- **Approved:** Roshan Morkhade, 2026-12-31
 - **Priority:** High
 - **Criticality:** Normal
 - **Requirement:** REQ-2026-001
@@ -70,7 +73,8 @@ unique ending (your initials and the time) so you can find your own.
 - "ASL Aviation Holdings DAC" either cannot be chosen, or the request is refused and no requisition is created.
 
 ### RAISE-04 — Records are shown as PR-2026-xxxx although stored as REQ-2026-xxxx (S-11)
-- **Status:** Draft
+- **Status:** Approved
+- **Approved:** Roshan Morkhade, 2026-12-31
 - **Priority:** Medium
 - **Criticality:** Normal
 - **Requirement:** REQ-2026-001
@@ -88,7 +92,8 @@ unique ending (your initials and the time) so you can find your own.
 - The stored number (address bar and API answer) is "REQ-2026-xxxx" with the same digits.
 
 ### RAISE-05 — Changing a line on a draft recalculates the tier at once (S-20)
-- **Status:** Draft
+- **Status:** Approved
+- **Approved:** Roshan Morkhade, 2026-12-31
 - **Priority:** Medium
 - **Criticality:** Normal
 - **Requirement:** REQ-2026-001
@@ -106,7 +111,8 @@ unique ending (your initials and the time) so you can find your own.
 - Straight after saving, the value is EUR 8,700.00 and the tier is 2, with no submit needed.
 
 ### RAISE-06 — A submitted requisition cannot be edited by the Requester (S-41)
-- **Status:** Draft
+- **Status:** Approved
+- **Approved:** Roshan Morkhade, 2026-12-31
 - **Priority:** High
 - **Criticality:** Normal
 - **Requirement:** REQ-2026-001
@@ -122,7 +128,8 @@ unique ending (your initials and the time) so you can find your own.
 - There is no "Edit requisition" button and the details are read-only (only "Draft" and "Returned for changes" records can be edited).
 
 ### RAISE-07 — "Add attachment" invents a placeholder file (S-110)
-- **Status:** Draft
+- **Status:** Approved
+- **Approved:** Roshan Morkhade, 2026-12-31
 - **Priority:** Low
 - **Criticality:** Normal
 - **Requirement:** REQ-2026-001
