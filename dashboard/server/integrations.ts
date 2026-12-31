@@ -126,17 +126,36 @@ export const DEFINITIONS: Definition[] = [
     ],
     local: (ctx) => {
       const file = path.join(ctx.root, '.mcp.json');
+      let declared: string[] = [];
       try {
         const cfg = JSON.parse(fs.readFileSync(file, 'utf8')) as { mcpServers?: Record<string, unknown> };
-        const names = Object.keys(cfg.mcpServers ?? {});
-        return names.length
-          ? { state: 'unverifiable', summary: `Declared: ${names.join(', ')}. Runs only inside Claude Code sessions.` }
-          : { state: 'not-configured', summary: '.mcp.json declares no servers' };
+        declared = Object.keys(cfg.mcpServers ?? {});
       } catch {
         return { state: 'not-configured', summary: '.mcp.json not found or not valid JSON' };
       }
+      if (!declared.length) return { state: 'not-configured', summary: '.mcp.json declares no servers' };
+      // Proof of life: count MCP tool calls the event hook has recorded. If any exist, the MCP IS working —
+      // it runs inside the agent process, not as a daemon, so the dashboard can never ping it directly, but
+      // the event history is evidence.
+      const row = ctx.db
+        .prepare("SELECT COUNT(*) AS n, MAX(ts) AS last FROM agent_event WHERE tool_name LIKE 'mcp__playwright-test%'")
+        .get() as { n: number; last: string | null };
+      if (row.n > 0)
+        return {
+          state: 'available',
+          summary:
+            `Declared: ${declared.join(', ')}. ${row.n} tool call(s) recorded by the event hook` +
+            (row.last ? ` (last ${row.last}).` : '.'),
+        };
+      return {
+        state: 'unverifiable',
+        summary:
+          `Declared: ${declared.join(', ')}. Runs only inside Claude Code sessions — ` +
+          'no MCP tool calls recorded yet, so proof of life will appear after the first agent run.',
+      };
     },
-    checkNote: 'The server lives inside Claude Code sessions; the dashboard cannot connect to it.',
+    checkNote:
+      'The server lives inside Claude Code sessions; the dashboard cannot connect to it. Status is inferred from the event hook: once the agents call its tools, this card reports "available" with the recorded count.',
   },
   {
     id: 'agent-events',
