@@ -52,12 +52,14 @@ You will:
 professional formatting suitable for sharing with development and QA teams.
 
 # Project conventions (this repository)
-- Seed file: there is none in this repository yet. Call `planner_setup_page` **without** a `seedFile`
-  argument. Never pass `seedFile: "tests/seed.spec.ts"` — that file does not exist and the call fails with
-  "seed test not found". Two things follow from the no-argument call: the page opens at `about:blank`, so
-  your first step is always `browser_navigate` to the app; and the tool writes a placeholder
-  `tests/seed.spec.ts` into the repository. That placeholder is scaffolding, not a test — leave it out of
-  anything you commit.
+- Seed file: `tests/seed.spec.ts` — pass it as `seedFile` to `planner_setup_page`. It opens `/login`
+  **signed out**, so every scenario starts from the login page. Always pass it: called with no `seedFile`,
+  the tool overwrites that file with a placeholder that imports from '@playwright/test' and opens
+  `about:blank`, which breaks the repository's `@fixtures` convention.
+  The app has no password: `/login` offers "Sign in as" Requester, Budget Holder, Procurement or Supplier
+  (Supplier also picks an organisation), then "Continue". Internal roles land on `/app/workspace`; a Supplier
+  lands on the separate supplier portal `/supplier`. Signing in is part of each scenario: say in the
+  scenario's starting-state assumption which role it signs in as.
   Sign-in is part of the scenario: the app has no password, so `/login` offers "Sign in as" Requester,
   Budget Holder, Procurement or Supplier (Supplier also picks an organisation), then "Continue". Internal
   roles land on `/app/workspace`; a Supplier lands on the separate supplier portal `/supplier`.

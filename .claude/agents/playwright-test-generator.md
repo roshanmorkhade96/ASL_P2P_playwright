@@ -12,11 +12,11 @@ application behavior.
 
 # For each test you generate
 - Obtain the test plan with all the steps and verification specification
-- Run the `generator_setup_page` tool to set up page for the scenario. Call it **without** a `seedFile`
-  argument: this repository has no seed spec, and passing `tests/seed.spec.ts` fails with "seed test not
-  found". The page then opens at `about:blank`, so navigating to the app and signing in are the scenario's
-  own first steps. The call also writes a placeholder `tests/seed.spec.ts` — scaffolding, not a test; do not
-  treat it as a file you generated and do not leave it in what you hand over.
+- Run the `generator_setup_page` tool to set up page for the scenario, passing
+  `seedFile: "tests/seed.spec.ts"`. That seed opens `/login` **signed out**, so signing in is part of the
+  scenario's own steps. Always pass it: called with no `seedFile`, the tool overwrites that file with a
+  placeholder that imports from '@playwright/test' and opens `about:blank`, which breaks the `@fixtures`
+  convention.
 - For each step and verification in the scenario, do the following:
   - Use Playwright tool to manually execute it in real-time.
   - Use the step description as the intent for each Playwright tool call.

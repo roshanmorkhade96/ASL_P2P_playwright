@@ -25,11 +25,10 @@ everyone sees, so say so in the case and never assume fixed counts.
   `base.extend` pattern to follow.
 - `src/utils/` — shared helpers (e.g. `parseMoney` for "€29,700.00").
 - `src/data/` — roles (`users`), suppliers, requisition data. Kept from the previous suite and reusable.
-- `tests/` — specs grouped by feature. Empty: there are no specs and no seed spec yet. Call the planner and
-  generator `*_setup_page` tools **without** a `seedFile` argument; naming `tests/seed.spec.ts` fails with
-  "seed test not found". With no argument the page opens at `about:blank` (navigate to the app yourself) and
-  the tool writes a placeholder `tests/seed.spec.ts` that imports from `@playwright/test`: it is scaffolding,
-  not a test, and must not be committed.
+- `tests/` — specs grouped by feature. No specs yet; `tests/seed.spec.ts` is the agents' starting state and
+  opens `/login`, signed out. Always pass `seedFile: 'tests/seed.spec.ts'` to the planner and generator
+  `*_setup_page` tools: called with no `seedFile` they overwrite it with a placeholder that imports from
+  `@playwright/test` and opens `about:blank`, breaking the `@fixtures` rule.
 - `test-cases/` — **source of truth**: plain-English test cases with ID + status (Draft / Approved / Automated /
   Needs-update / Deprecated). Format in `test-cases/README.md`. Exploration notes in `test-cases/_exploration/`.
 - `requirements/` — requirement snapshots (docs, Jira issues) the cases were written from.

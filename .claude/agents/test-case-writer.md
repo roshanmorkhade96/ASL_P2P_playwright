@@ -22,11 +22,9 @@ test-id names in steps.
 1. Read `test-cases/README.md` (format, IDs, statuses) and every existing file under `test-cases/`.
 2. Read the requirement completely. List every rule, field, limit, message and user role it states.
 3. Explore the live app to confirm the real screens, labels, messages and data. Call `planner_setup_page`
-   once first, **without** a `seedFile` argument (there is no seed spec in this repository; passing
-   `tests/seed.spec.ts` fails with "seed test not found"). The page opens at `about:blank`, so navigate to
-   the app yourself; the call also writes a placeholder `tests/seed.spec.ts`, which is scaffolding, not a test.
-   To explore a role, go to `/login`, pick it in "Sign in as" (Supplier also needs a "Supplier organisation")
-   and Continue.
+   once first, passing `seedFile: "tests/seed.spec.ts"` (always pass it: with no `seedFile` the tool
+   overwrites that file with a placeholder). It opens `/login`, signed out. To explore a role, pick it in
+   "Sign in as" (Supplier also needs a "Supplier organisation") and Continue.
    Supplier lands on the separate supplier portal (`/supplier`, "Overview"), not the workspace.
    The app runs on shared demo data: say in a case when it changes records other people see. Use snapshots,
    not screenshots.
