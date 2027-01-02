@@ -455,3 +455,57 @@ describe('scope lock (partial case approval)', () => {
     expect(r.text).toMatch(/no draft cases left/i);
   });
 });
+
+describe('planning stage after a change request', () => {
+  // A /plan-requirement run that writes the plan and stops at its gate is recorded `needs_human`, which
+  // linkedRuns() reports as "failed". When a change request sends planning back to pending, that run must not
+  // re-fail the stage: it is the run that produced the very plan under review.
+  it('stays pending when the last planner run only stopped for a person', async () => {
+    const t = await start();
+    const lead = await t.login('lead');
+    const d0 = await created(t, lead);
+    const id = d0.reqId;
+    const base = `/api/requirements/${id}`;
+
+    await t.json('POST', `${base}/analysis`, { cookie: lead, body: { version: 1 } });
+    t.agentRun('/plan-requirement', id, true);
+    t.db.prepare("UPDATE workflow SET status = 'completed' WHERE req_id = ?").run(id);
+    write(t.root, `test-plans/${id}.md`, PLAN());
+    let d = await t.json<RequirementDetail>('GET', base);
+    expect(stage(d, 'planning').status).toBe('completed');
+
+    // The dashboard's own record of that run: it stopped for a person, before the plan was first seen.
+    const firstSeen = (
+      t.db.prepare('SELECT first_seen_at AS a FROM plan_version WHERE req_id = ? AND version = 1').get(id) as {
+        a: string;
+      }
+    ).a;
+    const before = new Date(Date.parse(firstSeen) - 60_000).toISOString();
+    t.db
+      .prepare(
+        `INSERT INTO agent_run (agent_run_id, session_id, req_id, command, status, requested_by, requested_at,
+           started_at, ended_at, stage_key) VALUES (?, ?, ?, '/plan-requirement', 'needs_human', 1, ?, ?, ?, 'planning')`,
+      )
+      .run('ar-test-1', 'sess-test-1', id, before, before, firstSeen);
+
+    const plan = await t.json<PlanView>('GET', `${base}/plan`);
+    await t.json('POST', `${base}/plan/decision`, {
+      cookie: lead,
+      body: { decision: 'approve', contentHash: plan.contentHash },
+    });
+
+    // The real path: a change request on the approved plan sends planning back to pending.
+    const { crId } = await t.json<{ crId: number }>('POST', `${base}/change-requests`, {
+      cookie: lead,
+      body: { kind: 'plan', artifactId: id, contentHash: plan.contentHash, reason: 'Cases approved after this plan.' },
+    });
+    await t.json('POST', `${base}/change-requests/${crId}/decision`, {
+      cookie: lead,
+      body: { decision: 'approve', comment: 'Replanning.' },
+    });
+
+    d = await t.json<RequirementDetail>('GET', base);
+    expect(stage(d, 'planning').status).toBe('pending');
+    expect(stage(d, 'planning').note).not.toMatch(/needs a person/);
+  });
+});

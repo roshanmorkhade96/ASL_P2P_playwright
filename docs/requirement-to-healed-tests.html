@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Requirement to healed tests</title>
+    <meta
+      name="claude:search"
+      content="A one-page explainer of the gated agent workflow that turns a requirement into a test plan, plain-English test cases, Playwright specs and healer fix proposals. A metro-style flow diagram shows agents as black stations and human approval gates as red diamonds, followed by tables of each agent's inputs and outputs, who approves each gate, and how the healer classifies failures. Also known as a QA pipeline map or test automation workflow."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #120d0b);
+        --ink: light-dark(#111, #f3eeea);
+        --mute: light-dark(#5c5955, #b3aba5);
+        --rule: light-dark(#d9d6d2, #3a322e);
+        --red: #ff4a1c;
+        --on-red: #120d0b;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.55 'Instrument Sans',
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .band {
+        padding-block: clamp(28px, 4vw, 64px);
+        padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
+        padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px));
+      }
+      .wrap {
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+      h1,
+      h2 {
+        font-family: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif;
+        font-weight: 800;
+        line-height: 1.05;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(36px, 6vw, 64px);
+        max-width: 16ch;
+      }
+      h2 {
+        font-size: clamp(28px, 3.6vw, 40px);
+        margin-bottom: 18px;
+        max-width: 28ch;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 70ch;
+      }
+      code {
+        font:
+          14px/1.4 ui-monospace,
+          Consolas,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      pre,
+      .scroll {
+        overflow-x: auto;
+      }
+      .scroll a {
+        flex: none;
+      }
+      html {
+        scroll-padding-top: 24px;
+      }
+      header.band {
+        background: var(--red);
+        color: var(--on-red);
+        padding-bottom: clamp(24px, 3vw, 40px);
+      }
+      header p {
+        font-size: clamp(17px, 1.8vw, 20px);
+        margin-top: 16px;
+      }
+      .figs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 40px;
+        margin-top: 22px;
+      }
+      .figs b {
+        display: block;
+        font:
+          800 clamp(36px, 5vw, 56px)/1 'Sofia Sans Condensed',
+          sans-serif;
+      }
+      .figs span {
+        font-size: 15px;
+      }
+      nav {
+        display: flex;
+        gap: 20px;
+        padding-block: 14px;
+        border-bottom: 1px solid var(--rule);
+      }
+      nav a {
+        color: var(--ink);
+        font-weight: 600;
+        text-decoration: none;
+        font-size: 15px;
+        padding: 10px 0;
+      }
+      nav a:hover,
+      nav a:focus-visible {
+        color: var(--red);
+      }
+      figure {
+        margin: 0;
+      }
+      .dia {
+        overflow-x: auto;
+      }
+      .dia svg {
+        display: block;
+        width: 100%;
+        min-width: 900px;
+        height: auto;
+        color: var(--ink);
+      }
+      figcaption {
+        color: var(--mute);
+        font-size: 15px;
+        margin-top: 14px;
+        max-width: 80ch;
+      }
+      .key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+        margin-top: 10px;
+        font-size: 15px;
+      }
+      .key i {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        vertical-align: -2px;
+        margin-right: 6px;
+      }
+      .k1 {
+        background: var(--ink);
+      }
+      .k2 {
+        background: var(--red);
+        transform: rotate(45deg) scale(0.85);
+      }
+      .k3 {
+        border: 1.5px solid var(--ink);
+      }
+      section {
+        border-top: 1px solid var(--rule);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+      }
+      th {
+        text-align: left;
+        font-weight: 600;
+        color: var(--mute);
+        border-bottom: 2px solid var(--ink);
+        padding: 8px 14px 8px 0;
+        vertical-align: bottom;
+      }
+      td {
+        border-bottom: 1px solid var(--rule);
+        padding: 14px 14px 14px 0;
+        vertical-align: top;
+      }
+      td:first-child {
+        width: 20%;
+      }
+      td b {
+        display: block;
+        font-size: 17px;
+      }
+      td small {
+        display: block;
+        color: var(--mute);
+        font-size: 13px;
+        margin-top: 2px;
+      }
+      .gate {
+        color: var(--red);
+        font-weight: 600;
+      }
+      .cats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+        gap: 28px 36px;
+      }
+      .cats h3 {
+        margin: 0 0 6px;
+        font-size: 19px;
+      }
+      .cats div {
+        border-top: 3px solid var(--ink);
+        padding-top: 12px;
+      }
+      .cats div.warn {
+        border-top-color: var(--red);
+      }
+      .cats p {
+        font-size: 15px;
+      }
+      .rules {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 0 40px;
+      }
+      .rules li {
+        border-bottom: 1px solid var(--rule);
+        padding: 14px 0;
+        font-size: 15px;
+      }
+      .rules b {
+        display: block;
+        font-size: 16px;
+      }
+      footer {
+        color: var(--mute);
+        font-size: 14px;
+      }
+      @media (max-width: 600px) {
+        table {
+          font-size: 13px;
+        }
+        .stack thead {
+          display: none;
+        }
+        .stack tr {
+          display: grid;
+          padding-block: 10px;
+          border-bottom: 1px solid var(--rule);
+        }
+        .stack td {
+          display: flow-root;
+          border: 0;
+          padding: 3px 0;
+          padding-inline-start: 8em;
+          text-align: start;
+          width: auto;
+        }
+        .stack td::before {
+          content: attr(data-l);
+          float: inline-start;
+          width: 7.5em;
+          margin-inline-start: -8em;
+          white-space: normal;
+          color: var(--mute);
+        }
+        .stack td:first-child {
+          padding-inline-start: 0;
+        }
+        .stack td:first-child::before {
+          content: none;
+        }
+        .stack td:empty {
+          display: none;
+        }
+      }
+    </style>
+    <script>
+      new MutationObserver(() => {
+        for (const c of document.querySelectorAll('.stack td:not([data-l])')) {
+          let i = 0,
+            p = c;
+          while ((p = p.previousElementSibling)) i += p.colSpan;
+          c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || '';
+        }
+      }).observe(document, { childList: true, subtree: true });
+    </script>
+  </head>
+  <body>
+    <header class="band">
+      <div class="wrap">
+        <h1>Agents draft. People approve. Every step.</h1>
+        <p>
+          How a requirement becomes a test plan, plain-English test cases, Playwright specs and healed fixes in the ASL
+          Procure-to-Payment suite. Nothing an agent produces moves forward until a person says yes.
+        </p>
+        <div class="figs">
+          <div><b>4</b><span>agents, all draft- or propose-only</span></div>
+          <div><b>5</b><span>approval gates between requirement and commit</span></div>
+          <div><b>0</b><span>approvals an agent can give itself</span></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="band" style="padding-bottom: 0">
+      <div class="wrap">
+        <nav class="scroll" aria-label="Sections">
+          <a href="#flow">The flow</a><a href="#agents">Agent inputs and outputs</a
+          ><a href="#gates">Who approves what</a><a href="#healer">How the healer sorts failures</a
+          ><a href="#guards">Guardrails</a>
+        </nav>
+      </div>
+    </div>
+
+    <div class="band" id="flow">
+      <div class="wrap">
+        <figure>
+          <div class="dia">
+            <svg
+              viewBox="0 0 1220 380"
+              role="img"
+              aria-label="Flow from requirement to commit: the planner, test-case writer and generator each produce a draft that a person approves at a gate before the next step; failing tests loop through the healer and a per-fix approval gate."
+            >
+              <defs>
+                <marker
+                  id="ah"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0 0L10 5L0 10z" fill="currentColor" />
+                </marker>
+              </defs>
+              <g font-family="Instrument Sans, system-ui, sans-serif" font-size="12.5" text-anchor="middle">
+                <line
+                  x1="50"
+                  y1="170"
+                  x2="1150"
+                  y2="170"
+                  stroke="currentColor"
+                  stroke-width="4"
+                  marker-end="url(#ah)"
+                />
+
+                <!-- boxes: outlined = input / main thread / person; filled = agent -->
+                <g stroke="currentColor" stroke-width="1.5">
+                  <rect x="6" y="70" width="88" height="52" rx="4" fill="none" />
+                  <rect x="182" y="70" width="96" height="52" rx="4" fill="currentColor" />
+                  <rect x="382" y="70" width="96" height="52" rx="4" fill="currentColor" />
+                  <rect x="582" y="70" width="96" height="52" rx="4" fill="currentColor" />
+                  <rect x="782" y="70" width="96" height="52" rx="4" fill="currentColor" />
+                  <rect x="882" y="70" width="96" height="52" rx="4" fill="none" />
+                  <rect x="1116" y="70" width="88" height="52" rx="4" fill="none" />
+                  <line x1="50" y1="122" x2="50" y2="161" />
+                  <line x1="230" y1="122" x2="230" y2="161" />
+                  <line x1="430" y1="122" x2="430" y2="161" />
+                  <line x1="630" y1="122" x2="630" y2="161" />
+                  <line x1="830" y1="122" x2="830" y2="161" />
+                  <line x1="930" y1="122" x2="930" y2="161" />
+                  <line x1="1160" y1="122" x2="1160" y2="161" />
+                </g>
+                <g fill="currentColor" font-weight="600">
+                  <text x="50" y="100">Requirement</text>
+                  <text x="930" y="92">Quality</text>
+                  <text x="930" y="110">checks</text>
+                  <text x="1160" y="92">Commit</text>
+                  <text x="1160" y="110">and PR</text>
+                </g>
+                <g fill="var(--bg)" font-weight="600">
+                  <text x="230" y="92">Planner</text>
+                  <text x="230" y="110">requirement plan</text>
+                  <text x="430" y="92">Test-case</text>
+                  <text x="430" y="110">writer</text>
+                  <text x="630" y="92">Generator</text>
+                  <text x="630" y="110">plan-only</text>
+                  <text x="830" y="92">Generator</text>
+                  <text x="830" y="110">build</text>
+                </g>
+
+                <!-- stations -->
+                <g fill="var(--bg)" stroke="currentColor" stroke-width="3">
+                  <circle cx="50" cy="170" r="8" />
+                  <circle cx="230" cy="170" r="8" />
+                  <circle cx="430" cy="170" r="8" />
+                  <circle cx="630" cy="170" r="8" />
+                  <circle cx="830" cy="170" r="8" />
+                  <circle cx="930" cy="170" r="8" />
+                </g>
+
+                <!-- gates -->
+                <g fill="#ff4a1c">
+                  <polygon points="140,156 154,170 140,184 126,170" />
+                  <polygon points="330,156 344,170 330,184 316,170" />
+                  <polygon points="530,156 544,170 530,184 516,170" />
+                  <polygon points="730,156 744,170 730,184 716,170" />
+                  <polygon points="1050,156 1064,170 1050,184 1036,170" />
+                  <polygon points="1050,300 1064,314 1050,328 1036,314" />
+                </g>
+                <g fill="#ff4a1c" font-weight="700">
+                  <text x="140" y="130">Analysis</text>
+                  <text x="140" y="145">approved</text>
+                  <text x="330" y="130">Plan</text>
+                  <text x="330" y="145">approved</text>
+                  <text x="530" y="130">Gate 1</text>
+                  <text x="530" y="145">cases</text>
+                  <text x="730" y="130">Gate 2</text>
+                  <text x="730" y="145">auto plan</text>
+                  <text x="1050" y="130">Gate 3</text>
+                  <text x="1050" y="145">code review</text>
+                  <text x="1050" y="350">Gate 4</text>
+                  <text x="1050" y="365">each fix</text>
+                </g>
+
+                <!-- what each step leaves behind -->
+                <g fill="currentColor" opacity=".72">
+                  <text x="50" y="206">requirements/</text>
+                  <text x="50" y="222">REQ-ID.md</text>
+                  <text x="230" y="206">test-plans/</text>
+                  <text x="230" y="222">REQ-ID.md · Draft</text>
+                  <text x="430" y="206">test-cases/**.md</text>
+                  <text x="430" y="222">Status: Draft</text>
+                  <text x="630" y="206">returns a plan,</text>
+                  <text x="630" y="222">writes nothing</text>
+                  <text x="830" y="206">tests/ · src/pages/</text>
+                  <text x="830" y="222">fixtures · data</text>
+                  <text x="1160" y="206">a person commits,</text>
+                  <text x="1160" y="222">then opens the PR</text>
+                </g>
+
+                <!-- healer loop -->
+                <g stroke="currentColor" stroke-width="2" fill="none">
+                  <path d="M930 179V286" marker-end="url(#ah)" />
+                  <path d="M988 314H1034" marker-end="url(#ah)" />
+                  <path d="M1050 300V240H946V181" marker-end="url(#ah)" />
+                </g>
+                <rect x="872" y="288" width="116" height="52" rx="4" fill="currentColor" />
+                <g fill="var(--bg)" font-weight="600">
+                  <text x="930" y="310">Healer</text>
+                  <text x="930" y="328">propose-only</text>
+                </g>
+                <g fill="currentColor">
+                  <text x="922" y="262" text-anchor="end">tests fail</text>
+                  <text x="1000" y="232">apply, re-run</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <div class="key">
+            <span><i class="k1"></i>Agent (drafts or proposes only)</span
+            ><span><i class="k2"></i>Gate, passed only by a person's yes</span
+            ><span><i class="k3"></i>Input, main thread or person</span>
+          </div>
+          <figcaption>
+            The dashboard path runs all of this as four commands: <code>/plan-requirement</code>,
+            <code>/write-cases</code>, <code>/automate-requirement</code> and <code>/heal-tests &lt;REQ-ID&gt;</code>.
+            The chat path, <code>/new-requirement</code>, captures the requirement itself (a file, a Jira snapshot or
+            free text), skips the plan step and goes straight to the test-case writer. For Jira keys it also runs Gate 5
+            (open the PR) and Gate 6 (merge).
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <section class="band" id="agents">
+      <div class="wrap">
+        <h2>Each agent gets a fixed input and hands back a draft or a proposal</h2>
+        <table class="stack">
+          <thead>
+            <tr>
+              <th>Agent</th>
+              <th>Input</th>
+              <th>Returns</th>
+              <th>Never</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Planner</b><small>playwright-test-planner · requirement plan mode · /plan-requirement</small></td>
+              <td>
+                <code>requirements/&lt;REQ-ID&gt;.md</code>, the REQ-ID, reviewer notes from the plan's review history,
+                and the plan template. It must open every role's landing screen in the live app and read the real labels
+                first.
+              </td>
+              <td>
+                The full plan as Markdown: analysis, features, a scenario table (<code>S-01</code>… with type,
+                requirement ref, Critical yes/no, test data), test data and strategy. The main thread saves it as
+                <code>test-plans/&lt;REQ-ID&gt;.md</code>, Status Draft.
+              </td>
+              <td>
+                Writes files or invents rules. Gaps go under Missing information or Ambiguities. The dashboard flags a
+                plan made without any browser calls.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <b>Test-case writer</b><small>test-case-writer · /write-cases, /new-requirement, /agentic-test</small>
+              </td>
+              <td>
+                The requirement file and ID, the approved plan (dashboard path), and reviewer notes or a "what changed"
+                summary for a changed requirement.
+              </td>
+              <td>
+                Case files in <code>test-cases/&lt;area&gt;/&lt;feature&gt;.md</code> with Requirement, Priority and
+                Criticality. For each rule it marks the rule as covered, writes a new Draft case, rewrites a changed
+                case as Needs-update (same ID), or proposes retiring a case. Its summary lists open questions.
+              </td>
+              <td>Sets Approved, Automated or Deprecated, deletes a case, or puts selectors or code in steps.</td>
+            </tr>
+            <tr>
+              <td><b>Generator, plan-only</b><small>playwright-test-generator · Gate 2</small></td>
+              <td>The approved cases. It reads <code>src/pages/**</code> and confirms locators on the live page.</td>
+              <td>
+                A plan: case ID → spec → test titles, steps mapped to existing page-object methods, new locators with
+                the reason each was chosen, changed locators (old → new with evidence), new page objects, fixtures and
+                data, and any step it could not reproduce.
+              </td>
+              <td>Writes any file.</td>
+            </tr>
+            <tr>
+              <td><b>Generator, build</b><small>playwright-test-generator · one agent per spec</small></td>
+              <td>The approved automation plan.</td>
+              <td>
+                Specs in <code>tests/</code>, additions to <code>src/pages/**</code>, fixtures and
+                <code>src/data/*</code>, refactored to page objects (<code>@fixtures</code>, no raw selectors), plus a
+                report of files, locators added and any deviations.
+              </td>
+              <td>
+                Changes or removes an existing locator, edits <code>test-cases/**</code>, goes beyond the plan, or
+                writes a spec for an unapproved case (the hook blocks it).
+              </td>
+            </tr>
+            <tr>
+              <td><b>Healer</b><small>playwright-test-healer · /heal-tests, Gate 4</small></td>
+              <td>
+                The failing tests (spec, folder, case ID or REQ-ID) after a Chromium run. It debugs each one with
+                snapshots, console, network and generated locators.
+              </td>
+              <td>
+                One proposal per root cause: tests affected, cause, category, exact old → new text ready to paste,
+                evidence, and blast radius (every spec using that locator).
+              </td>
+              <td>Edits any file, weakens an assertion just to make a test pass, or inlines a selector into a spec.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="band" id="gates">
+      <div class="wrap">
+        <h2>A gate is passed only by a person's answer, in the dashboard or the chat</h2>
+        <table class="stack">
+          <thead>
+            <tr>
+              <th>Gate</th>
+              <th>What is approved</th>
+              <th>Dashboard path</th>
+              <th>Chat path</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="gate">Analysis</td>
+              <td>The requirement text and clarifications</td>
+              <td>
+                Test Lead clicks Approve for planning; the dashboard writes <code>requirements/&lt;REQ-ID&gt;.md</code>
+              </td>
+              <td><code>/new-requirement</code> saves the snapshot itself</td>
+            </tr>
+            <tr>
+              <td class="gate">Plan</td>
+              <td><code>test-plans/&lt;REQ-ID&gt;.md</code></td>
+              <td>Test Lead, in Requirement Studio → Test plan</td>
+              <td>No plan step</td>
+            </tr>
+            <tr>
+              <td class="gate">Gate 1</td>
+              <td>Plain-English cases</td>
+              <td>
+                Test Lead, in the Test cases tab, one by one or in bulk; the scope can be locked to just the Approved
+                cases
+              </td>
+              <td>Approve all / some / request changes / reject; the main thread then writes the Status line</td>
+            </tr>
+            <tr>
+              <td class="gate">Gate 2</td>
+              <td>Automation plan</td>
+              <td>An <code>automation_plan</code> proposal; the build step starts only after approval</td>
+              <td>Approve / request changes / cancel</td>
+            </tr>
+            <tr>
+              <td class="gate">Gate 4</td>
+              <td>Each healer fix</td>
+              <td>One edit proposal per fix; the dashboard applies the approved ones</td>
+              <td>Apply / skip / test.fixme / test.fail, one question per fix</td>
+            </tr>
+            <tr>
+              <td class="gate">Gate 3</td>
+              <td>The code diff</td>
+              <td>Code Changes &amp; Review: approving after a passing quality run stages exactly the reviewed file</td>
+              <td>Accept / request changes / reject and revert; then <code>git add</code></td>
+            </tr>
+            <tr>
+              <td class="gate">Gates 5–6</td>
+              <td>Pull request and merge</td>
+              <td>Pull Requests page runs <code>gh pr create</code> after a person commits</td>
+              <td>Jira-key runs only: open PR, then merge after green checks</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="band" id="healer">
+      <div class="wrap">
+        <h2>The healer sorts every failure into one of four kinds</h2>
+        <div class="cats">
+          <div>
+            <h3>Locator</h3>
+            <p>
+              The element is found differently now. The fix goes in the page object, so every spec using it heals at
+              once. The proposal lists the other specs it affects.
+            </p>
+          </div>
+          <div>
+            <h3>Test logic</h3>
+            <p>A wrong step or wait in the spec. Fixed in the spec; the case ID stays at the start of the title.</p>
+          </div>
+          <div class="warn">
+            <h3>Expected value</h3>
+            <p>
+              The app now shows something different from what the approved case says. Update the case (back to
+              Needs-update, then Gate 1) rather than quietly changing the assertion.
+            </p>
+          </div>
+          <div>
+            <h3>App defect</h3>
+            <p>
+              The test is right and the app is wrong. Mark it <code>test.fail</code> for a known defect, or
+              <code>test.fixme</code> with an explanation.
+            </p>
+          </div>
+        </div>
+        <p style="margin-top: 22px">
+          After approved fixes are applied, the affected specs run again, along with every spec that shares a changed
+          page object. Healing stops after three rounds and reports what still fails.
+        </p>
+      </div>
+    </section>
+
+    <section class="band" id="guards">
+      <div class="wrap">
+        <h2>Guardrails keep the gates from being skipped</h2>
+        <ul class="rules">
+          <li>
+            <b>Subagents can't ask questions</b>Only the main thread or the dashboard runs a gate. A subagent's report
+            is never treated as approval.
+          </li>
+          <li>
+            <b>Hooks enforce the rules on edits</b><code>require-approved-cases.mjs</code> blocks specs for unapproved
+            cases and asks before status changes or edits to existing locators. <code>guard-shell-writes.mjs</code> asks
+            before shell writes to guarded folders.
+          </li>
+          <li>
+            <b>The git index is the last approved state</b><code>git diff</code> shows what is waiting for review.
+            Nothing is committed unless a person asks.
+          </li>
+          <li>
+            <b>Unattended runs write proposals</b>Dashboard-started runs (<code>claude -p</code>, dontAsk) turn every
+            decision into a proposal a person approves. A run never treats its own proposal as approved.
+          </li>
+          <li>
+            <b>Approved plans and cases are locked</b>A change goes through a change request in the dashboard and comes
+            back as a new version that needs approval again.
+          </li>
+          <li>
+            <b>Shared demo data</b>Specs that create, submit or approve records change what everyone sees, so they only
+            run after someone has been asked.
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="band">
+      <div class="wrap">
+        Based on <code>.claude/agents/*.md</code>, <code>.claude/commands/*.md</code> and
+        <code>.claude/workflow/gated-automation.md</code> as of 2 January 2027.
+      </div>
+    </footer>
+  </body>
+</html>

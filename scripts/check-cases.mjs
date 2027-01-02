@@ -11,17 +11,26 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { byId, problems } = loadCatalog(root);
 
 // Collect real test titles (loops and template titles resolved) from Playwright itself.
-const json = execFileSync(
-  process.execPath,
-  [
-    path.join(root, 'node_modules', '@playwright', 'test', 'cli.js'),
-    'test',
-    '--list',
-    '--reporter=json',
-    '--project=chromium',
-  ],
-  { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
-);
+// An empty suite is a valid state (a fresh baseline, before the first spec is written): Playwright then
+// exits 1 with "No tests found", but still writes a usable JSON report to stdout. Any other failure is real.
+let json;
+try {
+  json = execFileSync(
+    process.execPath,
+    [
+      path.join(root, 'node_modules', '@playwright', 'test', 'cli.js'),
+      'test',
+      '--list',
+      '--reporter=json',
+      '--project=chromium',
+    ],
+    { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+  );
+} catch (err) {
+  const out = typeof err.stdout === 'string' ? err.stdout : '';
+  if (!out.includes('No tests found')) throw err;
+  json = out;
+}
 const report = JSON.parse(json.slice(json.indexOf('{')));
 
 const tests = [];

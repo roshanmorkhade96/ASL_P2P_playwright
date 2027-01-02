@@ -48,6 +48,11 @@ everyone sees, so say so in the case and never assume fixed counts.
 - Page objects expose actions; specs own assertions. `expectLoaded()` (URL check) is the only built-in assertion.
 - No `waitForTimeout`, no `networkidle`. Rely on web-first assertions and auto-waiting.
 - Each test is independent: start from `loggedIn` or `loginPage.goto()`. Don't rely on another test's data.
+- Wrap each new page-object action method in `this.step('<human label>', async () => { … })` (from
+  `BasePage`), and each flow method in `step(...)` from `@utils/step`. The wrapper writes one console
+  line + one line in `logs/<session>-pid<pid>.log` and shows the step in Allure with its duration.
+  Label with intent and the key argument (`Approve as Budget Holder (${classification})`), not the
+  Playwright call. Apply to new / regenerated files only; don't wrap existing actions.
 - New page object → add a fixture for it in `src/fixtures/index.ts`.
 - Every test title starts with its case ID (`'AUTH-02 ...'`), and that case must be `Approved` or `Automated`.
   Don't use `PR`, `PO` or `INV` as case prefixes: the app numbers its own records that way.

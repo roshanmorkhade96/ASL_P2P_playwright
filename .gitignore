@@ -12,6 +12,7 @@ reports/
 allure-results/
 allure-report/
 allure-report-single/
+logs/
 
 # QA Command Center (dashboard/): local database and event spool, built UI
 .dashboard/

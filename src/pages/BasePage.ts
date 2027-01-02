@@ -1,9 +1,14 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { step } from '@utils/step';
 
 /**
  * Common behaviour shared by every page object.
  * Rule: page objects expose *intent* (methods) and *locators* (readonly props).
  * Assertions about business outcomes belong in specs, not here.
+ *
+ * Framework helper: wrap new action methods in `this.step('…', async () => {…})` to get a logged,
+ * timed, Allure-visible step. Existing page objects are intentionally left unwrapped; apply the
+ * helper when generating page objects for a new requirement.
  */
 export abstract class BasePage {
   /** Relative path of the page, resolved against `baseURL`. */
@@ -14,6 +19,11 @@ export abstract class BasePage {
 
   constructor(protected readonly page: Page) {
     this.heading = page.getByRole('heading', { level: 1 });
+  }
+
+  /** Wrap any page-object action in a logged, timed, Allure-visible step. */
+  protected step<T>(name: string, fn: () => Promise<T>): Promise<T> {
+    return step(name, fn);
   }
 
   async goto(): Promise<void> {

@@ -167,6 +167,28 @@ export function linkedRuns(db: Db, reqId: string, command?: string): (LinkedRun 
 
 const RUNNING = new Set(['running', 'waiting_approval']);
 
+/**
+ * True when `run` started before the current version of `artifact` was first recorded, so it cannot be the reason
+ * the stage is still waiting: it is the run that produced that artifact. These agent runs end `needs_human` when
+ * they stop at their gate for a person, which linkedRuns() reports as "failed" — so without this check a change
+ * request that sends a stage back to pending is immediately re-failed by the very run whose output is under review.
+ * A missing start time counts as preceding: never fail a stage on a run we cannot place in time.
+ */
+function runPrecedesArtifact(firstSeenAt: string | null, run: { startedAt: string | null } | undefined): boolean {
+  if (!run) return false;
+  if (!firstSeenAt) return false; // nothing written yet: the failure is real
+  return !run.startedAt || run.startedAt < firstSeenAt;
+}
+
+/** When the given plan version was first recorded, or null. */
+function planFirstSeen(db: Db, reqId: string, version: number | undefined): string | null {
+  if (version === undefined) return null;
+  const row = db
+    .prepare('SELECT first_seen_at FROM plan_version WHERE req_id = ? AND version = ?')
+    .get(reqId, version) as { first_seen_at: string } | undefined;
+  return row?.first_seen_at ?? null;
+}
+
 function catalogFor(root: string, reqId: string): CatalogEntry[] {
   if (!fs.existsSync(path.join(root, 'test-cases'))) return [];
   const { byId } = (loadCatalog as (r: string) => { byId: Map<string, CatalogEntry> })(root);
@@ -401,8 +423,15 @@ function applyRules(
       move('planning', 'completed', `Plan version ${plan.version} written (${plan.rel})`);
       move('plan_approval', 'waiting_approval', `Review plan version ${plan.version}`);
     } else if (running) move('planning', 'running', 'The planner is running');
-    else if (runs[0]?.status === 'failed')
-      move('planning', 'failed', runs[0].statusReason ?? 'The last /plan-requirement run failed');
+    else {
+      // The last run only says something about this stage if it started after the plan now on disk was written.
+      const stale = runPrecedesArtifact(planFirstSeen(db, reqId, plan?.version), runs[0]);
+      if (runs[0]?.status === 'failed' && !stale)
+        move('planning', 'failed', runs[0].statusReason ?? 'The last /plan-requirement run failed');
+      else if (stale && stage('planning').status === 'failed')
+        // Sent back by a change request, then failed by the run that wrote the plan under review. Undo that.
+        move('planning', 'pending', `Waiting for a new plan version: run /plan-requirement ${reqId} again`);
+    }
   }
 
   // --- the approved plan must stay as approved ---

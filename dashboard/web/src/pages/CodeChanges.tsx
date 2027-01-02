@@ -11,6 +11,7 @@ import type {
   CodeReviewStatus,
   QualityCheckStatus,
   QualityRunInfo,
+  RequirementAgentCommands,
   RequirementDetail,
   RequirementSummary,
   AutomationView,
@@ -681,6 +682,13 @@ function CasesSelectionCard({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Watch for an active agent run so the Start button can't fire a duplicate: the server refuses concurrent runs,
+  // but the button must show that state clearly instead of re-enabling as soon as the POST returns.
+  const agentCmds = useApi<RequirementAgentCommands>(`/api/requirements/${encodeURIComponent(reqId)}/agent-commands`);
+  useLiveReload(agentCmds.reload, 800);
+  const activeRun = agentCmds.data?.state.active ?? null;
+  const activeHere = activeRun && activeRun.reqId === reqId && activeRun.command === '/automate-requirement';
+  const activeElsewhere = activeRun && !activeHere;
 
   const statusOptions = ['Approved', 'Automated', 'Draft', 'Needs-update', 'Deprecated'];
   const criticalityOptions = ['Critical', 'Normal'];
@@ -716,6 +724,16 @@ function CasesSelectionCard({
   const start = () => {
     if (!selectedApproved.length) {
       setError('Select at least one Approved or Automated case to run the generator on.');
+      return;
+    }
+    if (activeHere) {
+      setError(
+        'An automation run for this requirement is already in progress. Wait for it to finish (or stop it above) before starting another.',
+      );
+      return;
+    }
+    if (activeElsewhere) {
+      setError(`Another agent run is active (${activeRun?.command} ${activeRun?.reqId}); one runs at a time.`);
       return;
     }
     const newRun = selectedApproved.length - selectedAutomated;
@@ -893,15 +911,43 @@ function CasesSelectionCard({
           <Button
             variant="primary"
             size="sm"
-            disabled={busy || !canStart || !canLock || selectedApproved.length === 0}
+            disabled={
+              busy || !canStart || !canLock || selectedApproved.length === 0 || !!activeHere || !!activeElsewhere
+            }
             onClick={start}
+            title={
+              activeHere
+                ? 'An automation run for this requirement is already in progress.'
+                : activeElsewhere
+                  ? `Another agent run is active (${activeRun?.command} ${activeRun?.reqId}); one runs at a time.`
+                  : undefined
+            }
           >
-            <Play className="h-4 w-4" aria-hidden />{' '}
-            {busy ? 'Starting…' : `Start automation for ${selectedApproved.length} case(s)`}
+            {activeHere ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <Play className="h-4 w-4" aria-hidden />
+            )}{' '}
+            {activeHere
+              ? 'Automation in progress · view above'
+              : busy
+                ? 'Starting…'
+                : `Start automation for ${selectedApproved.length} case(s)`}
           </Button>
           <a className="text-xs text-accent hover:underline" href={href('/requirements', { id: reqId, tab: 'cases' })}>
             Open Test Cases tab to approve more
           </a>
+          {activeHere && (
+            <p role="status" className="w-full text-xs text-accent">
+              Automation run {activeRun?.agentRunId} is running — watch its live progress in the Generator card above.
+              Start is disabled until it finishes.
+            </p>
+          )}
+          {activeElsewhere && (
+            <p role="status" className="w-full text-xs text-warning-ink">
+              Another agent run is active ({activeRun?.command} {activeRun?.reqId}); one runs at a time.
+            </p>
+          )}
           {error && (
             <p role="alert" className="w-full text-sm text-critical-ink">
               {error}

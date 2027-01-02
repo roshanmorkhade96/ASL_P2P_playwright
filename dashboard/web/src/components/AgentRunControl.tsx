@@ -8,6 +8,7 @@ import { useAgentRunsReload, useLifecycleReload } from '../lib/live';
 import { href } from '../lib/router';
 import { cn, formatDateTime, timeAgo } from '../lib/utils';
 import { AgentProposals } from './AgentProposals';
+import { RunProgress } from './RunProgress';
 import { Badge, Button, type BadgeTone } from './ui/primitives';
 
 const errText = (err: unknown) => (err instanceof ApiError ? err.message : String(err));
@@ -209,20 +210,31 @@ function parseNeedsItems(text: string | null): { title: string; body: string }[]
   return items;
 }
 
-/** Infer which lifecycle tab resolves a Needs-a-person item, so we can offer a direct link. */
+/**
+ * Infer which lifecycle tab resolves a Needs-a-person item, so we can offer a direct link. Word boundaries keep
+ * "planner" from being treated as "plan" (and similar mis-hits for "cases"/"review").
+ */
 function targetTab(title: string): { label: string; tab: string } | null {
   const t = title.toLowerCase();
-  if (/plan|replan/.test(t)) return { label: 'Open Test Plan tab', tab: 'plan' };
-  if (/case|approve|scope/.test(t)) return { label: 'Open Test Cases tab', tab: 'cases' };
-  if (/shared data|demo data|unattended/.test(t)) return { label: 'Open Overview tab', tab: 'overview' };
-  if (/review|locator|automation|proposal/.test(t)) return { label: 'Open Automation tab', tab: 'automation' };
+  if (/\b(plans?|replan|test plan)\b/.test(t)) return { label: 'Open Test Plan tab', tab: 'plan' };
+  if (/\b(cases?|approve|scope)\b/.test(t)) return { label: 'Open Test Cases tab', tab: 'cases' };
+  if (/\b(shared data|demo data|unattended)\b/.test(t)) return { label: 'Open Overview tab', tab: 'overview' };
+  if (/\b(locator|automation|proposal)\b/.test(t)) return { label: 'Open Automation tab', tab: 'automation' };
   return null;
+}
+
+/** The lifecycle tab the user is currently on, read from the URL hash (/#/requirements?id=…&tab=…). */
+function currentTabFromHash(): string | null {
+  if (typeof window === 'undefined') return null;
+  const m = /[#&?]tab=([^&]+)/.exec(window.location.hash);
+  return m ? decodeURIComponent(m[1]) : null;
 }
 
 function NeedsPerson({ run, onRerun, reqId }: { run: AgentRunInfo; onRerun?: () => void; reqId?: string }) {
   const needs = run.permissionDenials.filter((d) => d.needsPerson);
   const other = run.permissionDenials.filter((d) => !d.needsPerson);
   const items = parseNeedsItems(run.resultText);
+  const currentTab = currentTabFromHash();
   return (
     <div className="space-y-3 rounded-md border border-warning/40 bg-warning-tint/40 p-3 text-sm">
       <p className="flex items-center gap-2 font-semibold text-warning-ink">
@@ -252,13 +264,18 @@ function NeedsPerson({ run, onRerun, reqId }: { run: AgentRunInfo; onRerun?: () 
                     <p className="font-medium text-ink">{it.title}</p>
                     {it.body && <p className="mt-1 text-xs text-ink-2">{it.body}</p>}
                   </div>
-                  {link && reqId && (
+                  {link && reqId && link.tab !== currentTab && (
                     <a
                       className="shrink-0 text-xs text-accent hover:underline"
                       href={`#/requirements?id=${encodeURIComponent(reqId)}&tab=${link.tab}`}
                     >
                       → {link.label}
                     </a>
+                  )}
+                  {link && reqId && link.tab === currentTab && (
+                    <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-xs text-accent">
+                      Act on this tab ↓
+                    </span>
                   )}
                 </div>
               </li>
@@ -290,13 +307,22 @@ function NeedsPerson({ run, onRerun, reqId }: { run: AgentRunInfo; onRerun?: () 
 }
 
 // --- one run, in full ----------------------------------------------------------------------------------------------------
-export function AgentRunView({ run, onRerun }: { run: AgentRunInfo; onRerun?: () => void }) {
+export function AgentRunView({
+  run,
+  onRerun,
+  timeoutMinutes,
+}: {
+  run: AgentRunInfo;
+  onRerun?: () => void;
+  timeoutMinutes?: number;
+}) {
   const logRef = useRef<HTMLPreElement>(null);
   useEffect(() => {
     if (run.status === 'running' && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [run.log.length, run.status]);
   return (
     <div className="space-y-3 text-sm">
+      {run.status === 'running' && <RunProgress run={run} timeoutMinutes={timeoutMinutes} />}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
         <div>
           <dt className="text-ink-3">Started by</dt>
@@ -569,7 +595,7 @@ export function AgentCommandControl({ reqId, command }: { reqId: string; command
           {stopError}
         </p>
       )}
-      {mine && <AgentRunView run={mine} />}
+      {mine && <AgentRunView run={mine} timeoutMinutes={d.state.timeoutMinutes} />}
       {!mine && last && (
         <div className="space-y-2 border-t border-border pt-2">
           <div className="flex flex-wrap items-center gap-2 text-xs">

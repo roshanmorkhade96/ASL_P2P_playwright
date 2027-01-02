@@ -3,6 +3,9 @@
 // stage rule; the controls here only follow them.
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Bot,
   Check,
   CheckCircle2,
@@ -17,7 +20,7 @@ import {
   ThumbsUp,
   Undo2,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   AnalysisView,
   CaseReview,
@@ -52,8 +55,12 @@ import { useLifecycleReload, useLiveReload } from '../lib/live';
 import { cn, formatDateTime, timeAgo } from '../lib/utils';
 import { StageBadge } from '../components/StageBadge';
 import { DiffView } from '../components/DiffView';
-import { LockedNote, RequestChange } from './ChangeRequests';
+import { EditArtifactButton, LockedNote, RequestChange } from './ChangeRequests';
 import { AgentCommandControl } from '../components/AgentRunControl';
+import { ExportButtons } from '../components/ExportButtons';
+import { CasesToolbar, deriveFacets, EMPTY_FILTER } from '../components/CasesToolbar';
+import { filterCases, groupByArea, sortCases, type SortOrder } from '../lib/casesFilter';
+import { useCasesUrlState } from '../lib/useCasesUrlState';
 
 const errText = (err: unknown) => (err instanceof ApiError ? err.message : String(err));
 const textArea = 'w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-3';
@@ -164,6 +171,9 @@ export function AnalysisPanel({ detail, onDone }: { detail: RequirementDetail; o
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
+  const snapshot = useApi<{ path: string; content: string }>(
+    state.data?.snapshotExists ? `/api/repo/file?path=${encodeURIComponent(state.data.snapshotFile)}` : null,
+  );
 
   return (
     <AsyncView state={state}>
@@ -172,7 +182,18 @@ export function AnalysisPanel({ detail, onDone }: { detail: RequirementDetail; o
           <CardHeader
             title="Requirement analysis"
             subtitle="The Test Lead reads the extracted text (Overview → Document), adds clarifications for anything unclear, and approves it for planning. Nothing is added to the requirement that it does not say."
-            actions={<Freshness state={state} />}
+            actions={
+              <div className="flex items-center gap-2">
+                {snapshot.data?.content && (
+                  <ExportButtons
+                    content={snapshot.data.content}
+                    filename={`${detail.reqId}-analysis.md`}
+                    title={`Requirement analysis ${detail.reqId}`}
+                  />
+                )}
+                <Freshness state={state} />
+              </div>
+            }
           />
           <CardBody className="space-y-4">
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -392,21 +413,30 @@ export function PlanPanel({ detail, onDone }: { detail: RequirementDetail; onDon
                   title="Plan document"
                   subtitle="Exactly the file's content. Older versions are read-only."
                   actions={
-                    <Select
-                      aria-label="Plan version"
-                      value={version === null ? 'current' : String(version)}
-                      onChange={(e) => setVersion(e.target.value === 'current' ? null : Number(e.target.value))}
-                    >
-                      <option value="current">Current file (version {p.version})</option>
-                      {p.versions
-                        .filter((v) => v.version !== p.version)
-                        .map((v) => (
-                          <option key={v.version} value={v.version}>
-                            Version {v.version} · {formatDateTime(v.firstSeenAt)}
-                            {v.decisions.length ? ` · ${v.decisions.join(', ')}` : ''}
-                          </option>
-                        ))}
-                    </Select>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(version === null ? cur.data?.content : old.data?.content) && (
+                        <ExportButtons
+                          content={(version === null ? cur.data?.content : old.data?.content) ?? ''}
+                          filename={`${detail.reqId}-plan-v${version ?? p.version}.md`}
+                          title={`Test plan ${detail.reqId} (version ${version ?? p.version})`}
+                        />
+                      )}
+                      <Select
+                        aria-label="Plan version"
+                        value={version === null ? 'current' : String(version)}
+                        onChange={(e) => setVersion(e.target.value === 'current' ? null : Number(e.target.value))}
+                      >
+                        <option value="current">Current file (version {p.version})</option>
+                        {p.versions
+                          .filter((v) => v.version !== p.version)
+                          .map((v) => (
+                            <option key={v.version} value={v.version}>
+                              Version {v.version} · {formatDateTime(v.firstSeenAt)}
+                              {v.decisions.length ? ` · ${v.decisions.join(', ')}` : ''}
+                            </option>
+                          ))}
+                      </Select>
+                    </div>
                   }
                 />
                 <CardBody>
@@ -482,15 +512,26 @@ export function PlanPanel({ detail, onDone }: { detail: RequirementDetail; onDon
                       }
                     />
                     {cur.data && p.contentHash && p.version && detail.state === 'active' && (
-                      <RequestChange
-                        reqId={detail.reqId}
-                        kind="plan"
-                        artifactId={detail.reqId}
-                        version={p.version}
-                        contentHash={p.contentHash}
-                        content={cur.data.content}
-                        onDone={onDone}
-                      />
+                      <div className="flex flex-wrap gap-2">
+                        <EditArtifactButton
+                          reqId={detail.reqId}
+                          kind="plan"
+                          artifactId={detail.reqId}
+                          version={p.version}
+                          contentHash={p.contentHash}
+                          content={cur.data.content}
+                          onDone={onDone}
+                        />
+                        <RequestChange
+                          reqId={detail.reqId}
+                          kind="plan"
+                          artifactId={detail.reqId}
+                          version={p.version}
+                          contentHash={p.contentHash}
+                          content={cur.data.content}
+                          onDone={onDone}
+                        />
+                      </div>
                     )}
                   </CardBody>
                 </Card>
@@ -516,18 +557,27 @@ function CaseRow({
   active,
   selected,
   onSelect,
+  hidden,
 }: {
   c: CaseReview;
   reqId: string;
   active: boolean;
   selected: boolean;
   onSelect: (v: boolean) => void;
+  hidden?: Set<string>;
 }) {
   const [open, setOpen] = useState(false);
   const versions = useApi<CaseVersionText[]>(open ? `/api/requirements/${reqId}/cases/${c.id}/versions` : null);
+  const visibleCount =
+    3 +
+    (hidden?.has('status') ? 0 : 1) +
+    (hidden?.has('priority') ? 0 : 1) +
+    (hidden?.has('criticality') ? 0 : 1) +
+    (hidden?.has('version') ? 0 : 1) +
+    (hidden?.has('lastDecision') ? 0 : 1);
   return (
     <>
-      <tr className={cn(selected && 'bg-accent/5')}>
+      <tr data-case-id={c.id} className={cn(selected && 'bg-accent/5')}>
         <Td>
           <input
             type="checkbox"
@@ -547,35 +597,41 @@ function CaseRow({
           </button>
         </Td>
         <Td>{c.title}</Td>
-        <Td>
-          <CaseStatusBadge status={c.status} />
-          {c.settled && c.status !== 'Deprecated' && (
-            <Lock className="ml-1 inline h-3.5 w-3.5 text-ink-3" aria-label="Locked (approved)" />
-          )}
-          {c.changedAfterApproval && (
-            <Badge tone="critical" className="ml-1">
-              <AlertTriangle className="h-3 w-3" aria-hidden /> Changed after approval
-            </Badge>
-          )}
-        </Td>
-        <Td>{c.priority ?? '—'}</Td>
-        <Td>{c.criticality === 'Critical' ? <Badge tone="serious">Critical</Badge> : (c.criticality ?? 'Normal')}</Td>
-        <Td>v{c.version}</Td>
-        <Td className="text-xs">
-          {c.lastDecision ? (
-            <>
-              {DECISION[c.lastDecision.decision as ReviewDecisionKind]?.label ?? c.lastDecision.decision} by{' '}
-              {c.lastDecision.by}
-              <span className="block text-ink-3">{timeAgo(c.lastDecision.at)}</span>
-            </>
-          ) : (
-            '—'
-          )}
-        </Td>
+        {!hidden?.has('status') && (
+          <Td>
+            <CaseStatusBadge status={c.status} />
+            {c.settled && c.status !== 'Deprecated' && (
+              <Lock className="ml-1 inline h-3.5 w-3.5 text-ink-3" aria-label="Locked (approved)" />
+            )}
+            {c.changedAfterApproval && (
+              <Badge tone="critical" className="ml-1">
+                <AlertTriangle className="h-3 w-3" aria-hidden /> Changed after approval
+              </Badge>
+            )}
+          </Td>
+        )}
+        {!hidden?.has('priority') && <Td>{c.priority ?? '—'}</Td>}
+        {!hidden?.has('criticality') && (
+          <Td>{c.criticality === 'Critical' ? <Badge tone="serious">Critical</Badge> : (c.criticality ?? 'Normal')}</Td>
+        )}
+        {!hidden?.has('version') && <Td>v{c.version}</Td>}
+        {!hidden?.has('lastDecision') && (
+          <Td className="text-xs">
+            {c.lastDecision ? (
+              <>
+                {DECISION[c.lastDecision.decision as ReviewDecisionKind]?.label ?? c.lastDecision.decision} by{' '}
+                {c.lastDecision.by}
+                <span className="block text-ink-3">{timeAgo(c.lastDecision.at)}</span>
+              </>
+            ) : (
+              '—'
+            )}
+          </Td>
+        )}
       </tr>
       {open && (
         <tr>
-          <td colSpan={8} className="border-b border-border bg-surface-2 px-3 py-2">
+          <td colSpan={visibleCount} className="border-b border-border bg-surface-2 px-3 py-2">
             <p className="mb-1 text-xs text-ink-2">{c.file}</p>
             <pre className="max-h-80 overflow-auto text-sm whitespace-pre-wrap">{c.content}</pre>
             {c.lastDecision?.comment && (
@@ -756,26 +812,209 @@ function ScopeLockCard({
   );
 }
 
+function SortableTh({
+  col,
+  label,
+  sort,
+  onChange,
+}: {
+  col: SortOrder['col'];
+  label: string;
+  sort: SortOrder;
+  onChange: (s: SortOrder) => void;
+}) {
+  const active = sort.col === col;
+  const Icon = !active ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
+  return (
+    <Th>
+      <button
+        type="button"
+        className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-ink-2 hover:text-ink"
+        onClick={() => onChange({ col, dir: active && sort.dir === 'asc' ? 'desc' : 'asc' })}
+      >
+        {label}
+        <Icon className={cn('h-3 w-3', active ? 'text-accent' : 'text-ink-3')} aria-hidden />
+      </button>
+    </Th>
+  );
+}
+
+function CaseTableHeader({
+  sort,
+  setSort,
+  hidden,
+  allChecked,
+  someChecked,
+  onToggleAll,
+}: {
+  sort: SortOrder;
+  setSort: (s: SortOrder) => void;
+  hidden: Set<string>;
+  allChecked: boolean;
+  someChecked: boolean;
+  onToggleAll: (v: boolean) => void;
+}) {
+  const allRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (allRef.current) allRef.current.indeterminate = someChecked && !allChecked;
+  }, [someChecked, allChecked]);
+  return (
+    <thead>
+      <tr>
+        <Th>
+          <input
+            ref={allRef}
+            type="checkbox"
+            aria-label="Select all visible cases"
+            checked={allChecked}
+            onChange={(e) => onToggleAll(e.target.checked)}
+          />
+        </Th>
+        <SortableTh col="id" label="ID" sort={sort} onChange={setSort} />
+        <SortableTh col="title" label="Title" sort={sort} onChange={setSort} />
+        {!hidden.has('status') && <SortableTh col="status" label="Status" sort={sort} onChange={setSort} />}
+        {!hidden.has('priority') && <SortableTh col="priority" label="Priority" sort={sort} onChange={setSort} />}
+        {!hidden.has('criticality') && (
+          <SortableTh col="criticality" label="Criticality" sort={sort} onChange={setSort} />
+        )}
+        {!hidden.has('version') && <SortableTh col="version" label="Version" sort={sort} onChange={setSort} />}
+        {!hidden.has('lastDecision') && (
+          <SortableTh col="lastDecision" label="Last decision" sort={sort} onChange={setSort} />
+        )}
+      </tr>
+    </thead>
+  );
+}
+
+function AreaSection({
+  area,
+  cases,
+  selected,
+  setSelected,
+  reqId,
+  active,
+  hidden,
+}: {
+  area: string;
+  cases: CaseReview[];
+  selected: Set<string>;
+  setSelected: (s: Set<string>) => void;
+  reqId: string;
+  active: boolean;
+  hidden: Set<string>;
+}) {
+  const [open, setOpen] = useState(true);
+  const areaSelected = cases.filter((c) => selected.has(c.id)).length;
+  const allSelected = cases.length > 0 && areaSelected === cases.length;
+  const toggleArea = () => {
+    const next = new Set(selected);
+    if (allSelected) cases.forEach((c) => next.delete(c.id));
+    else cases.forEach((c) => next.add(c.id));
+    setSelected(next);
+  };
+  return (
+    <div className="rounded-md border border-border">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface-2 px-3 py-2 text-sm">
+        <button
+          type="button"
+          className="inline-flex cursor-pointer items-center gap-1 font-semibold text-ink hover:text-accent"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+        >
+          {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          {area}
+          <span className="ml-1 text-xs font-normal text-ink-2">
+            ({cases.length} case{cases.length === 1 ? '' : 's'}
+            {areaSelected > 0 ? `, ${areaSelected} selected` : ''})
+          </span>
+        </button>
+        <Button size="sm" variant="ghost" className="ml-auto" onClick={toggleArea}>
+          {allSelected ? 'Unselect' : 'Select'} all in {area}
+        </Button>
+      </div>
+      {open && (
+        <Table>
+          <tbody>
+            {cases.map((c) => (
+              <CaseRow
+                key={c.id}
+                c={c}
+                reqId={reqId}
+                active={active}
+                selected={selected.has(c.id)}
+                hidden={hidden}
+                onSelect={(on) => {
+                  const next = new Set(selected);
+                  if (on) next.add(c.id);
+                  else next.delete(c.id);
+                  setSelected(next);
+                }}
+              />
+            ))}
+          </tbody>
+        </Table>
+      )}
+    </div>
+  );
+}
+
 export function CasesPanel({ detail, onDone }: { detail: RequirementDetail; onDone: () => void }) {
-  const { can } = useAuth();
+  const { auth, can } = useAuth();
+  const myDisplayName = auth?.user?.displayName ?? null;
   const state = useApi<CasesView>(`/api/requirements/${detail.reqId}/cases`);
   useLive(state.reload, detail.reqId);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const { filter, setFilter, sort, setSort } = useCasesUrlState();
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
   const gen = detail.stages.find((s) => s.key === 'case_generation');
   const planApproved = detail.stages.find((s) => s.key === 'plan_approval')?.status === 'completed';
 
   return (
     <AsyncView state={state}>
       {(v) => {
+        const facets = deriveFacets(v.cases);
+        const visible = sortCases(filterCases(v.cases, filter, myDisplayName), sort);
         const chosen = v.cases.filter((c) => selected.has(c.id));
-        const all = v.cases.length > 0 && chosen.length === v.cases.length;
+        const visibleSelectedCount = visible.filter((c) => selected.has(c.id)).length;
+        const allVisibleChecked = visible.length > 0 && visibleSelectedCount === visible.length;
+        const someVisibleChecked = visibleSelectedCount > 0;
+        const toggleAllVisible = (on: boolean) => {
+          const next = new Set(selected);
+          if (on) visible.forEach((c) => next.add(c.id));
+          else visible.forEach((c) => next.delete(c.id));
+          setSelected(next);
+        };
+        const groups = groupByArea(visible);
         return (
-          <div className="space-y-4">
+          <div className={cn('space-y-4', chosen.length > 0 && 'pb-56')}>
             <Card>
               <CardHeader
                 title="Test cases"
                 subtitle={`Written by the Test Case Writer agent with ${v.command} from the approved plan. Approve or reject one by one or in bulk; approved cases are locked.`}
-                actions={<Freshness state={state} />}
+                actions={
+                  <div className="flex items-center gap-2">
+                    {v.cases.length > 0 && (
+                      <ExportButtons
+                        content={v.cases.map((c) => c.content).join('\n\n---\n\n')}
+                        filename={`${detail.reqId}-cases.md`}
+                        title={`Test cases for ${detail.reqId}`}
+                      />
+                    )}
+                    <Freshness state={state} />
+                  </div>
+                }
               />
               <CardBody className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -832,80 +1071,131 @@ export function CasesPanel({ detail, onDone }: { detail: RequirementDetail; onDo
               <Card>
                 <CardHeader
                   title="Review cases"
-                  subtitle="Select cases, then decide for all of them at once. Open a case to read it."
+                  subtitle="Narrow the list with search, chips or a preset; sort by clicking a column; group by area to act on a whole pack. Open a case to read it."
                 />
                 <CardBody className="space-y-3">
-                  <Table>
-                    <thead>
-                      <tr>
-                        <Th>
-                          <input
-                            type="checkbox"
-                            aria-label="Select all cases"
-                            checked={all}
-                            onChange={(e) => setSelected(new Set(e.target.checked ? v.cases.map((c) => c.id) : []))}
-                          />
-                        </Th>
-                        <Th>ID</Th>
-                        <Th>Title</Th>
-                        <Th>Status</Th>
-                        <Th>Priority</Th>
-                        <Th>Criticality</Th>
-                        <Th>Version</Th>
-                        <Th>Last decision</Th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {v.cases.map((c) => (
-                        <CaseRow
-                          key={c.id}
-                          c={c}
+                  <CasesToolbar
+                    filter={filter}
+                    facets={facets}
+                    totalCount={v.cases.length}
+                    visibleCount={visible.length}
+                    selectedCount={chosen.length}
+                    searchRef={searchRef}
+                    onChange={setFilter}
+                    onClear={() => setFilter(EMPTY_FILTER)}
+                  />
+                  {visible.length === 0 ? (
+                    <div className="rounded-md border border-dashed border-border p-6 text-center text-sm text-ink-2">
+                      No cases match the current filter.
+                      <Button size="sm" variant="ghost" className="ml-2" onClick={() => setFilter(EMPTY_FILTER)}>
+                        Clear filters
+                      </Button>
+                    </div>
+                  ) : filter.groupByArea ? (
+                    <div className="space-y-3">
+                      {groups.map((g) => (
+                        <AreaSection
+                          key={g.area}
+                          area={g.area}
+                          cases={g.cases}
+                          selected={selected}
+                          setSelected={setSelected}
                           reqId={detail.reqId}
                           active={detail.state === 'active'}
-                          selected={selected.has(c.id)}
-                          onSelect={(on) => {
-                            const next = new Set(selected);
-                            if (on) next.add(c.id);
-                            else next.delete(c.id);
-                            setSelected(next);
-                          }}
+                          hidden={filter.hiddenColumns}
                         />
                       ))}
-                    </tbody>
-                  </Table>
-                  <div className="rounded-md border border-border p-3">
-                    <p className="mb-2 text-sm">
-                      {chosen.length
-                        ? `${chosen.length} selected: ${chosen.map((c) => c.id).join(', ')}`
-                        : 'Select cases to review.'}
-                    </p>
-                    {chosen.length > 0 && (
-                      <DecisionForm
-                        subject={`${chosen.length} case${chosen.length === 1 ? '' : 's'}`}
-                        canDecide={can('case.decide') && detail.state === 'active'}
-                        canComment={can('review.comment')}
-                        waiting={v.stageStatus === 'waiting_approval'}
-                        onSubmit={(decision, comment) =>
-                          apiPost(`/api/requirements/${detail.reqId}/cases/decision`, {
-                            decision,
-                            comment,
-                            cases: Object.fromEntries(chosen.map((c) => [c.id, c.contentHash])),
-                          }).then(() => {
-                            setSelected(new Set());
-                            state.reload();
-                            onDone();
-                          })
-                        }
+                    </div>
+                  ) : (
+                    <Table>
+                      <CaseTableHeader
+                        sort={sort}
+                        setSort={setSort}
+                        hidden={filter.hiddenColumns}
+                        allChecked={allVisibleChecked}
+                        someChecked={someVisibleChecked}
+                        onToggleAll={toggleAllVisible}
                       />
-                    )}
-                    <p className="mt-2 text-xs text-ink-3">
-                      Approve sets Status: Approved and your name and date in the case file. Reject sets Status:
-                      Deprecated. Request changes keeps the case and adds your note to the plan's review history for{' '}
-                      {v.command}.
-                    </p>
+                      <tbody>
+                        {visible.map((c) => (
+                          <CaseRow
+                            key={c.id}
+                            c={c}
+                            reqId={detail.reqId}
+                            active={detail.state === 'active'}
+                            selected={selected.has(c.id)}
+                            hidden={filter.hiddenColumns}
+                            onSelect={(on) => {
+                              const next = new Set(selected);
+                              if (on) next.add(c.id);
+                              else next.delete(c.id);
+                              setSelected(next);
+                            }}
+                          />
+                        ))}
+                      </tbody>
+                    </Table>
+                  )}
+                  <div className="rounded-md border border-border p-3 text-sm text-ink-2">
+                    {chosen.length === 0
+                      ? 'Select cases to review. The action bar appears at the bottom of the window once anything is selected.'
+                      : `${chosen.length} case${chosen.length === 1 ? '' : 's'} selected. Use the action bar at the bottom of the window to decide.`}
+                    <span className="ml-2 text-xs text-ink-3">
+                      Keys: <kbd className="rounded bg-surface px-1">/</kbd> focus search ·{' '}
+                      <kbd className="rounded bg-surface px-1">Tab</kbd> +{' '}
+                      <kbd className="rounded bg-surface px-1">Space</kbd> move &amp; toggle a row
+                    </span>
                   </div>
                 </CardBody>
               </Card>
+            )}
+            {v.cases.length > 0 && chosen.length > 0 && (
+              <div
+                role="region"
+                aria-label="Bulk case decision"
+                className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface shadow-[0_-4px_12px_rgba(16,24,40,0.08)]"
+              >
+                <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-medium">
+                      {chosen.length} selected
+                      <span className="ml-1 text-ink-2">
+                        ·{' '}
+                        {chosen
+                          .slice(0, 5)
+                          .map((c) => c.id)
+                          .join(', ')}
+                        {chosen.length > 5 ? ` and ${chosen.length - 5} more` : ''}
+                      </span>
+                    </p>
+                    <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+                      Clear selection
+                    </Button>
+                  </div>
+                  <DecisionForm
+                    subject={`${chosen.length} case${chosen.length === 1 ? '' : 's'}`}
+                    canDecide={can('case.decide') && detail.state === 'active'}
+                    canComment={can('review.comment')}
+                    waiting={v.stageStatus === 'waiting_approval'}
+                    onSubmit={(decision, comment) =>
+                      apiPost(`/api/requirements/${detail.reqId}/cases/decision`, {
+                        decision,
+                        comment,
+                        cases: Object.fromEntries(chosen.map((c) => [c.id, c.contentHash])),
+                      }).then(() => {
+                        setSelected(new Set());
+                        state.reload();
+                        onDone();
+                      })
+                    }
+                  />
+                  <p className="text-xs text-ink-3">
+                    Approve sets Status: Approved and your name and date in the case file. Reject sets Status:
+                    Deprecated. Request changes keeps the case and adds your note to the plan's review history for{' '}
+                    {v.command}.
+                  </p>
+                </div>
+              </div>
             )}
             <Card>
               <CardHeader title="Decisions" />

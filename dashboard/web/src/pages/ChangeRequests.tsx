@@ -1,7 +1,7 @@
 // v2 Phase 3: change requests. An approved plan or case is locked; anyone with change.request asks for a change with a
 // reason (and, if they like, the new text); a Test Lead approves or rejects it. Approving writes a new version that
 // goes through approval again; the old version stays readable. The server enforces every rule shown here.
-import { GitPullRequestArrow, Lock, ThumbsDown, ThumbsUp, Undo2 } from 'lucide-react';
+import { GitPullRequestArrow, Lock, Pencil, ThumbsDown, ThumbsUp, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import type { ChangeRequestInfo, ChangeRequestsView, ChangeRequestStatus, RequirementDetail } from '@shared/types';
 import { DiffView } from '../components/DiffView';
@@ -24,6 +24,53 @@ const STATUS: Record<ChangeRequestStatus, { tone: BadgeTone; label: string }> = 
 
 const ROLE: Record<string, string> = { test_lead: 'Test Lead', senior_qa: 'Senior QA', tester: 'Tester' };
 
+/**
+ * Edit entry point for the Plan or a Case. Routes through RequestChange so the audit trail, lock-after-approval
+ * rule and "writes a new version that needs approval again" flow all stay exactly as they are. The button is only
+ * shown to users who may raise a change request.
+ */
+export function EditArtifactButton({
+  reqId,
+  kind,
+  artifactId,
+  version,
+  contentHash,
+  content,
+  onDone,
+}: {
+  reqId: string;
+  kind: 'plan' | 'case';
+  artifactId: string;
+  version: number;
+  contentHash: string;
+  content: string;
+  onDone?: () => void;
+}) {
+  const { can } = useAuth();
+  const [editing, setEditing] = useState(false);
+  if (!can('change.request')) return null;
+  if (!editing) {
+    return (
+      <Button size="sm" onClick={() => setEditing(true)}>
+        <Pencil className="h-4 w-4" aria-hidden /> Edit
+      </Button>
+    );
+  }
+  return (
+    <RequestChange
+      reqId={reqId}
+      kind={kind}
+      artifactId={artifactId}
+      version={version}
+      contentHash={contentHash}
+      content={content}
+      onDone={onDone}
+      openAsEditor
+      onClose={() => setEditing(false)}
+    />
+  );
+}
+
 /** "Locked" marker for an approved plan or case. */
 export function LockedNote({ what }: { what: string }) {
   return (
@@ -42,6 +89,8 @@ export function RequestChange({
   contentHash,
   content,
   onDone,
+  openAsEditor,
+  onClose,
 }: {
   reqId: string;
   kind: 'plan' | 'case';
@@ -51,17 +100,31 @@ export function RequestChange({
   /** The current text without Status / Approved (what the proposal replaces). */
   content: string;
   onDone?: () => void;
+  /** When set, the form opens at mount with "Propose the new text" checked. */
+  openAsEditor?: boolean;
+  /** Called when the user closes the form (Cancel or Send). */
+  onClose?: () => void;
 }) {
   const { can } = useAuth();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!openAsEditor);
   const [reason, setReason] = useState('');
-  const [propose, setPropose] = useState(false);
+  const [propose, setPropose] = useState(!!openAsEditor);
+  // Track the content the editor was seeded from, so a new `content` reseeds `proposed` without an effect.
+  const [seed, setSeed] = useState(content);
   const [proposed, setProposed] = useState(content);
+  if (openAsEditor && content !== seed) {
+    setSeed(content);
+    setProposed(content);
+  }
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<number | null>(null);
   if (!can('change.request')) return null;
   const subject = kind === 'plan' ? `the plan (version ${version})` : `${artifactId} (version ${version})`;
+  const close = () => {
+    setOpen(false);
+    onClose?.();
+  };
   if (!open)
     return (
       <div className="flex flex-wrap items-center gap-2">
@@ -93,6 +156,7 @@ export function RequestChange({
             setReason('');
             setPropose(false);
             onDone?.();
+            onClose?.();
           })
           .catch((err: unknown) => setError(errText(err)))
           .finally(() => setBusy(false));
@@ -138,7 +202,7 @@ export function RequestChange({
         <Button type="submit" variant="primary" disabled={busy}>
           {busy ? 'Sending…' : 'Send request'}
         </Button>
-        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+        <Button type="button" variant="ghost" onClick={close}>
           Cancel
         </Button>
       </div>
