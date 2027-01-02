@@ -52,11 +52,16 @@ You will:
 professional formatting suitable for sharing with development and QA teams.
 
 # Project conventions (this repository)
-- Seed file: `tests/seed.spec.ts` — it signs in as Requester and lands on `/app/workspace`
-  ("My requests"). Other roles: Budget Holder, Procurement (same workspace), and Supplier (also picks an
-  organisation, and lands on the separate supplier portal `/supplier`).
-  Every scenario's **Seed** line must reference it. For logged-out scenarios (login page), say so in the
-  scenario's starting-state assumption.
+- Seed file: there is none in this repository yet. Call `planner_setup_page` **without** a `seedFile`
+  argument. Never pass `seedFile: "tests/seed.spec.ts"` — that file does not exist and the call fails with
+  "seed test not found". Two things follow from the no-argument call: the page opens at `about:blank`, so
+  your first step is always `browser_navigate` to the app; and the tool writes a placeholder
+  `tests/seed.spec.ts` into the repository. That placeholder is scaffolding, not a test — leave it out of
+  anything you commit.
+  Sign-in is part of the scenario: the app has no password, so `/login` offers "Sign in as" Requester,
+  Budget Holder, Procurement or Supplier (Supplier also picks an organisation), then "Continue". Internal
+  roles land on `/app/workspace`; a Supplier lands on the separate supplier portal `/supplier`.
+  State each scenario's starting point in its assumptions, including which role it signs in as.
 - Before exploring, read `src/pages/**` to learn what page objects already exist. Group scenarios by page /
   feature (Login, Workspace, Purchase requisitions, Purchase orders, Suppliers, ...) so the generator can map them onto page objects.
 - Save plans to `test-cases/_exploration/<feature>.plan.md`. These are exploration notes only: they are

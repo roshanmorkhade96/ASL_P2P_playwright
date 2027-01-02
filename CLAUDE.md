@@ -13,16 +13,23 @@ in `sessionStorage`, so there is no saved login between tests. The app runs on *
 everyone sees, so say so in the case and never assume fixed counts.
 
 ## Layout
-- `src/pages/` — page objects (extend `BasePage`); shared widgets in `src/pages/components/` (`AppShellComponent`:
-  side navigation, search, Sign out).
-- `src/fixtures/index.ts` — extends `test` with one fixture per page object, plus `loggedIn` and the `user`
-  option (`test.use({ user: users.procurement })`). `loggedIn` signs in an internal role through the login form
-  and returns the workspace page; `supplierLoggedIn` (option `supplier`) signs in a supplier and returns the
-  supplier portal page. It builds on `src/fixtures/runtime-info.ts`, an automatic worker fixture that writes the
-  actual browser, versions and app release to `allure-results/qa-runtime.*.json` for the dashboard (never fails a test).
+- **This is a clean baseline.** The framework architecture and the dashboard are in place; the P2P page objects,
+  fixtures, specs and test cases were removed so a new requirement starts from scratch. Read the files before
+  relying on any page object or fixture name — most of what older examples mention no longer exists.
+- `src/pages/` — page objects (extend `BasePage`); shared widgets go in `src/pages/components/`. Only
+  `BasePage.ts` exists today: it provides `step()` and `expectLoaded()` for the page objects you add.
+- `src/fixtures/index.ts` — the `@fixtures` contract: specs import `test` and `expect` from here, never from
+  `@playwright/test`. It currently exports them straight from `src/fixtures/runtime-info.ts`, an automatic worker
+  fixture that writes the actual browser, versions and app release to `allure-results/qa-runtime.*.json` for the
+  dashboard (never fails a test). Add one fixture per page object as you write them — the file documents the
+  `base.extend` pattern to follow.
 - `src/utils/` — shared helpers (e.g. `parseMoney` for "€29,700.00").
-- `src/data/` — roles (`users`), suppliers, requisition data.
-- `tests/` — specs grouped by feature; `tests/seed.spec.ts` is the agents' starting state (Requester, workspace).
+- `src/data/` — roles (`users`), suppliers, requisition data. Kept from the previous suite and reusable.
+- `tests/` — specs grouped by feature. Empty: there are no specs and no seed spec yet. Call the planner and
+  generator `*_setup_page` tools **without** a `seedFile` argument; naming `tests/seed.spec.ts` fails with
+  "seed test not found". With no argument the page opens at `about:blank` (navigate to the app yourself) and
+  the tool writes a placeholder `tests/seed.spec.ts` that imports from `@playwright/test`: it is scaffolding,
+  not a test, and must not be committed.
 - `test-cases/` — **source of truth**: plain-English test cases with ID + status (Draft / Approved / Automated /
   Needs-update / Deprecated). Format in `test-cases/README.md`. Exploration notes in `test-cases/_exploration/`.
 - `requirements/` — requirement snapshots (docs, Jira issues) the cases were written from.
@@ -47,7 +54,8 @@ everyone sees, so say so in the case and never assume fixed counts.
   `getByRole('navigation')`) when a name repeats.
 - Page objects expose actions; specs own assertions. `expectLoaded()` (URL check) is the only built-in assertion.
 - No `waitForTimeout`, no `networkidle`. Rely on web-first assertions and auto-waiting.
-- Each test is independent: start from `loggedIn` or `loginPage.goto()`. Don't rely on another test's data.
+- Each test is independent: sign in from its own starting point (the app keeps the role in `sessionStorage`, so
+  there is no saved login to reuse). Don't rely on another test's data.
 - Wrap each new page-object action method in `this.step('<human label>', async () => { … })` (from
   `BasePage`), and each flow method in `step(...)` from `@utils/step`. The wrapper writes one console
   line + one line in `logs/<session>-pid<pid>.log` and shows the step in Allure with its duration.

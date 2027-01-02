@@ -15,17 +15,21 @@ npm run test:chromium         # runs the seed test
 
 ## Layout
 
+This is a clean baseline: the framework architecture and the QA Command Center are in place, and the
+application-specific page objects, fixtures, specs and test cases have been removed so a new requirement can
+start from scratch.
+
 ```
 src/
-  pages/            BasePage, LoginPage, WorkspacePage, SupplierPortalPage (+ components/AppShellComponent)
-  fixtures/         test.extend(...) — page objects as fixtures, `loggedIn`, and the `user` (role) option
+  pages/            BasePage (the class your page objects extend); components/ for shared widgets
+  fixtures/         index.ts — the @fixtures contract, over the runtime-info worker fixture
   data/users.ts     the four roles: Requester, Budget Holder, Procurement, Supplier (+ organisation)
-  utils/            parseMoney ("€29,700.00" -> 29700)
-tests/
-  seed.spec.ts      starting state for the agents: Requester on the workspace
+  utils/            parseMoney ("€29,700.00" -> 29700), dates, titles, step, logger
+tests/              specs, grouped by feature (empty until the first one is written)
 test-cases/         plain-English cases (source of truth), see test-cases/README.md
 requirements/       requirement snapshots the cases were written from
 .claude/            agents, commands, approval hooks, workflow
+dashboard/          QA Command Center (own package.json — see dashboard/README.md)
 scripts/            cases:check, traceability report, run-by-priority, Jira scripts
 ```
 
@@ -38,16 +42,16 @@ There are no passwords: the login page has **Sign in as** (a role) and **Continu
 import { test, expect } from '@fixtures';
 import { users } from '@data/users';
 
-test.use({ user: users.budgetHolder });
-
-test('AUTH-02 budget holder lands on my tasks', async ({ loggedIn }) => {
-  await expect(loggedIn.heading).toHaveText('My tasks');
+test('AUTH-02 budget holder lands on my tasks', async ({ page }) => {
+  await page.goto('/login');
+  // ... sign in as users.budgetHolder through a LoginPage fixture you add
 });
 ```
 
-`loggedIn` signs in as `user` (Requester by default) and returns the workspace page. Suppliers land on a
-separate supplier portal: use `supplierLoggedIn` (organisation set by the `supplier` option, default AerLynx Cargo
-Systems), which returns the supplier portal page.
+Specs import `test` and `expect` from `@fixtures`, never from `@playwright/test`. No page-object fixtures exist
+yet: add each page object under `src/pages/` extending `BasePage`, then register it in `src/fixtures/index.ts`,
+which documents the `base.extend` pattern. The app keeps the signed-in role in `sessionStorage`, so there is no
+saved login between tests — every test signs in through the form (two steps, no password).
 
 ## Test cases first
 

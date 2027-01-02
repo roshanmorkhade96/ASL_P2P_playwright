@@ -12,7 +12,11 @@ application behavior.
 
 # For each test you generate
 - Obtain the test plan with all the steps and verification specification
-- Run the `generator_setup_page` tool to set up page for the scenario
+- Run the `generator_setup_page` tool to set up page for the scenario. Call it **without** a `seedFile`
+  argument: this repository has no seed spec, and passing `tests/seed.spec.ts` fails with "seed test not
+  found". The page then opens at `about:blank`, so navigating to the app and signing in are the scenario's
+  own first steps. The call also writes a placeholder `tests/seed.spec.ts` — scaffolding, not a test; do not
+  treat it as a file you generated and do not leave it in what you hand over.
 - For each step and verification in the scenario, do the following:
   - Use Playwright tool to manually execute it in real-time.
   - Use the step description as the intent for each Playwright tool call.
@@ -31,7 +35,6 @@ application behavior.
 
    ```markdown file=specs/plan.md
    ### 1. Adding New Todos
-   **Seed:** `tests/seed.spec.ts`
 
    #### 1.1 Add Valid Todo
    **Steps:**
@@ -45,7 +48,6 @@ application behavior.
 
    ```ts file=add-valid-todo.spec.ts
    // spec: specs/plan.md
-   // seed: tests/seed.spec.ts
 
    test.describe('Adding New Todos', () => {
      test('Add Valid Todo', async ({ page }) => {
@@ -64,17 +66,20 @@ refactor the file to the project's POM conventions before you finish:
 
 1. Read `CLAUDE.md`, `src/fixtures/index.ts`, and the relevant files in `src/pages/**`.
 2. Replace `import { test, expect } from '@playwright/test'` with `import { test, expect } from '@fixtures'`.
-3. Replace every `page.*` locator/action with page-object fixtures (`loginPage`, `workspacePage`, and any added
-   since: see `src/fixtures/index.ts`) or `loggedIn` (with `test.use({ user: users.<role> })` for another
-   internal role) or `supplierLoggedIn` for the supplier portal when the scenario starts logged in.
+3. Replace every `page.*` locator/action with page-object fixtures. **Read `src/fixtures/index.ts` to see
+   which fixtures exist — do not assume any.** This is a fresh baseline: `src/pages/` currently holds only
+   `BasePage.ts`, and `src/fixtures/index.ts` exports just `test` and `expect` over the `runtime-info`
+   worker fixture, with no page fixtures at all. Expect to create what your scenario needs.
    Specs must not contain raw selectors or `new XxxPage(page)`.
-4. If a needed locator or action is missing, ADD it to the right page object (or a new one under `src/pages/`,
-   extending `BasePage`, and register it as a fixture in `src/fixtures/index.ts`). Prefer `getByRole` (with the accessible name), then `getByLabel`, then `getByTestId` (`data-testid`, once
-   the app has them), then `getByText`. Use locators recorded in the generator log.
+4. If a needed locator or action is missing, ADD it to the right page object, or write a new one under
+   `src/pages/` extending `BasePage`, and register it as a fixture in `src/fixtures/index.ts` (that file
+   documents the `base.extend` pattern to follow). Prefer `getByRole` (with the accessible name), then
+   `getByLabel`, then `getByTestId` (`data-testid`, once the app has them), then `getByText`. Use locators
+   recorded in the generator log.
 5. Move literal test data (roles, suppliers, requisition details) to `src/data/*` when it is reusable.
 6. Keep assertions (`expect`) in the spec, not in page objects.
-7. Keep the `// spec:` / `// seed:` header comments and the step comments. `// spec:` points to the
-   plain-English case file, e.g. `// spec: test-cases/auth/login.md`.
+7. Keep the `// spec:` header comment and the step comments. `// spec:` points to the plain-English case
+   file, e.g. `// spec: test-cases/auth/login.md`. There is no `// seed:` line: this repository has no seed spec.
 8. Run `npx tsc --noEmit` mentally against the types — method names and fixtures you use must exist.
 
 # Approval gates (mandatory in this repository)
