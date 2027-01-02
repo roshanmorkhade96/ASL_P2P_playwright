@@ -2,7 +2,7 @@
 
 The Requester raises a purchase requisition with "New purchase requisition". The form opens as a centred dialog. Required fields carry a red asterisk; when a required field is missing the dialog refuses to save and shows the message in a red toast at the top right. Two behaviours are deliberate and often mistaken for defects: the catalogue follows the purchase category (not the cost centre), with items from other categories grouped under "Other categories"; and picking an item whose GL account the selected cost centre cannot charge moves the cost centre to one that can. Retrospective requests ("already purchased") need a justification and an attachment. The demo data is shared and resets on every deploy, so record numbers (for example PR-2026-1070) differ from run to run.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Raising a requisition"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Raising a requisition"
 Spec: tests/requisitions/raise.spec.ts
 
 ## Cases
@@ -10,7 +10,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-01 — "Save draft" with nothing filled in asks for a title
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-01
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -30,7 +30,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-02 — Title only: cost centre is required
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-02
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -51,7 +51,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-03 — Missing required-by date is refused
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-03
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -73,7 +73,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-04 — A line with no description is refused
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-04
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -95,7 +95,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-05 — A requisition with no lines is refused
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-05
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -116,7 +116,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-06 — A UK entity prices the requisition in GBP
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-06
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -138,7 +138,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-07 — Irish, Belgian or French entity prices the requisition in EUR
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-07
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -160,7 +160,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-08 — Entity picker searches all 48 group companies
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-08
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -181,7 +181,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-09 — Other group companies offer no cost centre
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-09
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -200,7 +200,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-10 — IT catalogue lists IT items first
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-10
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -221,7 +221,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-11 — Item whose GL the cost centre cannot charge moves the cost centre
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-11
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -242,7 +242,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-12 — Catalogue item fills the GL account; the saved line is priced in the requisition currency
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-12
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -265,7 +265,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-13 — Quantity sets the line and requisition totals
 - **Status:** Needs-update
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-13
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -288,7 +288,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-14 — A removed second line is not counted in the total
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-14
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -311,7 +311,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-15 — Off-catalogue ("Other") line is accepted but carries no price
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-15
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -334,7 +334,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-16 — High priority shows a High marker in every list
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-16
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -355,7 +355,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-17 — Save draft creates a Draft visible only to the raiser
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-17
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -377,7 +377,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-18 — Editing a draft keeps the changes and the Draft status
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-18
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -399,7 +399,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-19 — Submitting a draft changes its status and locks editing
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-19
 - **Data impact:** Changes shared records
 - **Automation:** Candidate
@@ -421,7 +421,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-20 — Retrospective type swaps Required by for "Already received" and makes justification and attachment mandatory
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-20
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -441,7 +441,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-21 — Retrospective without justification is refused
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-21
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -461,7 +461,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-22 — Retrospective without attachment is refused
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-22
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -482,7 +482,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-23 — Retrospective under €5,000 goes to Procurement
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REQ-23
 - **Data impact:** Changes shared records
 - **Automation:** Candidate
@@ -505,7 +505,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-24 — Required-by date in the past is refused (addition)
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** —
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -524,7 +524,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-25 — Quantity of zero is not accepted (addition)
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** —
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -543,7 +543,7 @@ Spec: tests/requisitions/raise.spec.ts
 ### RQN-26 — Retrospective with justification and attachment but not "Already received" date is refused (addition)
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** —
 - **Data impact:** Read-only
 - **Automation:** Candidate

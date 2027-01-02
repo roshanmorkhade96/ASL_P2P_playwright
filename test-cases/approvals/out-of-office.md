@@ -2,7 +2,7 @@
 
 The Budget Holder can hand approvals to another role while away. Cover is live only between the start and end dates, and the covering role acts in the Budget Holder's place without becoming them. Of the roles the Budget Holder may choose, only **Procurement** can sign in during the demo, so every case uses Procurement as the cover.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Out of office cover"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Out of office cover"
 Spec: tests/approvals/out-of-office.spec.ts
 
 WARNING: out of office is one setting shared by everybody. While it is active it changes what every tester sees (Procurement's tasks, the Budget Holder's dialog). Every case that turns it on must turn it off again at the end, using "Out of office" as Budget Holder (turn the cover off or end it by whatever control the dialog offers). If a case fails midway, switch cover off before leaving. Run these cases one at a time, not alongside other testers. The demo data resets on every deploy.
@@ -12,7 +12,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 ### OOO-01 — Out of office dialog offers a covering role and a date range
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** OOO-01
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -32,7 +32,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 ### OOO-02 — Procurement is offered as cover; Requester is not
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** OOO-02
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -52,7 +52,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 ### OOO-03 — Setting cover to Procurement for a week is confirmed
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** OOO-03
 - **Data impact:** Changes shared records
 - **Automation:** Candidate
@@ -74,7 +74,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 ### OOO-04 — Procurement sees a notice and the Budget Holder's work
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** OOO-04
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -96,7 +96,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 ### OOO-05 — Waiting requisition appears in Procurement's list with Approve offered
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** OOO-05
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -117,7 +117,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 ### OOO-06 — Procurement approves under cover and the record moves on
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** OOO-06
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -145,7 +145,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 ### OOO-07 — History names Procurement acting on behalf of the Budget Holder
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** OOO-07
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -165,7 +165,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 ### OOO-08 — Procurement sees budget figures while covering
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** OOO-08
 - **Data impact:** Changes shared records
 - **Automation:** Candidate
@@ -186,7 +186,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 ### OOO-09 — Procurement cannot approve a requisition it raised itself
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** OOO-09
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Manual only — the outcome of a Procurement-raised requisition over €25,000 is not defined by the pack. Reviewer decision (2026-12-11): run once by hand, record where it goes and the refusal wording here, then fix the expected result.
@@ -206,7 +206,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 ### OOO-10 — Second approval by Procurement under cover is refused
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** OOO-10
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -226,7 +226,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 ### OOO-11 — Budget Holder keeps full access during cover
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** OOO-11
 - **Data impact:** Changes shared records
 - **Automation:** Candidate
@@ -246,7 +246,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 ### OOO-12 — Ending the cover removes the Budget Holder's queue from Procurement
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** OOO-12
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -266,7 +266,7 @@ WARNING: out of office is one setting shared by everybody. While it is active it
 ### OOO-13 — Cover starting in the future changes nothing today
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** OOO-13
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate

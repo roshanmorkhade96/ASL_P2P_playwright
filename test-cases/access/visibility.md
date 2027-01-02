@@ -13,7 +13,7 @@ Columns differ too: the Requester does not see the budget decision, the supplier
 
 The demo data is shared and resets on every deploy, so every case below creates or finds its own record and never assumes fixed row counts. Where a case needs a requisition waiting for the Budget Holder, raise one as Requester worth about €40,000 (over €25,000, so it goes to the Budget Holder) and note its number (for example PR-2026-1070).
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Visibility and permissions"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Visibility and permissions"
 Spec: tests/access/visibility.spec.ts
 
 ## Cases
@@ -21,7 +21,7 @@ Spec: tests/access/visibility.spec.ts
 ### VIS-01 — A draft raised by the Requester is not listed for Procurement
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** VIS-01
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -41,7 +41,7 @@ Spec: tests/access/visibility.spec.ts
 ### VIS-02 — A submitted requisition appears for Procurement, awaiting the Budget Holder, with no action
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** VIS-02
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -63,7 +63,7 @@ Spec: tests/access/visibility.spec.ts
 ### VIS-03 — A returned requisition drops out of Procurement's register
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** VIS-03
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -85,7 +85,7 @@ Spec: tests/access/visibility.spec.ts
 ### VIS-04 — Procurement and Budget Holder see the same record, only columns and actions differ
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** VIS-04
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -106,7 +106,7 @@ Spec: tests/access/visibility.spec.ts
 ### VIS-05 — Requester does not see the Budget, Supplier, Entity and Total columns
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** VIS-05
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -125,7 +125,7 @@ Spec: tests/access/visibility.spec.ts
 ### VIS-06 — Budget Holder has no Supplier column; Budget column is on the register, not on My tasks
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** VIS-06
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -148,7 +148,7 @@ Overlaps: REG-04, REG-05, BUD-12
 ### VIS-07 — Budget Holder sees a low-value request raised by someone else once submitted
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** VIS-07
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -168,7 +168,7 @@ Overlaps: REG-04, REG-05, BUD-12
 ### VIS-08 — Requester cannot open another person's record by editing the address
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** VIS-08
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -192,7 +192,7 @@ Overlaps: REG-04, REG-05, BUD-12
 ### VIS-09 — Procurement can see a declined requisition, read-only
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** VIS-09
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -214,7 +214,7 @@ Overlaps: REG-04, REG-05, BUD-12
 ### VIS-10 — Records sourced from AMOS or Airpas are listed and read-only
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** VIS-10
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -235,7 +235,7 @@ Overlaps: REG-04, REG-05, BUD-12
 ### VIS-11 — Supplier portal shows orders and invoices only
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** VIS-11
 - **Data impact:** Read-only
 - **Automation:** Candidate

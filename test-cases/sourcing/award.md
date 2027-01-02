@@ -2,7 +2,7 @@
 
 An approved requisition sits at "In Ordering", owned by Procurement, who choose the supplier. Awarding writes a 12-month supply agreement and signs it, after which the only action left is to issue the order. Two rules apply: the supplier must have completed onboarding and bank verification, and the award may not exceed the approved total (the request has to go back for reapproval instead).
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Sourcing and award"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Sourcing and award"
 Spec: tests/sourcing/award.spec.ts
 
 ## Cases
@@ -10,7 +10,7 @@ Spec: tests/sourcing/award.spec.ts
 ### SRC-01 — Procurement sees "Select supplier" on an In Ordering requisition
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SRC-01
 - **Data impact:** Creates records
 - **Automation:** Manual only (or API) — no quote cards are shown until quotes exist in the seed data (reviewer, 2026-12-11)
@@ -32,7 +32,7 @@ Spec: tests/sourcing/award.spec.ts
 ### SRC-02 — Award to a verified supplier
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SRC-02
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -53,7 +53,7 @@ Spec: tests/sourcing/award.spec.ts
 ### SRC-03 — A supplier that has not completed onboarding or bank verification is not offered
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SRC-03
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -77,7 +77,7 @@ Spec: tests/sourcing/award.spec.ts
 ### SRC-04 — Award to a quote above the approved total is refused
 - **Status:** Approved
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SRC-04
 - **Data impact:** Read-only
 - **Automation:** Manual only (or API) — no quotes are shown until quotes exist in the seed data (reviewer, 2026-12-11)
@@ -97,7 +97,7 @@ Spec: tests/sourcing/award.spec.ts
 ### SRC-05 — Award to a quote below the approved total rescales line prices
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SRC-05
 - **Data impact:** Changes shared records
 - **Automation:** Manual only — the exact rescaled prices are not specified; the pack asks the tester to record what is seen
@@ -119,7 +119,7 @@ Spec: tests/sourcing/award.spec.ts
 ### SRC-06 — Supply agreement terms
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SRC-06
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -141,7 +141,7 @@ Spec: tests/sourcing/award.spec.ts
 ### SRC-07 — Catalogue supplier needs no choosing
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SRC-07
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -161,7 +161,7 @@ Spec: tests/sourcing/award.spec.ts
 ### SRC-08 — Issue the purchase order
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SRC-08
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -186,7 +186,7 @@ Spec: tests/sourcing/award.spec.ts
 ### SRC-09 — An ordered requisition cannot be edited
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SRC-09
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -206,7 +206,7 @@ Spec: tests/sourcing/award.spec.ts
 ### SRC-10 — Budget Holder cannot act on sourcing
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SRC-10
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -225,7 +225,7 @@ Spec: tests/sourcing/award.spec.ts
 ### SRC-11 — Requester sees only "Processed" after ordering
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SRC-11
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -245,7 +245,7 @@ Spec: tests/sourcing/award.spec.ts
 ### SRC-12 — Stepper reads "Sourcing" and has seven steps
 - **Status:** Draft
 - **Priority:** Low
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SRC-12
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -264,7 +264,7 @@ Spec: tests/sourcing/award.spec.ts
 ### SRC-13 — Award at exactly the approved total is accepted (addition)
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** —
 - **Data impact:** Changes shared records
 - **Automation:** Manual only — needs a quote exactly equal to the approved total, which may not exist in seeded data

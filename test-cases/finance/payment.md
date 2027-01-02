@@ -2,7 +2,7 @@
 
 Posting belongs to SSC/AP, and scheduling, release and confirmation belong to Treasury. Neither role can sign in this release, so payment is a display-only area. The seed carries records at every payment state.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Payment stages"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Payment stages"
 Spec: tests/finance/payment.spec.ts
 
 ## Cases
@@ -10,7 +10,7 @@ Spec: tests/finance/payment.spec.ts
 ### PAY-01 — Payment states exist in the seed; settled records read "Purchase order released"
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PAY-01
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -33,7 +33,7 @@ Spec: tests/finance/payment.spec.ts
 ### PAY-02 — Procurement sees a paid record as "Purchase order released"
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PAY-02
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -52,7 +52,7 @@ Spec: tests/finance/payment.spec.ts
 ### PAY-03 — Requester sees the same paid record as "Approved"
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PAY-03
 - **Data impact:** Read-only
 - **Automation:** Manual only — until a seeded paid record owned by the Requester exists (reviewer, 2026-12-11)
@@ -71,7 +71,7 @@ Spec: tests/finance/payment.spec.ts
 ### PAY-04 — No payment actions for any demo role
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PAY-04
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -89,7 +89,7 @@ Spec: tests/finance/payment.spec.ts
 ### PAY-05 — Supplier portal has no payment status
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PAY-05
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -109,7 +109,7 @@ Spec: tests/finance/payment.spec.ts
 ### PAY-06 — Paid order shows only the order's own status to the supplier
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PAY-06
 - **Data impact:** Read-only
 - **Automation:** Candidate

@@ -2,7 +2,7 @@
 
 Recording a receipt cannot be driven from the screen in this release: it belongs to the Receiver, and only Requester, Budget Holder, Procurement and Supplier can sign in. The seed data contains records already at goods receipt, so display and downstream behaviour can still be checked. Do not raise a defect for the missing action.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Goods receipt"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Goods receipt"
 Spec: tests/finance/goods-receipt.spec.ts
 
 ## Cases
@@ -10,7 +10,7 @@ Spec: tests/finance/goods-receipt.spec.ts
 ### GR-01 — Purchase orders register lists records at "Goods received"
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** GR-01
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -29,7 +29,7 @@ Spec: tests/finance/goods-receipt.spec.ts
 ### GR-02 — Ordered and received quantities per line
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** GR-02
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -50,7 +50,7 @@ Spec: tests/finance/goods-receipt.spec.ts
 ### GR-03 — Stepper shows Goods receipt reached
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** GR-03
 - **Data impact:** Read-only
 - **Automation:** Manual only — until one manual run records what "reached" looks like (reviewer, 2026-12-11)
@@ -70,7 +70,7 @@ Spec: tests/finance/goods-receipt.spec.ts
 ### GR-04 — No role offered "Record goods receipt"
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** GR-04
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -90,7 +90,7 @@ Spec: tests/finance/goods-receipt.spec.ts
 ### GR-05 — Supplier is offered "Submit invoice" after receipt
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** GR-05
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -110,7 +110,7 @@ Spec: tests/finance/goods-receipt.spec.ts
 ### GR-06 — Requester still sees "Processed" at goods receipt
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** GR-06
 - **Data impact:** Read-only
 - **Automation:** Manual only — until a seeded record owned by the Requester is at goods receipt (reviewer, 2026-12-11)

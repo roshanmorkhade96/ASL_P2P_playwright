@@ -11,7 +11,7 @@ The tier is worked out from the requisition total in euros, every time it is rea
 
 A requisition raised in sterling or dollars is converted before the tier is read, at £1 = €1.17 and $1 = €0.92 (fixed, assumed rates: known behaviour, do not raise). A **Retrospective** request goes straight to Procurement, whatever it is worth. Nobody approves their own request.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Approval routing by value"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Approval routing by value"
 Spec: tests/approvals/routing.spec.ts
 
 Cases that submit or approve requisitions create and change records everyone sees; the demo data is shared and resets on every deploy. Statuses use the client vocabulary: Draft, Waiting for Approval, In Ordering, Processed, Cancelled.
@@ -21,7 +21,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-01 — Tier 1 (about €3,000) is approved on submission and ordered
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-01
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -43,7 +43,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-02 — Tier 2 (about €20,000) is approved on submission
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-02
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -63,7 +63,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-03 — Exactly €25,000 is still auto-approved
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-03
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -84,7 +84,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-04 — €25,000.01 goes to the Budget Holder
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-04
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -110,7 +110,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-05 — About €40,000 appears on the Budget Holder's tasks
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-05
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -131,7 +131,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-06 — Budget Holder approval sends the request to Procurement
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-06
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -154,7 +154,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-07 — Approved requisition shows on Procurement's tasks
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-07
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -174,7 +174,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-08 — Tier 4 (about €150,000) needs one approval only
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-08
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -195,7 +195,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-09 — Budget Holder's own requisition goes straight to Procurement
 - **Status:** Approved
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-09
 - **Data impact:** Creates records
 - **Automation:** Manual only — reviewer decision (2026-12-11, open question 27): run once by hand and record where the requisition goes, then fix the expected result
@@ -220,7 +220,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-10 — History explains why the Budget Holder's own request needed no approval
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-10
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -239,7 +239,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-11 — Budget Holder's own €2,000 requisition is auto-approved (tier 1)
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-11
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -258,7 +258,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-12 — £90,000 converts to about €105,300 and is tier 4
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-12
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -282,7 +282,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-13 — Retrospective request of €1,000 goes to Procurement
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-13
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -304,7 +304,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-14 — A second approval attempt by the same role is refused
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-14
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -326,7 +326,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-15 — Procurement can read a requisition waiting for the Budget Holder but not act
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** APR-15
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -346,7 +346,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-16 — £21,367 (about €24,999) is tier 2 and auto-approved (addition)
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** —
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -365,7 +365,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-17 — £21,368 (about €25,001) is tier 3 and goes to the Budget Holder (addition)
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** —
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -384,7 +384,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-18 — $27,173 (about €24,999) is tier 2 and auto-approved (addition)
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** —
 - **Data impact:** Creates records
 - **Automation:** Manual only — depends on an entity and catalogue prices that bill in USD; confirm availability first
@@ -403,7 +403,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-19 — $27,174 (about €25,000.08) is tier 3 and goes to the Budget Holder (addition)
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** —
 - **Data impact:** Creates records
 - **Automation:** Manual only — depends on an entity and catalogue prices that bill in USD; confirm availability first
@@ -422,7 +422,7 @@ Cases that submit or approve requisitions create and change records everyone see
 ### APR-20 — Retrospective request over €25,000 still goes to Procurement, not the Budget Holder (addition)
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** —
 - **Data impact:** Creates records
 - **Automation:** Candidate

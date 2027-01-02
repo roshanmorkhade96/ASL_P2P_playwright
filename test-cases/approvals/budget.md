@@ -2,7 +2,7 @@
 
 Only the Budget Holder sees budget figures. The Requester raises the need; funding is the approver's decision, so no allocation, availability or classification appears on a Requester's screen. The classification is **Budgeted** or **Not budgeted**, and the Budget Holder must choose one before the first approval or decline goes through. It is advisory: an over-budget request is never blocked. Procurement reads the decision on the register (Budget column) but sees no budget panel.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Budget check and classification"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Budget check and classification"
 Spec: tests/approvals/budget.spec.ts
 
 The demo data is shared and resets on every deploy. Requisitions with a total over €25,000 wait for the Budget Holder; requisitions up to €25,000 are auto-approved and never reach the Budget Holder's queue (see routing.md). "Known behaviour — do not raise" in the pack applies: an over-budget request is approved without objection.
@@ -12,7 +12,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 ### BUD-01 — Budget Holder sees the budget panel beside My tasks
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** BUD-01
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -33,7 +33,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 ### BUD-02 — Panel "pending" figure agrees with the requisitions awaiting the Budget Holder
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** BUD-02
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -54,7 +54,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 ### BUD-03 — Approving moves the value from pending to committed
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** BUD-03
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -78,7 +78,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 ### BUD-04 — Approve is not possible without a classification
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** BUD-04
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -102,7 +102,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 ### BUD-05 — Approve as Budgeted; Budget column reads Budgeted
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** BUD-05
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -122,7 +122,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 ### BUD-06 — Approve as Not budgeted is accepted
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** BUD-06
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -142,7 +142,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 ### BUD-07 — Decline is not possible without a classification
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** BUD-07
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -163,7 +163,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 ### BUD-08 — History names the classification on the approval event
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** BUD-08
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -182,7 +182,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 ### BUD-09 — Requester sees no budget information
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** BUD-09
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -204,7 +204,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 ### BUD-10 — Procurement sees the Budget column but no budget panel
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** BUD-10
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -225,7 +225,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 ### BUD-11 — Over-budget approval is allowed
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** BUD-11
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Manual only — needs a requisition larger than a category's remaining budget; the seed figures change and cannot be relied on
@@ -246,7 +246,7 @@ The demo data is shared and resets on every deploy. Requisitions with a total ov
 ### BUD-12 — My tasks has no Budget column
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** BUD-12
 - **Data impact:** Read-only
 - **Automation:** Candidate

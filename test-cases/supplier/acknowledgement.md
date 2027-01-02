@@ -2,7 +2,7 @@
 
 An issued order waits on the supplier. They accept it (which means naming an "Expected Date of Delivery"), ask for changes, or decline; the last two demand a comment. A supplier only ever sees their own issued orders. Pack IDs PO-01..PO-14 are written as ACK-01..ACK-14 because the app numbers its own purchase orders PO-.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Purchase order and supplier acknowledgement"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Purchase order and supplier acknowledgement"
 Spec: tests/supplier/acknowledgement.spec.ts
 
 ## Cases
@@ -10,7 +10,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-01 — Issued order appears on the supplier portal as pending
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-01
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -31,7 +31,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-02 — A different supplier does not see the order
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-02
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -53,7 +53,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-03 — Order detail shows its full content
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-03
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -74,7 +74,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-04 — Accept order with no date is refused
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-04
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -94,7 +94,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-05 — Accept with a past date is refused
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-05
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -114,7 +114,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-06 — Accept with a valid future date
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-06
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -138,7 +138,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-07 — An acknowledged order cannot be acknowledged again
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-07
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -157,7 +157,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-08 — "Request a change" with no comment is refused
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-08
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -177,7 +177,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-09 — "Request a change" with a comment goes to Procurement
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-09
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -197,7 +197,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-10 — Procurement sees "Resolve supplier response"
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-10
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -218,7 +218,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-11 — Resolving returns acknowledgement to pending
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-11
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -238,7 +238,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-12 — Decline order with a comment
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-12
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -259,7 +259,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-13 — Printable purchase order shows company details
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-13
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -280,7 +280,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-14 — Date wording is consistent
 - **Status:** Draft
 - **Priority:** Low
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** PO-14
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -300,7 +300,7 @@ Spec: tests/supplier/acknowledgement.spec.ts
 ### ACK-15 — Accept with today's date (addition)
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** —
 - **Data impact:** Creates records
 - **Automation:** Candidate

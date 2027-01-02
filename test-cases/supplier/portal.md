@@ -2,7 +2,7 @@
 
 The portal is a separate site at /supplier, with its own four-item sidebar and no internal navigation. A supplier who has not finished onboarding is prompted to complete it, and cannot be awarded work until bank verification is done. Onboarding runs: invitation and profile, submitted for screening, bank verification under dual control, Procurement approval, supplier approved.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Supplier portal and registration"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Supplier portal and registration"
 Spec: tests/supplier/portal.spec.ts
 
 ## Cases
@@ -10,7 +10,7 @@ Spec: tests/supplier/portal.spec.ts
 ### SUP-01 — Portal sidebar has four items
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SUP-01
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -29,7 +29,7 @@ Spec: tests/supplier/portal.spec.ts
 ### SUP-02 — Old payments link falls back to Overview
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SUP-02
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -47,7 +47,7 @@ Spec: tests/supplier/portal.spec.ts
 ### SUP-03 — "My purchase orders" status column is headed "Status"
 - **Status:** Draft
 - **Priority:** Low
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SUP-03
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -65,7 +65,7 @@ Spec: tests/supplier/portal.spec.ts
 ### SUP-04 — Overview shows only the supplier's own work
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SUP-04
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -85,7 +85,7 @@ Spec: tests/supplier/portal.spec.ts
 ### SUP-05 — Incomplete onboarding prompt
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SUP-05
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -105,7 +105,7 @@ Spec: tests/supplier/portal.spec.ts
 ### SUP-06 — Profile page for an incomplete supplier
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SUP-06
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -124,7 +124,7 @@ Spec: tests/supplier/portal.spec.ts
 ### SUP-07 — An incomplete supplier is not offered for award
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SUP-07
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -144,7 +144,7 @@ Spec: tests/supplier/portal.spec.ts
 ### SUP-08 — Registration form fields
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SUP-08
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -162,7 +162,7 @@ Spec: tests/supplier/portal.spec.ts
 ### SUP-09 — Registration with a missing field is refused
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SUP-09
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -182,7 +182,7 @@ Spec: tests/supplier/portal.spec.ts
 ### SUP-10 — Complete registration creates an invited supplier
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SUP-10
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -201,7 +201,7 @@ Spec: tests/supplier/portal.spec.ts
 ### SUP-11 — Suppliers register lists the new registration, with no risk rating
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SUP-11
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -221,7 +221,7 @@ Spec: tests/supplier/portal.spec.ts
 ### SUP-12 — Supplier file opens as a full page
 - **Status:** Draft
 - **Priority:** Low
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SUP-12
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -240,7 +240,7 @@ Spec: tests/supplier/portal.spec.ts
 ### SUP-13 — Supplier cannot reach another supplier's order by URL
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SUP-13
 - **Data impact:** Creates records
 - **Automation:** Candidate

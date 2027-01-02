@@ -4,7 +4,7 @@ The touch layout starts below 1024px. There is one breakpoint, so 1023px and 390
 
 Known behaviour, do not raise: the printable purchase order keeps A4 width on a phone (RWD-09). The demo data is shared and resets on every deploy, so no case assumes fixed rows.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Phone and tablet layout"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Phone and tablet layout"
 Spec: tests/layout/responsive.spec.ts
 
 ## Cases
@@ -12,7 +12,7 @@ Spec: tests/layout/responsive.spec.ts
 ### RWD-01 — My tasks at 390px shows cards
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RWD-01
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -32,7 +32,7 @@ Spec: tests/layout/responsive.spec.ts
 ### RWD-02 — My tasks at 1024px shows the desk table
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RWD-02
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -50,7 +50,7 @@ Spec: tests/layout/responsive.spec.ts
 ### RWD-03 — Sidebar is a drawer behind the menu control at 390px
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RWD-03
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -70,7 +70,7 @@ Spec: tests/layout/responsive.spec.ts
 ### RWD-04 — No horizontal scrolling at 390px
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RWD-04
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -90,7 +90,7 @@ Spec: tests/layout/responsive.spec.ts
 ### RWD-05 — New requisition form is a full-screen sheet at 390px
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RWD-05
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -110,7 +110,7 @@ Spec: tests/layout/responsive.spec.ts
 ### RWD-06 — No zoom on focusing a text field on iOS
 - **Status:** Draft
 - **Priority:** Low
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RWD-06
 - **Data impact:** Read-only
 - **Automation:** Manual only — needs a real iPhone or iOS simulator; desktop browsers do not reproduce the iOS focus zoom
@@ -129,7 +129,7 @@ Spec: tests/layout/responsive.spec.ts
 ### RWD-07 — Table toolbar folds filters behind a Filters control at 390px
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RWD-07
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -149,7 +149,7 @@ Spec: tests/layout/responsive.spec.ts
 ### RWD-08 — A requisition at 390px reads as a full page with a reachable action panel
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RWD-08
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -169,7 +169,7 @@ Spec: tests/layout/responsive.spec.ts
 ### RWD-09 — Printable purchase order keeps A4 width at 390px
 - **Status:** Draft
 - **Priority:** Low
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RWD-09
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -190,7 +190,7 @@ Note: this is on the "Known behaviour — do not raise" list; do not raise the A
 ### RWD-10 — Top bar items line up on one row on a desktop window
 - **Status:** Draft
 - **Priority:** Low
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RWD-10
 - **Data impact:** Read-only
 - **Automation:** Manual only — "same height" and "fully visible" are visual judgements; only the one-row part may be automated
@@ -212,7 +212,7 @@ Note: this is on the "Known behaviour — do not raise" list; do not raise the A
 ### RWD-11 — Card and form layouts in dark mode
 - **Status:** Draft
 - **Priority:** Low
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RWD-11
 - **Data impact:** Read-only
 - **Automation:** Manual only — "legible contrast" and "no white panels" are visual judgements
@@ -234,7 +234,7 @@ Note: this is on the "Known behaviour — do not raise" list; do not raise the A
 ### RWD-12 — Landscape phone on a record page reflows without clipping
 - **Status:** Draft
 - **Priority:** Low
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RWD-12
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -253,7 +253,7 @@ Note: this is on the "Known behaviour — do not raise" list; do not raise the A
 ### RWD-13 — Breakpoint: 1023px is touch layout, 1024px is desk layout (addition)
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** — (addition; the pack states the breakpoint but has no case for the exact edge)
 - **Data impact:** Read-only
 - **Automation:** Candidate

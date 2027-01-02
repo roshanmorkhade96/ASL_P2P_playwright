@@ -2,7 +2,7 @@
 
 The supplier can submit an invoice from the portal. Matching and exception resolution belong to SSC/AP, who cannot sign in this release, so those are read-only checks against seeded data. The match compares the invoice against the order and the receipt. Price differences are allowed within 2% of the expected value, capped at €250; anything outside that, or a quantity above what was received, raises an exception. Pack IDs INV-01..INV-10 are written as IVC-01..IVC-10 because the app numbers its own invoices INV-.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Invoice and three-way match"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Invoice and three-way match"
 Spec: tests/finance/invoice-match.spec.ts
 
 ## Cases
@@ -10,7 +10,7 @@ Spec: tests/finance/invoice-match.spec.ts
 ### IVC-01 — Submit invoice form defaults to received quantities; the supplier enters prices
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** INV-01
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -32,7 +32,7 @@ Spec: tests/finance/invoice-match.spec.ts
 ### IVC-02 — Duplicate invoice number is refused
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** INV-02
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -55,7 +55,7 @@ Spec: tests/finance/invoice-match.spec.ts
 ### IVC-03 — Submit with a unique invoice number
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** INV-03
 - **Data impact:** Changes shared records
 - **Automation:** Candidate
@@ -76,7 +76,7 @@ Spec: tests/finance/invoice-match.spec.ts
 ### IVC-04 — "My invoices" lists the supplier's orders with their invoice
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** INV-04
 - **Data impact:** Changes shared records
 - **Automation:** Candidate
@@ -98,7 +98,7 @@ Spec: tests/finance/invoice-match.spec.ts
 ### IVC-05 — Invoice for a quantity above what was received
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** INV-05
 - **Data impact:** Changes shared records
 - **Automation:** Manual only — the expected result is open ("either refused or flagged"). Reviewer decision (2026-12-11): run once by hand, write the actual result below, then fix the expected result.
@@ -118,7 +118,7 @@ Spec: tests/finance/invoice-match.spec.ts
 ### IVC-06 — Exception panel
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** INV-06
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -139,7 +139,7 @@ Spec: tests/finance/invoice-match.spec.ts
 ### IVC-07 — Flagged lines name their issue
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** INV-07
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -161,7 +161,7 @@ Spec: tests/finance/invoice-match.spec.ts
 ### IVC-08 — No resolution action for Procurement, Budget Holder or Requester
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** INV-08
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -181,7 +181,7 @@ Spec: tests/finance/invoice-match.spec.ts
 ### IVC-09 — Supplier can correct an invoice held with them
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** INV-09
 - **Data impact:** Changes shared records
 - **Automation:** Candidate
@@ -202,7 +202,7 @@ Spec: tests/finance/invoice-match.spec.ts
 ### IVC-10 — Requester sees "Processed" at Exception
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** INV-10
 - **Data impact:** Read-only
 - **Automation:** Manual only — until a seeded record owned by the Requester is at "Exception" (reviewer, 2026-12-11)
@@ -221,7 +221,7 @@ Spec: tests/finance/invoice-match.spec.ts
 ### IVC-11 — Price difference inside and outside the 2% / €250 tolerance (addition)
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** —
 - **Data impact:** Read-only
 - **Automation:** Manual only — matching is done by SSC/AP, who cannot sign in; only seeded exception data can be read

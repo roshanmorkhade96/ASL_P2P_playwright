@@ -4,7 +4,7 @@ Every list opens newest first and is re-sorted by clicking a column heading. The
 
 The demo data is shared and resets on every deploy, and seeded dates move with the clock, so no case assumes fixed row counts or exact ages. Known behaviour, do not raise: on an approver's own tabs the Status column and filter are hidden; they return on All (see LST-08).
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Lists, filters and alerts"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Lists, filters and alerts"
 Spec: tests/workspace/lists.spec.ts
 
 ## Cases
@@ -12,7 +12,7 @@ Spec: tests/workspace/lists.spec.ts
 ### LST-01 — A newly submitted requisition is at the top of the approver's list
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-01
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -31,7 +31,7 @@ Spec: tests/workspace/lists.spec.ts
 ### LST-02 — Clicking the Raised heading twice reverses the order and back
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-02
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -53,7 +53,7 @@ Spec: tests/workspace/lists.spec.ts
 ### LST-03 — Sorting by Value sorts numerically
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-03
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -73,7 +73,7 @@ Spec: tests/workspace/lists.spec.ts
 ### LST-04 — The entity filter offers all 48 group companies
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-04
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -92,7 +92,7 @@ Spec: tests/workspace/lists.spec.ts
 ### LST-05 — Filtering by an entity with no rows shows an empty state
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-05
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -111,7 +111,7 @@ Spec: tests/workspace/lists.spec.ts
 ### LST-06 — Clear filters resets every filter
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-06
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -132,7 +132,7 @@ Spec: tests/workspace/lists.spec.ts
 ### LST-07 — No Supplier filter for Budget Holder or Requester
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-07
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -151,7 +151,7 @@ Spec: tests/workspace/lists.spec.ts
 ### LST-08 — Status filter hidden on Pending your action, shown on All
 - **Status:** Draft
 - **Priority:** Low
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-08
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -172,7 +172,7 @@ Note: the Status column and filter being hidden on an approver's own tabs is on 
 ### LST-09 — Row counts agree with the "items" figure and tab badges
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-09
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -193,7 +193,7 @@ Note: the Status column and filter being hidden on an approver's own tabs is on 
 ### LST-10 — A requisition waiting 4 or more days shows under Overdue with a red marker
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-10
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -215,7 +215,7 @@ Note: the Status column and filter being hidden on an approver's own tabs is on 
 ### LST-11 — The red overdue banner counts, names the oldest, and can be marked as seen
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-11
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -238,7 +238,7 @@ Note: the Status column and filter being hidden on an approver's own tabs is on 
 ### LST-12 — Search by requisition number finds the record and also reaches other record types
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-12
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -258,7 +258,7 @@ Note: the Status column and filter being hidden on an approver's own tabs is on 
 ### LST-13 — Searching part of a title lists matches and opens a full page
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-13
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -278,7 +278,7 @@ Note: the Status column and filter being hidden on an approver's own tabs is on 
 ### LST-14 — Browser Back returns to the list with tab and filters kept
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-14
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -298,7 +298,7 @@ Note: the Status column and filter being hidden on an approver's own tabs is on 
 ### LST-15 — Procurement registers have their own columns and filters, no empty or duplicate headings
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** LST-15
 - **Data impact:** Read-only
 - **Automation:** Candidate

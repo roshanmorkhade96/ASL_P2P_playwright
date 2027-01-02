@@ -2,7 +2,7 @@
 
 An approver has three answers: approve, return for changes, or decline. Both return and decline demand a comment, because the requester has to be told why. A returned requisition becomes editable again and belongs to the person who raised it. A declined one is shown as **Cancelled** and is the end of the road: there is no reopen and no clone (known behaviour, do not raise).
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Return, resubmit and decline"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Return, resubmit and decline"
 Spec: tests/approvals/return-decline.spec.ts
 
 Every case here creates requisitions and changes their status for everyone; the demo data is shared and resets on every deploy. Only requisitions over €25,000 reach the Budget Holder, so each case raises one of about €40,000 first. Status wording: Draft, Waiting for Approval, In Ordering, Processed, Cancelled (never "Declined").
@@ -12,7 +12,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 ### RET-01 — Return is refused without a comment
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RET-01
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -34,7 +34,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 ### RET-02 — Return with a comment sends it back for changes
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RET-02
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -54,7 +54,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 ### RET-03 — Requester sees the returned request, Resubmit and the comment
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RET-03
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -74,7 +74,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 ### RET-04 — Only the person who raised it can act on a returned record
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RET-04
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Manual only — only one Requester can sign in, so Procurement and Budget Holder stand in as the "other roles" (reviewer, 2026-12-11)
@@ -95,7 +95,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 ### RET-05 — Editing a returned request below €25,000 recalculates the tier and auto-approves
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RET-05
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -120,7 +120,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 ### RET-06 — Resubmitting a returned request unchanged goes back to the Budget Holder
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RET-06
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -140,7 +140,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 ### RET-07 — A returned-then-resubmitted request can be approved
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RET-07
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -159,7 +159,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 ### RET-08 — History lists the return and the resubmit in order
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RET-08
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -179,7 +179,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 ### RET-09 — Decline is refused without a comment
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RET-09
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -199,7 +199,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 ### RET-10 — Decline is not possible without a budget classification
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RET-10
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -220,7 +220,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 ### RET-11 — Decline with comment and classification shows Cancelled everywhere
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RET-11
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -243,7 +243,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 ### RET-12 — Cancelled record is readable by all three internal roles and editable by none
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RET-12
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate
@@ -264,7 +264,7 @@ Every case here creates requisitions and changes their status for everyone; the 
 ### RET-13 — Cancelled record is listed in Procurement's register
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** RET-13
 - **Data impact:** Creates records, Changes shared records
 - **Automation:** Candidate

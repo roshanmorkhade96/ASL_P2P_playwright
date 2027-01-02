@@ -4,7 +4,7 @@ These cover what changed most recently. Run them first on any new build: each on
 
 The demo data is shared and resets on every deploy; every case creates or finds its own record and never assumes fixed counts. Statuses are written in the client's vocabulary: Draft, Waiting for Approval, In Ordering, Processed, Cancelled.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Regression checks"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Regression checks"
 Spec: tests/regression/regression.spec.ts
 
 ## Cases
@@ -12,7 +12,7 @@ Spec: tests/regression/regression.spec.ts
 ### REG-01 — Tier 4 requisition reaches Procurement after one Budget Holder approval
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REG-01
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -37,7 +37,7 @@ Overlaps: APR-08
 ### REG-02 — Budget Holder's own requisition goes to Procurement on submission
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REG-02
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -62,7 +62,7 @@ Overlaps: APR-09
 ### REG-03 — Procurement's register lists requisitions awaiting the Budget Holder
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REG-03
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -85,7 +85,7 @@ Overlaps: VIS-02
 ### REG-04 — Budget column present for the Budget Holder on the register
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REG-04
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -108,7 +108,7 @@ Overlaps: VIS-06
 ### REG-05 — No Budget column on Budget Holder's My tasks; Procurement still has one on both pages
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REG-05
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -133,7 +133,7 @@ Overlaps: BUD-12, VIS-06
 ### REG-06 — Stepper reads Sourcing at step three
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REG-06
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -156,7 +156,7 @@ Overlaps: SRC-12
 ### REG-07 — No amber "Your turn" pill on any record
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REG-07
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -179,7 +179,7 @@ Overlaps: SRC-12
 ### REG-08 — Supplier portal has four items and no payment status
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REG-08
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -203,7 +203,7 @@ Overlaps: SUP-01, SUP-02, PAY-05
 ### REG-09 — Order list column is headed Status
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REG-09
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -226,7 +226,7 @@ Overlaps: SUP-03
 ### REG-10 — Approved requisition appears on Procurement's My tasks with Select supplier
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REG-10
 - **Data impact:** Creates records
 - **Automation:** Candidate
@@ -250,7 +250,7 @@ Overlaps: APR-07
 ### REG-11 — Every register filter lists real values and narrows the rows
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REG-11
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -275,7 +275,7 @@ Overlaps: LST-04, LST-06, LST-15
 ### REG-12 — Requisition statuses use the client's wording
 - **Status:** Draft
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** REG-12
 - **Data impact:** Creates records
 - **Automation:** Candidate

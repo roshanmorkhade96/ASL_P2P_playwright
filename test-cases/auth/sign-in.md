@@ -2,7 +2,7 @@
 
 Sign-in has no password: on /login the tester picks a role in "Sign in as" (Requester, Budget Holder, Procurement or Supplier; Supplier also needs a supplier organisation) and clicks "Continue". Each role gets a different landing page and a different sidebar. A role that types the address of a page it does not own is sent back to its own landing page rather than shown an error. The session belongs to one browser tab. Test in Chrome at 1440px.
 
-Requirement: REQ-01 — requirements/REQ-01-p2p-manual-test-pack.md, section "Sign-in, roles and navigation"
+Requirement: REQ-2027-001 — requirements/REQ-01-p2p-manual-test-pack.md, section "Sign-in, roles and navigation"
 Spec: tests/auth/sign-in.spec.ts
 
 ## Cases
@@ -10,7 +10,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-01 — Requester lands on "My requests" with a minimal sidebar
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SGN-01
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -31,7 +31,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-02 — Budget Holder lands on "My tasks" with the approver sidebar
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SGN-02
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -53,7 +53,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-03 — Procurement lands on "My tasks" with extra registers
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SGN-03
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -74,7 +74,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-04 — Supplier organisation is filled in already; Continue signs in
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SGN-04
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -96,7 +96,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-05 — Supplier lands on the supplier portal, not the internal app
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SGN-05
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -117,7 +117,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-06 — Requester typing /app/po is redirected to the landing page
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SGN-06
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -136,7 +136,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-07 — Requester typing /app/suppliers is redirected to the landing page
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SGN-07
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -155,7 +155,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-08 — Budget Holder can open /app/pr
 - **Status:** Automated
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SGN-08
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -173,7 +173,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-09 — Session survives a page reload
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SGN-09
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -192,7 +192,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-10 — A second browser tab asks for sign-in
 - **Status:** Automated
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SGN-10
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -211,7 +211,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-11 — Sign out returns to /login and Back does not reopen the workspace
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SGN-11
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -231,7 +231,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-12 — Theme choice survives a reload and stays legible
 - **Status:** Automated
 - **Priority:** Low
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SGN-12
 - **Data impact:** Read-only
 - **Automation:** Partial: persistence automated; legibility is checked by eye
@@ -252,7 +252,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-13 — Supplier typing /app/workspace is sent back to the supplier portal
 - **Status:** Automated
 - **Priority:** High
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** SGN-13
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -271,7 +271,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-14 — Requester typing /app/pr is redirected to the landing page
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** — (addition, seen in exploration 2026-12-09)
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -290,7 +290,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-15 — The top bar shows the signed-in role
 - **Status:** Draft
 - **Priority:** Medium
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** — (addition, seen in exploration 2026-12-09)
 - **Data impact:** Read-only
 - **Automation:** Candidate
@@ -313,7 +313,7 @@ Spec: tests/auth/sign-in.spec.ts
 ### SGN-16 — The login page offers exactly the four roles and shows the release
 - **Status:** Draft
 - **Priority:** Low
-- **Requirement:** REQ-01
+- **Requirement:** REQ-2027-001
 - **Pack ID:** — (addition, seen in exploration 2026-12-09)
 - **Data impact:** Read-only
 - **Automation:** Candidate
