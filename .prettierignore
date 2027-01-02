@@ -10,3 +10,6 @@ specs/
 *.md
 dashboard/dist/
 .dashboard/
+
+# Office lock files (~$foo.docx) appear and vanish while a document is open
+~$*

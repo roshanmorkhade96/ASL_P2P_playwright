@@ -18,3 +18,6 @@ logs/
 .dashboard/
 dashboard/dist/
 .claude/settings.local.json
+
+# Office lock files left by Word/Excel/PowerPoint while a document is open
+~$*
